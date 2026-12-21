@@ -92,30 +92,41 @@ class AttachmentSheetWidget extends StatelessWidget {
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
+  /// Closes the sheet and returns what the handler needs after it is gone.
+  /// The sheet's own context is unmounted once the pop finishes, so after an
+  /// await its `mounted` is false and snackbars or dialogs on it fail. The
+  /// navigator's context outlives the sheet.
+  ({ChatCubit cubit, BuildContext host}) _closeSheet(BuildContext context) {
+    final cubit = context.read<ChatCubit>();
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    return (cubit: cubit, host: navigator.context);
+  }
+
   Future<void> _handleGallery(BuildContext context) async {
-    Navigator.pop(context);
-    await context.read<ChatCubit>().sendImageMessage(context);
+    final (:cubit, :host) = _closeSheet(context);
+    await cubit.sendImageMessage(host);
   }
 
   Future<void> _handleVideo(BuildContext context) async {
-    Navigator.pop(context);
-    await context.read<ChatCubit>().sendVideoMessage(context);
+    final (:cubit, :host) = _closeSheet(context);
+    await cubit.sendVideoMessage(host);
   }
 
   Future<void> _handleDocument(BuildContext context) async {
-    Navigator.pop(context);
-    await context.read<ChatCubit>().sendFileMessage(context);
+    final (:cubit, :host) = _closeSheet(context);
+    await cubit.sendFileMessage(host);
   }
 
   Future<void> _handleContact(BuildContext context) async {
-    Navigator.pop(context);
+    final (:cubit, :host) = _closeSheet(context);
 
     // Request contacts permission first.
     final status = await Permission.contacts.request();
     if (!status.isGranted) {
-      if (context.mounted) {
+      if (host.mounted) {
         ScaffoldMessenger.of(
-          context,
+          host,
         ).showSnackBar(SnackBar(content: Text('Contacts permission denied')));
       }
       return;
@@ -129,19 +140,19 @@ class AttachmentSheetWidget extends StatelessWidget {
       );
       contacts = contacts.where((c) => c.phones.isNotEmpty).toList();
     } catch (e) {
-      if (context.mounted) {
+      if (host.mounted) {
         ScaffoldMessenger.of(
-          context,
+          host,
         ).showSnackBar(SnackBar(content: Text('Could not load contacts: $e')));
       }
       return;
     }
 
-    if (contacts.isEmpty || !context.mounted) return;
+    if (contacts.isEmpty || !host.mounted) return;
 
     // Show a simple list picker dialog.
     final Contact? picked = await showDialog<Contact>(
-      context: context,
+      context: host,
       builder: (ctx) => AlertDialog(
         title: const Text('Pick a contact'),
         contentPadding: const EdgeInsets.symmetric(vertical: 8),
@@ -164,13 +175,13 @@ class AttachmentSheetWidget extends StatelessWidget {
       ),
     );
 
-    if (picked == null || !context.mounted) return;
-    await context.read<ChatCubit>().sendContactMessage(picked);
+    if (picked == null) return;
+    await cubit.sendContactMessage(picked);
   }
 
   Future<void> _handleCamera(BuildContext context) async {
-    Navigator.pop(context);
-    await context.read<ChatCubit>().sendCameraMessage(context);
+    final (:cubit, :host) = _closeSheet(context);
+    await cubit.sendCameraMessage(host);
   }
 
   Future<void> _handleLocation(BuildContext context) async {
@@ -273,8 +284,8 @@ class AttachmentSheetWidget extends StatelessWidget {
   }
 
   Future<void> _handleAudio(BuildContext context) async {
-    Navigator.pop(context);
-    await context.read<ChatCubit>().sendAudioMessage(context);
+    final (:cubit, :host) = _closeSheet(context);
+    await cubit.sendAudioMessage(host);
   }
 
   Future<void> _handlePoll(BuildContext context) async {

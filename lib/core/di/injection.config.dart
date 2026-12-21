@@ -809,7 +809,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i853.ReelsInteractionCubit>(),
       ),
     );
-    gh.factory<_i708.ChatCubit>(
+    gh.lazySingleton<_i708.ChatCubit>(
       () => _i708.ChatCubit(
         gh<_i94.ChatLocalDataSource>(),
         gh<_i917.SocketService>(),

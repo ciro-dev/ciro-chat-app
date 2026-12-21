@@ -20,6 +20,8 @@
   "call_action_not_now": "Not Now",
   "call_btn_camera": "Camera",
   "call_btn_end_call": "End Call",
+  "call_dropped": "Call dropped: the other side lost connection",
+  "chat_delete_failed": "Couldn't delete this message for everyone",
   "nav_chats": "Chats",
   "nav_updates": "Updates",
   "nav_map": "Map",

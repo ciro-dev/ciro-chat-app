@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:ciro_chat_app/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -10,11 +11,13 @@ import 'package:media_kit/media_kit.dart';
 import 'core/di/injection.dart';
 import 'core/utils/secure_storage_config.dart';
 import 'core/network/socket_service.dart';
+import 'core/services/background_delivery.dart';
 import 'core/services/callkit_service.dart';
+import 'core/services/token_refresh_service.dart';
+import 'core/error/revocation_exception.dart';
 import 'core/routing/app_router.dart';
 import 'core/bloc/app_bloc_observer.dart';
 import 'core/network/dio_client.dart';
-import 'features/auth/data/datasources/auth_local_data_source.dart';
 import 'features/auth/presentation/bloc/auth_cubit.dart';
 import 'features/chat/presentation/bloc/chat_cubit.dart';
 import 'features/chat/presentation/widgets/call_overlay.dart';
@@ -24,11 +27,6 @@ import 'features/call_recording/presentation/bloc/call_recording_cubit.dart';
 import 'features/map/presentation/bloc/map_cubit.dart';
 
 import 'package:flutter_native_splash/flutter_native_splash.dart';
-
-@pragma('vm:entry-point')
-Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  // No UI work here — Firebase handles the notification display.
-}
 
 void main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +41,9 @@ void main() async {
   await configureDependencies();
   await getIt<CallKitService>().endAllCalls();
 
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  // The FCM background handler is registered in PushNotificationService.init()
+  // (FCM keeps only the last registration). This lets it see the app is up.
+  registerMainIsolatePort();
 
   // Network revocation fallback: run the full V-A logout teardown (resets
   // cubits, disconnects socket, unregisters push, wipes local data, clears
@@ -80,18 +80,43 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A call that ends while the app is in the background kept the socket
+    // up; start the grace period now that nothing needs it.
+    _callStateSub = getIt<CallCubit>().stream.listen((callState) {
+      if ((callState is CallIdle || callState is CallEnded) &&
+          WidgetsBinding.instance.lifecycleState !=
+              AppLifecycleState.resumed) {
+        _scheduleBackgroundDisconnect();
+      }
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _backgroundDisconnectTimer?.cancel();
+    _callStateSub?.cancel();
     super.dispose();
   }
 
+  /// How long the socket stays up after the app leaves the foreground. Covers
+  /// app switches and system pickers (camera, files) without the other side
+  /// seeing us go offline or a call dropping.
+  static const _backgroundGrace = Duration(seconds: 60);
+
+  Timer? _backgroundDisconnectTimer;
+  StreamSubscription<CallState>? _callStateSub;
+
+  /// Set when the background timer paused location updates, so resume only
+  /// restarts what it stopped.
+  bool _pausedForBackground = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Not on `inactive`: the notification shade, Face ID and permission
+    // dialogs fire it while the chat stays on screen, and the messages that
+    // arrive meanwhile would never be marked read.
     if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden) {
       getIt<ChatCubit>().suspendDeliberateOpen();
@@ -100,27 +125,77 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     // T031: Do NOT stop screen share on paused/inactive — iOS Broadcast Extension
     // and Android foreground service keep running while the app is backgrounded.
     // Only the OS-level stop path (LocalTrackUnpublishedEvent) handles teardown.
-    final socket = getIt<SocketService>();
-    final mapCubit = getIt<MapCubit>();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      if (mapCubit.state.isSharing) {
-        // 018-snap-map-realtime: keep the socket (and the geolocator stream,
-        // via its background-capable foreground service/iOS background
-        // mode) alive while actively sharing — otherwise shareLocation
-        // events have nowhere to go even if GPS keeps producing them.
-      } else {
-        socket.disconnect();
-        // FR-031: stop the geolocator stream while backgrounded when NOT
-        // actively sharing — independent of the socket, since GPS keeps
-        // running otherwise and drains battery for no visible benefit.
-        mapCubit.pauseSharingForBackground();
+      _scheduleBackgroundDisconnect();
+    } else if (state == AppLifecycleState.resumed) {
+      _backgroundDisconnectTimer?.cancel();
+      _backgroundDisconnectTimer = null;
+      getIt<ChatCubit>().resumeDeliberateOpen().ignore();
+      _reconnectOnResume().ignore();
+    }
+  }
+
+  void _scheduleBackgroundDisconnect() {
+    if (_backgroundDisconnectTimer?.isActive ?? false) return;
+    _backgroundDisconnectTimer = Timer(
+      _backgroundGrace,
+      _disconnectIfStillBackgrounded,
+    );
+  }
+
+  void _disconnectIfStillBackgrounded() {
+    _backgroundDisconnectTimer = null;
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      return;
+    }
+    final mapCubit = getIt<MapCubit>();
+    if (mapCubit.state.isSharing) {
+      // 018-snap-map-realtime: keep the socket (and the geolocator stream,
+      // via its background-capable foreground service/iOS background
+      // mode) alive while actively sharing — otherwise shareLocation
+      // events have nowhere to go even if GPS keeps producing them.
+      return;
+    }
+    final callState = getIt<CallCubit>().state;
+    if (callState is! CallIdle && callState is! CallEnded) {
+      // A ringing or active call needs the socket for its signaling. The
+      // timer starts again when the call ends (see initState).
+      return;
+    }
+    getIt<SocketService>().disconnect();
+    // FR-031: stop the geolocator stream while backgrounded when NOT
+    // actively sharing — independent of the socket, since GPS keeps
+    // running otherwise and drains battery for no visible benefit.
+    mapCubit.pauseSharingForBackground();
+    _pausedForBackground = true;
+  }
+
+  Future<void> _reconnectOnResume() async {
+    final socket = getIt<SocketService>();
+    if (!socket.isConnected) {
+      try {
+        // The stored token may have expired while the app was away;
+        // connecting with it would fail with `jwt expired` first.
+        final token = await getIt<TokenRefreshService>().getValidAccessToken();
+        if (token != null &&
+            token.isNotEmpty &&
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed &&
+            !socket.isConnected) {
+          socket.connect(token);
+        }
+      } on RevocationException catch (revoked) {
+        debugPrint('[MainApp] Session revoked on resume: $revoked');
+        globalOnUnauthorizedRedirect?.call();
+        return;
+      } catch (e) {
+        debugPrint('[MainApp] Reconnect on resume failed: $e');
       }
-    } else if (state == AppLifecycleState.resumed && !socket.isConnected) {
-      getIt<AuthLocalDataSource>().getAccessToken().then((token) {
-        if (token != null && token.isNotEmpty) socket.connect(token);
-        getIt<MapCubit>().resumeSharingForForeground();
-      });
+    }
+    if (_pausedForBackground) {
+      _pausedForBackground = false;
+      getIt<MapCubit>().resumeSharingForForeground();
     }
   }
 

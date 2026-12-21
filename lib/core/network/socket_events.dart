@@ -17,6 +17,7 @@ class SocketEvents {
   static const String statusViewerAdded = 'statusViewerAdded';
   static const String statusReacted = 'statusReacted';
   static const String messageDeleted = 'messageDeleted';
+  static const String messageDeleteFailed = 'messageDeleteFailed';
 
   // Group call — server → client
   static const String incomingGroupCall = 'incomingGroupCall';

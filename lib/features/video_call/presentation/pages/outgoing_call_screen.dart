@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import '../bloc/call_cubit.dart';
+import '../utils/camera_switch.dart';
 
 // ─── Design tokens (match mockup) ────────────────────────────────────────────
 const _kBgPurple = Color(0xFF8A3DB8);
@@ -32,6 +32,7 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
   bool _isSpeakerOn = true;
   bool _isCameraOff = true;
   bool _showControls = true;
+  bool _isFrontCamera = true;
 
   LocalVideoTrack? _localVideoTrack;
 
@@ -47,6 +48,7 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
   Future<void> _startCamera() async {
     try {
       _localVideoTrack = await LocalVideoTrack.createCameraTrack();
+      _isFrontCamera = true;
       if (mounted) setState(() {});
     } catch (e) {
       debugPrint('Failed to start camera: $e');
@@ -338,14 +340,16 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
                               icon: Icons.cameraswitch_outlined,
                               active: false,
                               onTap: () async {
-                                if (_localVideoTrack != null) {
-                                  try {
-                                    await Helper.switchCamera(
-                                      _localVideoTrack!.mediaStreamTrack,
-                                    );
-                                  } catch (e) {
-                                    debugPrint('Failed to flip camera: $e');
-                                  }
+                                final track = _localVideoTrack;
+                                if (track == null) return;
+                                final switched = await flipCamera(
+                                  track,
+                                  toFront: !_isFrontCamera,
+                                );
+                                if (switched && mounted) {
+                                  setState(
+                                    () => _isFrontCamera = !_isFrontCamera,
+                                  );
                                 }
                               },
                             ),

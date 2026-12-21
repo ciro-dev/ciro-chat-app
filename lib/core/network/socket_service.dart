@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:flutter/foundation.dart';
@@ -18,6 +20,28 @@ class SocketService {
 
   /// Synchronous connectivity check for guard clauses.
   bool get isConnected => _socket?.connected ?? false;
+
+  /// True from [connect] until a deliberate [disconnect] (logout, app in the
+  /// background). Automatic reconnects only run while this is true, so they
+  /// never undo a deliberate disconnect.
+  bool _wantConnected = false;
+
+  /// Coalesces repeated `connect_error`s during auto-reconnect into one refresh.
+  bool _authRefreshInFlight = false;
+
+  // `io server disconnect` retries (the client does not retry that by itself).
+  static const _serverDisconnectBackoff = [
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+  ];
+
+  /// A connection that lasted this long resets the retry count, so a server
+  /// that accepts and then drops every connection can't cause endless retries.
+  static const _stableConnection = Duration(seconds: 10);
+  int _serverDisconnectRetries = 0;
+  DateTime? _connectedAt;
+  Timer? _serverDisconnectRetryTimer;
 
   // ── Chat callbacks ────────────────────────────────────────────────────────
   /// Multicast (018-snap-map-realtime): both ChatCubit (SQLite presence) and
@@ -188,6 +212,10 @@ class SocketService {
   /// FR-022: Fired when someone deletes a message for everyone.
   void Function(String clientMessageId)? onMessageDeleted;
 
+  /// FR-022: the server refused our "delete for everyone" (e.g. past the
+  /// delete window). Sent to the sender only.
+  void Function(String clientMessageId, String reason)? onMessageDeleteFailed;
+
   // ── Map callbacks (set by MapCubit, 018-snap-map-realtime) ───────────────
   /// Batched live location updates for authorized contacts (FR-006a). Each
   /// item in the list is a raw map; the datasource parses into
@@ -228,13 +256,27 @@ class SocketService {
       debugPrint('[SocketService] connect() called with empty token — ignored');
       return;
     }
+    _serverDisconnectRetries = 0;
+    _open(token);
+  }
 
+  /// Reconnects with [token] when the socket should be up but is not (not
+  /// after a deliberate [disconnect]). Returns whether it reconnected.
+  bool reconnectIfDropped(String token) {
+    if (token.isEmpty || !_wantConnected || isConnected) return false;
+    connect(token);
+    return true;
+  }
+
+  void _open(String token) {
     // Tear down any previous socket cleanly before creating a new one.
     // This prevents duplicate listeners if connect() is called more than once
     // (e.g., during mid-session token refresh via DioClient).
-    disconnect();
+    _teardown();
+    _wantConnected = true;
+    _connectedAt = null;
 
-    _socket = IO.io(
+    final socket = IO.io(
       AppConstants.apiBaseUrl,
       IO.OptionBuilder()
           .setTransports(['websocket'])
@@ -242,11 +284,13 @@ class SocketService {
           .setAuth({'token': token})
           .build(),
     );
+    _socket = socket;
 
     _socket?.connect();
 
     _socket?.onConnect((_) {
       debugPrint('[SocketService] Connected');
+      _connectedAt = DateTime.now();
       isConnectedNotifier.value = true;
       // Notify listeners so they can trigger REST status sync / re-subscribe
       // flows for missed events. Copy the list — a listener may
@@ -277,6 +321,10 @@ class SocketService {
           reasonStr.contains('unauthorized') ||
           reasonStr.contains('401')) {
         await _handleTokenRefresh();
+      } else if (reasonStr.contains('io server disconnect')) {
+        // The server closed the socket, so the client won't retry by itself.
+        // `io client disconnect` is our own disconnect and stays closed.
+        _scheduleServerDisconnectRetry(socket);
       }
     });
 
@@ -424,6 +472,17 @@ class SocketService {
       if (data == null || data is! Map) return;
       final clientMsgId = data['clientMessageId']?.toString() ?? '';
       if (clientMsgId.isNotEmpty) onMessageDeleted?.call(clientMsgId);
+    });
+
+    _socket?.on(SocketEvents.messageDeleteFailed, (data) {
+      debugPrint('[DELETE] messageDeleteFailed: $data');
+      if (data == null || data is! Map) return;
+      final map = Map<String, dynamic>.from(data);
+      final clientMsgId = map['clientMessageId']?.toString() ?? '';
+      final reason = map['reason']?.toString() ?? '';
+      if (clientMsgId.isNotEmpty) {
+        onMessageDeleteFailed?.call(clientMsgId, reason);
+      }
     });
 
     // ── 018-snap-map-realtime: batched live location + visibility events ───
@@ -815,8 +874,13 @@ class SocketService {
   }
 
   // ── FR-022: Message Deletion ─────────────────────────────────────────────
-  void deleteMessageForEveryone(String clientMessageId) {
-    _socket?.emit('deleteForEveryone', {'clientMessageId': clientMessageId});
+  /// [chatRoomId] tells the server which room to broadcast `messageDeleted`
+  /// to; without it the other side never hears about the delete.
+  void deleteMessageForEveryone(String clientMessageId, String chatRoomId) {
+    _socket?.emit(SocketEvents.deleteForEveryone, {
+      'clientMessageId': clientMessageId,
+      if (chatRoomId.isNotEmpty) 'chatRoomId': chatRoomId,
+    });
   }
 
   /// Throttled live-location broadcast (FR-006, R4). The server persists
@@ -836,27 +900,83 @@ class SocketService {
   }
 
   void disconnect() {
+    _wantConnected = false;
+    _teardown();
+  }
+
+  void _teardown() {
+    _serverDisconnectRetryTimer?.cancel();
+    _serverDisconnectRetryTimer = null;
     _socket?.disconnect();
     _socket?.dispose();
     _socket = null;
   }
 
+  void _scheduleServerDisconnectRetry(IO.Socket socket) {
+    if (!_wantConnected || !identical(_socket, socket)) return;
+    final connectedAt = _connectedAt;
+    if (connectedAt != null &&
+        DateTime.now().difference(connectedAt) >= _stableConnection) {
+      _serverDisconnectRetries = 0;
+    }
+    if (_serverDisconnectRetries >= _serverDisconnectBackoff.length) {
+      debugPrint(
+        '[SocketService] Server closed the socket again; giving up after '
+        '${_serverDisconnectBackoff.length} retries',
+      );
+      return;
+    }
+    final delay = _serverDisconnectBackoff[_serverDisconnectRetries++];
+    debugPrint(
+      '[SocketService] Server closed the socket; reconnecting in ${delay.inSeconds}s',
+    );
+    _serverDisconnectRetryTimer?.cancel();
+    _serverDisconnectRetryTimer = Timer(delay, () async {
+      if (!_wantConnected || !identical(_socket, socket)) return;
+      try {
+        final token = await getIt<TokenRefreshService>().getValidAccessToken();
+        if (token == null || !_wantConnected || !identical(_socket, socket)) {
+          return;
+        }
+        _open(token);
+      } on RevocationException catch (revoked) {
+        debugPrint('[SocketService] Session revoked: $revoked');
+        globalOnUnauthorizedRedirect?.call();
+      } catch (e) {
+        debugPrint('[SocketService] Reconnect after server close failed: $e');
+      }
+    });
+  }
+
   Future<void> _handleTokenRefresh() async {
+    if (_authRefreshInFlight) return;
+    _authRefreshInFlight = true;
     debugPrint(
       '[SocketService] Token expired. Pausing reconnection and triggering refresh...',
     );
-    _socket?.disconnect();
+    final socket = _socket;
+    socket?.disconnect();
 
     try {
       final newAccess = await getIt<TokenRefreshService>().refreshTokens();
 
+      if (!_wantConnected) {
+        debugPrint(
+          '[SocketService] Refresh successful, but the socket was closed on purpose meanwhile',
+        );
+        return;
+      }
       debugPrint(
         '[SocketService] Refresh successful. Resuming socket connection...',
       );
-      if (_socket != null) {
-        _socket!.auth = {'token': newAccess};
-        _socket!.connect();
+      final current = _socket;
+      if (current == null) {
+        connect(newAccess);
+      } else if (identical(current, socket)) {
+        current.auth = {'token': newAccess};
+        current.connect();
       }
+      // Otherwise a newer socket replaced this one, with its own token.
     } on RevocationException catch (revoked) {
       debugPrint('[SocketService] Session revoked: $revoked');
       // Full V-A teardown runs inside globalOnUnauthorizedRedirect.
@@ -866,6 +986,8 @@ class SocketService {
       // reconnect attempt (or a fresh HTTP request triggering DioClient's
       // refresh path) will retry. Do NOT delete tokens here.
       debugPrint('[SocketService] Socket refresh failed (non-terminal): $e');
+    } finally {
+      _authRefreshInFlight = false;
     }
   }
 }

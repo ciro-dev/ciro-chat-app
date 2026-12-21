@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/core/utils/url_utils.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -48,6 +51,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   bool _isSearching = false;
   String? _highlightMessageId;
   late ChatCubit cubit;
+  StreamSubscription<String>? _deleteFailedSub;
   @override
   void initState() {
     super.initState();
@@ -65,6 +69,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       });
     }
     cubit = context.read<ChatCubit>();
+
+    // FR-022: the server refused a delete for everyone; the message is back.
+    _deleteFailedSub = cubit.messageDeleteFailures.listen((reason) {
+      if (!mounted) return;
+      final text = reason.isEmpty
+          ? 'chat_delete_failed'.tr()
+          : '${'chat_delete_failed'.tr()}: $reason';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(text)));
+    });
 
     // FR-018: Listen for scroll-to-top (older messages) in reversed ListView.
     _scrollController.addListener(_onScroll);
@@ -217,6 +232,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   void dispose() {
     // Stop any playing audio BEFORE the widget tree is torn down.
     _safeStopAllAudio();
+    _deleteFailedSub?.cancel();
     // PREVENT STALE STATE ROUTING! Explicitly flush the bound Mongo identifier.
     cubit.closeRoom();
     _msgController.dispose();

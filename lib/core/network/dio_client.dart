@@ -43,28 +43,25 @@ class DioClient {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          if (e.response?.statusCode == 401) {
+          // A retried request that fails again is passed on as is. Refreshing
+          // again here is what used to loop forever on a 401 the new token
+          // can't fix.
+          if (e.response?.statusCode == 401 &&
+              e.requestOptions.extra[_retriedKey] != true) {
             try {
               final newAccess = await getIt<TokenRefreshService>()
                   .refreshTokens();
 
-              // The old socket connection is using the expired JWT. Silently
-              // tear it down and reconnect with the new token so the user
-              // never experiences a WebSocket interruption mid-session.
-              try {
-                final socketService = getIt<SocketService>();
-                socketService.disconnect();
-                socketService.connect(newAccess);
-                debugPrint(
-                  '[DioClient] Socket silently re-synced with new token',
-                );
-              } catch (socketErr) {
-                debugPrint('[DioClient] Socket re-sync failed: $socketErr');
-              }
+              _reconnectSocketIfDropped(newAccess);
 
               e.requestOptions.headers['Authorization'] = 'Bearer $newAccess';
-              final retryResponse = await _dio.fetch(e.requestOptions);
-              return handler.resolve(retryResponse);
+              e.requestOptions.extra[_retriedKey] = true;
+              try {
+                final retryResponse = await _dio.fetch(e.requestOptions);
+                return handler.resolve(retryResponse);
+              } on DioException catch (retryErr) {
+                return handler.next(retryErr);
+              }
             } on RevocationException catch (revoked) {
               debugPrint('[DioClient] Session revoked: $revoked');
               // Full V-A teardown (including deleteTokens) runs inside
@@ -84,6 +81,26 @@ class DioClient {
         },
       ),
     );
+  }
+
+  static const _retriedKey = 'retried';
+
+  /// The token the socket was last reconnected with from here. Concurrent
+  /// 401s share one refresh and so one token: only the first reconnects.
+  String? _socketReconnectToken;
+
+  /// A connected socket keeps working after its JWT expires, so it is left
+  /// alone. A dropped one is reconnected once with the new token.
+  void _reconnectSocketIfDropped(String newAccess) {
+    if (_socketReconnectToken == newAccess) return;
+    _socketReconnectToken = newAccess;
+    try {
+      if (getIt<SocketService>().reconnectIfDropped(newAccess)) {
+        debugPrint('[DioClient] Socket reconnected with new token');
+      }
+    } catch (socketErr) {
+      debugPrint('[DioClient] Socket reconnect failed: $socketErr');
+    }
   }
 
   Dio get dio => _dio;

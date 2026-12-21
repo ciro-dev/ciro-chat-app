@@ -21,22 +21,35 @@ import '../routing/app_router.dart'
         navigateToReelsNotification,
         navigateToStatusReaction;
 import '../services/callkit_service.dart';
+import 'background_delivery.dart';
 import '../../features/chat/presentation/bloc/chat_cubit.dart';
 import '../../features/ciro_fuel/data/realtime/fuel_event_bus.dart';
 import '../../features/family_allowance/data/realtime/allowance_realtime_sync.dart';
 
-/// FCM handler for terminated/background `call`-type messages. Runs in a
+/// The app's only FCM background handler: FCM keeps just the last one
+/// registered, so every background push type goes through here. Runs in a
 /// SEPARATE isolate (U1 — FR-VoIP-12), so it MUST bootstrap Firebase before
-/// touching any plugin. Shows the native CallKit UI directly (no DI).
+/// touching any plugin, and uses no DI.
+/// - `call`: shows the native CallKit UI directly.
+/// - chat message (`clientMessageId` + `chatRoomId`): acks delivered.
 @pragma('vm:entry-point')
-Future<void> firebaseCallkitBackgroundHandler(RemoteMessage message) async {
-  if (message.data['type'] != 'call') return;
+Future<void> firebaseBackgroundMessageHandler(RemoteMessage message) async {
+  final data = Map<String, dynamic>.from(message.data);
+  final isCall = data['type'] == 'call';
+  final isChatMessage =
+      (data['clientMessageId']?.toString() ?? '').isNotEmpty &&
+      (data['chatRoomId']?.toString() ?? '').isNotEmpty;
+  if (!isCall && !isChatMessage) return;
   try {
     await Firebase.initializeApp();
   } catch (_) {
     // Already initialized in this isolate — ignore.
   }
-  await showCallkitIncomingFromData(Map<String, dynamic>.from(message.data));
+  if (isCall) {
+    await showCallkitIncomingFromData(data);
+  } else {
+    await ackDeliveredInBackground(data);
+  }
 }
 
 @lazySingleton
@@ -136,8 +149,9 @@ class PushNotificationService {
     );
 
     // FR-VoIP-12: wake the native call UI when a call push arrives while the app
-    // is backgrounded or terminated (separate isolate, U1).
-    FirebaseMessaging.onBackgroundMessage(firebaseCallkitBackgroundHandler);
+    // is backgrounded or terminated (separate isolate, U1); also acks chat
+    // messages as delivered there.
+    FirebaseMessaging.onBackgroundMessage(firebaseBackgroundMessageHandler);
 
     await handleInitialNotification();
   }

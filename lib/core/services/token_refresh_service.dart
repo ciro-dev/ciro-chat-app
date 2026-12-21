@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,45 @@ class TokenRefreshService {
 
   static const _initialBackoff = Duration(seconds: 2);
   static const _maxBackoff = Duration(seconds: 60);
+
+  /// A stored access token closer than this to its `exp` is refreshed before
+  /// use, so it can't expire between the check and the server's check.
+  static const minTokenLifetime = Duration(seconds: 60);
+
+  /// Returns the stored access token, refreshed first when it expires within
+  /// [minTokenLifetime]. Returns null when no token is stored. A token whose
+  /// `exp` can't be read is returned as is and left to the server to judge.
+  /// Throws `RevocationException` like [refreshTokens].
+  Future<String?> getValidAccessToken() async {
+    final token = await _authLocal.getAccessToken();
+    if (token == null || token.isEmpty) return null;
+    if (hasEnoughLifetime(token)) return token;
+    return refreshTokens();
+  }
+
+  /// The `exp` claim of [jwt], or null when it can't be read. Decodes the
+  /// payload only; the signature is the server's to check.
+  static DateTime? tokenExpiry(String jwt) {
+    final parts = jwt.split('.');
+    if (parts.length != 3) return null;
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      final exp = payload is Map ? payload['exp'] : null;
+      if (exp is! num) return null;
+      return DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// False only when [jwt] is known to expire within [minTokenLifetime].
+  static bool hasEnoughLifetime(String jwt) {
+    final expiry = tokenExpiry(jwt);
+    if (expiry == null) return true;
+    return expiry.difference(DateTime.now()) > minTokenLifetime;
+  }
 
   /// Returns the new access token. Retries transient failures with backoff
   /// until success. Throws `RevocationException` on explicit backend

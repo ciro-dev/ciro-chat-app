@@ -46,7 +46,10 @@ class MessageDraft {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-@injectable
+/// One instance for the whole app. The socket callbacks it sets
+/// (`onNewMessage`, `onMessageSent`, ...) hold one listener each, so a second
+/// instance would take them over while knowing nothing of the open room.
+@lazySingleton
 class ChatCubit extends Cubit<ChatState> {
   final ChatLocalDataSource _localDataSource;
   final SocketService _socketService;
@@ -91,6 +94,14 @@ class ChatCubit extends Cubit<ChatState> {
 
   final ValueNotifier<List<Message>> searchResults = ValueNotifier([]);
 
+  /// FR-022: text of messages deleted for everyone until the server confirms,
+  /// so a refused delete can put the message back.
+  final Map<String, String> _pendingDeleteTexts = {};
+
+  /// FR-022: reasons the server gave for refusing a delete for everyone.
+  final _deleteFailedController = StreamController<String>.broadcast();
+  Stream<String> get messageDeleteFailures => _deleteFailedController.stream;
+
   // FR-038: rooms with an active group call → value is isVideo for that call
   final ValueNotifier<Map<String, bool>> activeCallRoomIds = ValueNotifier({});
 
@@ -121,12 +132,19 @@ class ChatCubit extends Cubit<ChatState> {
   // ── Initialisation ──────────────────────────────────────────────────────────
 
   Future<void> _onUserStatusChanged(String userId, bool isOnline) async {
+    // The server also sends us our own status. Our id is a participant of
+    // every room, so it would mark all of them online.
+    if (userId.isEmpty || userId == currentUserId) return;
     await _localDataSource.updateUserOnlineStatus(userId, isOnline);
   }
 
-  Future<void> _initServices() async {
+  Future<void> _loadCurrentUser() async {
     currentUserId = await _authLocalDataSource.getUserId() ?? '';
     currentUserPhone = await _authLocalDataSource.getUserPhone() ?? '';
+  }
+
+  Future<void> _initServices() async {
+    await _loadCurrentUser();
     await _localDataSource.initDB();
 
     _socketService.addUserStatusListener(_onUserStatusChanged);
@@ -171,7 +189,10 @@ class ChatCubit extends Cubit<ChatState> {
           }
         };
 
-    _socketService.addReconnectListener(() {
+    _socketService.addReconnectListener(() async {
+      // reset() clears the user on logout, and this instance outlives it.
+      // The connect after the next login is where the new user is known.
+      if (currentUserId.isEmpty) await _loadCurrentUser();
       debugPrint(
         '[ChatCubit] Socket reconnected — triggering REST status sync + pending replay + missed-message recovery',
       );
@@ -183,6 +204,11 @@ class ChatCubit extends Cubit<ChatState> {
     // FR-022: Recipient receives a "delete for everyone" notification.
     _socketService.onMessageDeleted = (clientMessageId) {
       _handleDeletedMessage(clientMessageId).ignore();
+    };
+
+    // FR-022: the server refused our delete for everyone → put it back.
+    _socketService.onMessageDeleteFailed = (clientMessageId, reason) {
+      _handleDeleteFailed(clientMessageId, reason).ignore();
     };
 
     _socketService.onChatRoomUpdated = _onChatRoomUpdated;
@@ -516,10 +542,21 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   /// Clears the deliberate-open flag without tearing down the active room.
-  /// Called from main.dart's lifecycle observer on paused / inactive /
-  /// detached / hidden. Idempotent.
+  /// Called from main.dart's lifecycle observer on paused / detached /
+  /// hidden (not inactive: the notification shade, Face ID and permission
+  /// dialogs fire that while the chat stays on screen). Idempotent.
   void suspendDeliberateOpen() {
     _isDeliberatelyOpen = false;
+  }
+
+  /// Undoes [suspendDeliberateOpen] when the app comes back with a room still
+  /// open, and marks what arrived meanwhile as read. [openRoom] can't do this:
+  /// it returns early for the room that is already active.
+  Future<void> resumeDeliberateOpen() async {
+    final roomId = _activeRoomId;
+    if (roomId == null || roomId.isEmpty) return;
+    _isDeliberatelyOpen = true;
+    await markRoomMessagesRead(roomId);
   }
 
   Future<void> markRoomMessagesRead(String roomId) async {
@@ -1450,6 +1487,11 @@ class ChatCubit extends Cubit<ChatState> {
                     messageIds: deliveredIds,
                   );
                 }
+                // Recovered into the room the user is looking at: they have
+                // seen these, like any message that arrives live.
+                if (room.id == _activeRoomId && _isDeliberatelyOpen) {
+                  await markRoomMessagesRead(room.id);
+                }
                 debugPrint(
                   '[ChatCubit] Recovered ${msgs.length} message(s) for ${room.id}',
                 );
@@ -1792,6 +1834,7 @@ class ChatCubit extends Cubit<ChatState> {
     _incomingTypingTimers.clear();
     _typingUsersController.close();
     _roomTypingController.close();
+    _deleteFailedController.close();
     activeCallRoomIds.dispose();
     searchResults.dispose();
     return super.close();
@@ -2008,16 +2051,34 @@ class ChatCubit extends Cubit<ChatState> {
   /// Deletes a message for everyone — emits socket event and marks locally.
   /// Only works within 1 hour of the message timestamp.
   Future<void> deleteMessageForEveryone(String clientMessageId) async {
+    final message = await _localDataSource.getMessageByClientId(
+      clientMessageId,
+    );
+    if (message != null) _pendingDeleteTexts[clientMessageId] = message.text;
+    final roomId = message?.roomId ?? _activeRoomId ?? '';
     // Optimistic local update first.
     await _localDataSource.markMessageDeleted(clientMessageId);
     // Emit socket event so the server + recipient are notified.
-    _socketService.deleteMessageForEveryone(clientMessageId);
+    _socketService.deleteMessageForEveryone(clientMessageId, roomId);
   }
 
   /// Called when we receive a `messageDeleted` socket event from the server.
   /// Marks the message as deleted in local DB and updates state.
   Future<void> _handleDeletedMessage(String clientMessageId) async {
+    _pendingDeleteTexts.remove(clientMessageId);
     await _localDataSource.markMessageDeleted(clientMessageId);
     // Stream watcher will auto-emit new state.
+  }
+
+  /// The server refused our delete for everyone: undo the optimistic delete
+  /// and tell the chat screen why.
+  Future<void> _handleDeleteFailed(
+    String clientMessageId,
+    String reason,
+  ) async {
+    final text = _pendingDeleteTexts.remove(clientMessageId);
+    if (text == null) return;
+    await _localDataSource.unmarkMessageDeleted(clientMessageId, text: text);
+    if (!_deleteFailedController.isClosed) _deleteFailedController.add(reason);
   }
 }

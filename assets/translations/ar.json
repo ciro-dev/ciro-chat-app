@@ -20,6 +20,8 @@
   "call_action_not_now": "ليس الآن",
   "call_btn_camera": "كاميرا",
   "call_btn_end_call": "إنهاء",
+  "call_dropped": "انقطعت المكالمة: فقد الطرف الآخر الاتصال",
+  "chat_delete_failed": "تعذّر حذف هذه الرسالة لدى الجميع",
   "nav_chats": "الدردشات",
   "nav_updates": "الحالات",
   "nav_map": "الخريطة",

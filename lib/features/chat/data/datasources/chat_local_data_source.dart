@@ -84,6 +84,17 @@ abstract class ChatLocalDataSource {
   /// FR-022: Soft-delete a message in local DB — sets is_deleted = 1.
   Future<void> markMessageDeleted(String clientMessageId);
 
+  /// FR-022: Undoes [markMessageDeleted] when the server refuses a delete for
+  /// everyone. [text] puts back the text [markMessageDeleted] cleared.
+  Future<void> unmarkMessageDeleted(
+    String clientMessageId, {
+    required String text,
+  });
+
+  /// Looks a message up by its client id (unlike [getMessageById], which
+  /// matches the row id).
+  Future<Message?> getMessageByClientId(String clientMessageId);
+
   /// FR-024: Returns messages containing URLs (for Links tab).
   Future<List<Message>> getSharedLinks(String roomId);
 
@@ -1172,24 +1183,58 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
   @override
   Future<void> updateUserOnlineStatus(String userId, bool isOnline) async {
     final db = _db;
-    if (db == null) return;
-    // For private rooms, the 'id' is often the user's ID or phone.
-    // We update any room where this user is the "other" participant.
+    if (db == null || userId.isEmpty) return;
+    // A private room stores the other user's phone in `phoneNumber`, and its
+    // `participants` JSON holds phones or user ids depending on how the
+    // backend populated it. Match on every key known for this user, so a
+    // chat with someone who isn't in the address book updates too. The
+    // phone comes from contacts, or else from a message the user sent.
+    final phones = <String>{};
     final contact = await db.query(
       'contacts',
       columns: ['phoneNumber'],
       where: 'id = ?',
       whereArgs: [userId],
+      limit: 1,
     );
-    if (contact.isNotEmpty) {
-      final phone = contact.first['phoneNumber'] as String;
-      await db.update(
-        'rooms',
-        {'isOnline': isOnline ? 1 : 0},
-        where: 'phoneNumber = ?',
-        whereArgs: [phone],
-      );
+    final contactPhone = contact.isEmpty
+        ? null
+        : contact.first['phoneNumber'] as String?;
+    if (contactPhone != null && contactPhone.isNotEmpty) {
+      phones.add(contactPhone);
     }
+    final sent = await db.query(
+      'messages',
+      columns: ['sender_phone'],
+      where: "sender_id = ? AND sender_phone != ''",
+      whereArgs: [userId],
+      limit: 1,
+    );
+    final senderPhone = sent.isEmpty
+        ? null
+        : sent.first['sender_phone'] as String?;
+    if (senderPhone != null && senderPhone.isNotEmpty) {
+      phones.add(senderPhone);
+    }
+
+    final matches = <String>[];
+    final args = <Object>[];
+    for (final phone in phones) {
+      matches.add('phoneNumber = ?');
+      args.add(phone);
+    }
+    for (final key in {userId, ...phones}) {
+      matches.add('participants LIKE ?');
+      args.add('%"$key"%');
+    }
+    // Group rooms list the user as a participant too, but have no single
+    // online state.
+    await db.update(
+      'rooms',
+      {'isOnline': isOnline ? 1 : 0},
+      where: "type = 'PRIVATE' AND (${matches.join(' OR ')})",
+      whereArgs: args,
+    );
     await _dispatchRecentChatsUpdate();
   }
 
@@ -1236,6 +1281,36 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
       final roomId = rows.first['room_id'] as String;
       await _dispatchUpdateForRoom(roomId);
     }
+  }
+
+  @override
+  Future<void> unmarkMessageDeleted(
+    String clientMessageId, {
+    required String text,
+  }) async {
+    final db = _db;
+    if (db == null) return;
+    await db.update(
+      'messages',
+      {'is_deleted': 0, 'text': text},
+      where: 'client_message_id = ?',
+      whereArgs: [clientMessageId],
+    );
+    final message = await getMessageByClientId(clientMessageId);
+    if (message != null) await _dispatchUpdateForRoom(message.roomId);
+  }
+
+  @override
+  Future<Message?> getMessageByClientId(String clientMessageId) async {
+    final db = _db;
+    if (db == null) return null;
+    final maps = await db.query(
+      'messages',
+      where: 'client_message_id = ?',
+      whereArgs: [clientMessageId],
+      limit: 1,
+    );
+    return maps.isEmpty ? null : Message.fromMap(maps.first);
   }
 
   // ── FR-024: Shared links, docs & counts ─────────────────────────────────

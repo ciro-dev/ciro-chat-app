@@ -208,7 +208,9 @@ class CallConnecting extends CallState {
 
 /// Call ended or rejected
 class CallEnded extends CallState {
-  final String reason; // 'rejected' | 'ended' | 'missed'
+  /// 'rejected' | 'ended' | 'missed' | 'peer_disconnected' (the server
+  /// ended a 1:1 call because the other side's socket dropped).
+  final String reason;
   const CallEnded({this.reason = 'ended'});
 
   @override
@@ -504,7 +506,10 @@ class CallCubit extends Cubit<CallState> {
     // Peer hung up an established 1:1 call → tear down our side too. Previously
     // unhandled, so the other device stayed stuck on the call screen with a
     // lingering native CallKit call.
-    _socketService.onCallEnded = (_) {
+    // Only a peer-driven `callEnded` ends the call here. Our own socket
+    // dropping does not: LiveKit carries the media, and the server decides
+    // whether the call is over.
+    _socketService.onCallEnded = (data) {
       final s = state;
       // Only relevant to 1:1 calls; group teardown is driven by participantLeft.
       if (s is CallActive && s.isGroupCall) return;
@@ -515,7 +520,13 @@ class CallCubit extends Cubit<CallState> {
         ctx?.connectedAt != null ? CallOutcome.answered : CallOutcome.missed,
       );
       _endNativeCall();
-      emit(const CallEnded(reason: 'ended'));
+      emit(
+        CallEnded(
+          reason: data['reason'] == 'peer_disconnected'
+              ? 'peer_disconnected'
+              : 'ended',
+        ),
+      );
     };
 
     // ── Group call socket events ───────────────────────────────────────────────

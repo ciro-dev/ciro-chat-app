@@ -12,7 +12,6 @@ import 'package:flutter/material.dart' hide ConnectionState;
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../domain/repositories/video_call_repository.dart';
@@ -21,6 +20,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../widgets/audio_route_picker_sheet.dart';
 import '../widgets/minimized_call.dart';
 import '../widgets/call_more_options_sheet.dart';
+import '../utils/camera_switch.dart';
 import '../../../translation/domain/entities/supported_languages.dart';
 import '../../../translation/domain/entities/translation_subscription.dart';
 import '../../../translation/presentation/bloc/translation_cubit.dart';
@@ -1011,9 +1011,18 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                                                               ?.track
                                                           as LocalVideoTrack?;
                                                   if (track != null) {
-                                                    await Helper.switchCamera(
-                                                      track.mediaStreamTrack,
-                                                    );
+                                                    final switched =
+                                                        await flipCamera(
+                                                          track,
+                                                          toFront:
+                                                              !_isFrontCamera,
+                                                        );
+                                                    if (!mounted) return;
+                                                    if (!switched) {
+                                                      throw Exception(
+                                                        'camera restart failed',
+                                                      );
+                                                    }
                                                     setState(
                                                       () => _isFrontCamera =
                                                           !_isFrontCamera,

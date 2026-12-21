@@ -20,6 +20,7 @@ import '../widgets/audio_route_picker_sheet.dart';
 import '../widgets/screen_share_tile.dart';
 import '../widgets/minimized_call.dart';
 import '../widgets/call_more_options_sheet.dart';
+import '../utils/camera_switch.dart';
 import '../../../chat/data/datasources/chat_local_data_source.dart';
 import '../../../call_recording/presentation/bloc/call_recording_cubit.dart';
 import '../../../translation/domain/entities/caption.dart';
@@ -1284,14 +1285,13 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                           .firstOrNull
                           ?.track;
                       if (track is LocalVideoTrack) {
-                        _isFrontCamera = !_isFrontCamera;
-                        final options = CameraCaptureOptions(
-                          cameraPosition: _isFrontCamera
-                              ? CameraPosition.front
-                              : CameraPosition.back,
+                        final switched = await flipCamera(
+                          track,
+                          toFront: !_isFrontCamera,
                         );
-                        await track.restartTrack(options);
-                        setState(() {});
+                        if (!mounted) return;
+                        if (!switched) throw Exception('camera restart failed');
+                        setState(() => _isFrontCamera = !_isFrontCamera);
                       }
                     } catch (e) {
                       if (mounted)
