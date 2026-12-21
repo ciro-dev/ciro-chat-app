@@ -186,7 +186,8 @@ class StatusRepositoryImpl implements StatusRepository {
               viewers: resolvedViewers,
               reactions: rawReactions,
             );
-          } catch (_) {
+          } catch (e) {
+            print("status getMyStatuses error: $e");
             return status;
           }
         }),

@@ -18,7 +18,7 @@ import 'package:ciro_chat_app/features/status/presentation/widgets/voice_status_
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
+import 'package:ciro_chat_app/core/routing/safe_pop.dart';
 import 'package:image_picker/image_picker.dart';
 
 class StatusCreationScreen extends StatefulWidget {
@@ -111,7 +111,7 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
             // "My Status" keeps showing stale data until something else
             // happens to trigger a reload.
             context.read<StatusCubit>().loadRecentStatuses();
-            context.pop();
+            context.popIfCurrent();
           } else if (state is StatusCreationError) {
             ScaffoldMessenger.of(
               context,
@@ -166,7 +166,7 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
                             });
                           } else {
                             _cubit.reset();
-                            context.pop();
+                            context.popIfCurrent();
                           }
                         },
                         onPaletteTap: () {

@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../core/routing/safe_pop.dart';
 
 import '../../../../../core/services/system_settings_service.dart';
 import '../../../domain/entities/fuel_enums.dart';
@@ -29,7 +30,7 @@ class CarFormPage extends StatelessWidget {
     return BlocConsumer<CarFormCubit, CarFormState>(
       listenWhen: (a, b) => a.saved == null && b.saved != null,
       listener: (context, state) {
-        if (context.canPop()) context.pop(state.saved);
+        context.popIfCurrent(state.saved);
       },
       builder: (context, state) {
         final cubit = context.read<CarFormCubit>();

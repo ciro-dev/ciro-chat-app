@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../core/routing/safe_pop.dart';
 
 import '../../../../../core/routing/app_router.dart';
 import '../../../domain/entities/car.dart';
@@ -141,11 +142,7 @@ class CarDetailPage extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('fuel.cars.detail.deleted'.tr())),
         );
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go(AppRouterName.fuelHome);
-        }
+        context.popOrGo(AppRouterName.fuelHome);
       },
       builder: (context, state) {
         final car = state.car;

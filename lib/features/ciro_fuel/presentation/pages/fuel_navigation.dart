@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/routing/safe_pop.dart';
 
 import '../../../../core/routing/app_router.dart';
 
@@ -17,11 +18,7 @@ abstract final class FuelNavigation {
   /// Back to the page under this one, the fuel home normally; the fuel home
   /// itself when nothing is under it (a page opened by an old `go`).
   static void leave(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(AppRouterName.fuelHome);
-    }
+    context.popOrGo(AppRouterName.fuelHome);
   }
 
   /// From Start into the session: the session takes Start's place, so

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../core/routing/safe_pop.dart';
 
 import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/theme/app_constants.dart';
@@ -243,9 +244,7 @@ class _Done extends StatelessWidget {
       body: 'fuel.top_up.done_body'.tr(namedArgs: {'amount': amount}),
       primary: FilledButton(
         key: const ValueKey('top-up-done'),
-        onPressed: () => context.canPop()
-            ? context.pop()
-            : context.go(AppRouterName.fuelHome),
+        onPressed: () => context.popOrGo(AppRouterName.fuelHome),
         child: Text('fuel.common.done'.tr()),
       ),
     );
@@ -281,8 +280,7 @@ class _StillPending extends StatelessWidget {
     ),
     secondary: TextButton(
       key: const ValueKey('top-up-close'),
-      onPressed: () =>
-          context.canPop() ? context.pop() : context.go(AppRouterName.fuelHome),
+      onPressed: () => context.popOrGo(AppRouterName.fuelHome),
       child: Text('fuel.common.close'.tr()),
     ),
   );
