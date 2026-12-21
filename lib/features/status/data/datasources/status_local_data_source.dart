@@ -97,11 +97,7 @@ class StatusLocalDataSourceImpl implements StatusLocalDataSource {
   Future<void> deleteExpiredStatuses() async {
     final db = await database;
     final now = DateTime.now().millisecondsSinceEpoch;
-    await db.delete(
-      'statuses',
-      where: 'expires_at <= ?',
-      whereArgs: [now],
-    );
+    await db.delete('statuses', where: 'expires_at <= ?', whereArgs: [now]);
   }
 
   @override

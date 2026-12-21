@@ -45,7 +45,13 @@ class CallParticipant extends Equatable {
   }
 
   @override
-  List<Object?> get props => [userId, phoneNumber, isMicMuted, isVideoOn, isSpeaking];
+  List<Object?> get props => [
+    userId,
+    phoneNumber,
+    isMicMuted,
+    isVideoOn,
+    isSpeaking,
+  ];
 }
 
 /// Whether a recording is in progress and who started it.

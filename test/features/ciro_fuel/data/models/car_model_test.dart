@@ -6,8 +6,13 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> fixture() {
-  final raw = jsonDecode(File('test/features/ciro_fuel/data/models/fixtures/car_response.json').readAsStringSync())
-      as Map<String, dynamic>;
+  final raw =
+      jsonDecode(
+            File(
+              'test/features/ciro_fuel/data/models/fixtures/car_response.json',
+            ).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
   return Map<String, dynamic>.from(raw['data'] as Map);
 }
 
@@ -43,29 +48,49 @@ void main() {
   });
 
   test('canBeFueled is false for each missing piece', () {
-    expect(CarModel.fromJson({...fixture(), 'isActive': false}).canBeFueled, isFalse);
-    expect(CarModel.fromJson({...fixture(), 'nfcId': null}).canBeFueled, isFalse);
-    expect(CarModel.fromJson({...fixture(), 'tankCapacity': 0}).canBeFueled, isFalse);
-    expect(CarModel.fromJson({...fixture(), 'tankCapacity': null}).canBeFueled, isFalse);
+    expect(
+      CarModel.fromJson({...fixture(), 'isActive': false}).canBeFueled,
+      isFalse,
+    );
+    expect(
+      CarModel.fromJson({...fixture(), 'nfcId': null}).canBeFueled,
+      isFalse,
+    );
+    expect(
+      CarModel.fromJson({...fixture(), 'tankCapacity': 0}).canBeFueled,
+      isFalse,
+    );
+    expect(
+      CarModel.fromJson({...fixture(), 'tankCapacity': null}).canBeFueled,
+      isFalse,
+    );
   });
 
   test('ownershipCategory works absent and present (B-17)', () {
     expect(CarModel.fromJson(fixture()).ownershipCategory, isNull);
-    expect(CarModel.fromJson({...fixture(), 'ownershipCategory': 'family'}).ownershipCategory,
-        OwnershipCategory.family);
+    expect(
+      CarModel.fromJson({
+        ...fixture(),
+        'ownershipCategory': 'family',
+      }).ownershipCategory,
+      OwnershipCategory.family,
+    );
   });
 
   test('populated car (B-05) reads the owner and drivers', () {
-    final car = CarModel.fromJson(
-      {
-        ...fixture(),
-        'ownerId': null,
-        'driverIds': null,
-        'owner': <dynamic, dynamic>{'id': 'u-owner-1', 'name': 'Khaled', 'avatarUrl': '/a.jpg'},
-        'drivers': [<dynamic, dynamic>{'id': 'u-driver-1'}],
+    final car = CarModel.fromJson({
+      ...fixture(),
+      'ownerId': null,
+      'driverIds': null,
+      'owner': <dynamic, dynamic>{
+        'id': 'u-owner-1',
+        'name': 'Khaled',
+        'avatarUrl': '/a.jpg',
       },
-      relation: CarRelation.driver,
-    );
+      'drivers': [
+        <dynamic, dynamic>{'id': 'u-driver-1'},
+      ],
+    }, relation: CarRelation.driver);
     expect(car.relation, CarRelation.driver);
     expect(car.owner?.name, 'Khaled');
     expect(car.ownerId, 'u-owner-1');
@@ -73,7 +98,10 @@ void main() {
   });
 
   test('cache row round-trips', () {
-    final car = CarModel.fromJson({...fixture(), 'ownershipCategory': 'business'});
+    final car = CarModel.fromJson({
+      ...fixture(),
+      'ownershipCategory': 'business',
+    });
     expect(CarModel.fromRow(CarModel.toRow(car)), car);
   });
 
@@ -83,8 +111,11 @@ void main() {
       expect(car.tagSuffix, 'E6F7');
       final row = CarModel.toRow(car);
       expect(row['tag_suffix'], 'E6F7');
-      expect(row.values.whereType<String>().any((v) => v.contains('04A2B3C4D5E6F7')),
-          isFalse, reason: 'the full UID is never cached');
+      expect(
+        row.values.whereType<String>().any((v) => v.contains('04A2B3C4D5E6F7')),
+        isFalse,
+        reason: 'the full UID is never cached',
+      );
       expect(CarModel.fromRow(row).tagSuffix, 'E6F7');
     });
 
@@ -95,7 +126,10 @@ void main() {
     });
 
     test('no tag means no suffix', () {
-      expect(CarModel.fromJson({...fixture(), 'nfcId': null}).tagSuffix, isNull);
+      expect(
+        CarModel.fromJson({...fixture(), 'nfcId': null}).tagSuffix,
+        isNull,
+      );
     });
   });
 }

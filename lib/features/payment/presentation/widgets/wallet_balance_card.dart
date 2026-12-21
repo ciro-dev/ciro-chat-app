@@ -26,10 +26,7 @@ class WalletBalanceCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: const LinearGradient(
-          colors: [
-            AppColors.primary,
-            AppColors.walletGradientEnd,
-          ],
+          colors: [AppColors.primary, AppColors.walletGradientEnd],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),

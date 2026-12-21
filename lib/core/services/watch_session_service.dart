@@ -15,7 +15,10 @@ class WatchSessionTokens extends Equatable {
   final String accessToken;
   final String refreshToken;
 
-  const WatchSessionTokens({required this.accessToken, required this.refreshToken});
+  const WatchSessionTokens({
+    required this.accessToken,
+    required this.refreshToken,
+  });
 
   @override
   List<Object?> get props => [accessToken, refreshToken];
@@ -43,8 +46,10 @@ class DioWatchSessionApi implements WatchSessionApi {
       data: {'deviceType': 'watch'},
     );
     var body = response.data;
-    if (body is Map && body['success'] != null && body['data'] is Map) body = body['data'];
-    if (body is! Map) throw const FormatException('device-sessions: unexpected response');
+    if (body is Map && body['success'] != null && body['data'] is Map)
+      body = body['data'];
+    if (body is! Map)
+      throw const FormatException('device-sessions: unexpected response');
     final map = Map<String, dynamic>.from(body);
     final access = map['accessToken']?.toString() ?? '';
     final refresh = map['refreshToken']?.toString() ?? '';
@@ -97,7 +102,13 @@ class WatchState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [isSupported, isPaired, isWatchAppInstalled, isReachable, pendingTokenRequest];
+  List<Object?> get props => [
+    isSupported,
+    isPaired,
+    isWatchAppInstalled,
+    isReachable,
+    pendingTokenRequest,
+  ];
 }
 
 /// iPhone ⇄ Apple Watch handoff (research R8, contracts/watch-connectivity.md).
@@ -145,7 +156,9 @@ class WatchSessionService {
 
   Future<WatchState> getState() async {
     try {
-      return WatchState.fromChannel(await _channel.invokeMethod<Object?>('getState'));
+      return WatchState.fromChannel(
+        await _channel.invokeMethod<Object?>('getState'),
+      );
     } on MissingPluginException {
       return WatchState.unsupported;
     } on PlatformException catch (e) {
@@ -201,7 +214,8 @@ class WatchSessionService {
         'userId': userId,
         'apiBaseUrl': AppConstants.apiBaseUrl,
       });
-      if (sent == true) await prefs.setInt(mintedAtKey, DateTime.now().millisecondsSinceEpoch);
+      if (sent == true)
+        await prefs.setInt(mintedAtKey, DateTime.now().millisecondsSinceEpoch);
     } catch (e) {
       debugPrint('[WatchSession] ensureWatchSession failed: $e');
     }

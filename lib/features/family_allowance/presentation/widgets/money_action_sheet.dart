@@ -23,9 +23,16 @@ Future<Money?> showMoneyActionSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
     builder: (sheetContext) => Padding(
-      padding: EdgeInsets.fromLTRB(16, 20, 16, 16 + MediaQuery.of(sheetContext).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        20,
+        16,
+        16 + MediaQuery.of(sheetContext).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         child: MoneyActionSheet(
           action: action,
@@ -61,7 +68,9 @@ class MoneyActionSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          (isTopUp ? 'allowance.money.topUpTitle' : 'allowance.money.pullBackTitle')
+          (isTopUp
+                  ? 'allowance.money.topUpTitle'
+                  : 'allowance.money.pullBackTitle')
               .tr(namedArgs: {'name': childName}),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
@@ -70,7 +79,13 @@ class MoneyActionSheet extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'allowance.money.pullBackMax'.tr(
-              namedArgs: {'max': formatMoney(max!, locale, currency: 'allowance.currency'.tr())},
+              namedArgs: {
+                'max': formatMoney(
+                  max!,
+                  locale,
+                  currency: 'allowance.currency'.tr(),
+                ),
+              },
             ),
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.textSecondary),

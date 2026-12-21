@@ -39,8 +39,15 @@ void main() {
   });
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  PumpCaptureCubit cubit() =>
-      PumpCaptureCubit(camera, reader, feedback, repo, stations, 'sess', FuelType.gasoline95);
+  PumpCaptureCubit cubit() => PumpCaptureCubit(
+    camera,
+    reader,
+    feedback,
+    repo,
+    stations,
+    'sess',
+    FuelType.gasoline95,
+  );
 
   ScanProgress<PumpReading> lockedProgress(File f) => ScanProgress<PumpReading>(
     fields: const {
@@ -183,7 +190,8 @@ void main() {
       FuelPrices? prices,
     }) async {
       when(repo.cachedActive).thenAnswer(
-        (_) async => StartedSession(session: sess(), car: c ?? car(), station: st),
+        (_) async =>
+            StartedSession(session: sess(), car: c ?? car(), station: st),
       );
       when(stations.watchPrices).thenAnswer((_) => Stream.value(prices));
       final cu = cubit();
@@ -206,70 +214,101 @@ void main() {
 
     test('Continue sends the pump step with the car fuel type', () async {
       final f = evidenceFile(tmp, 'q1');
-      when(() => repo.sendPumpReading(any(), any(), any(), any()))
-          .thenAnswer((_) async => right(sess()));
+      when(
+        () => repo.sendPumpReading(any(), any(), any(), any()),
+      ).thenAnswer((_) async => right(sess()));
       var told = 0;
-      final cu = await locked(photo: f)..onSessionChanged = () => told++;
+      final cu = await locked(photo: f)
+        ..onSessionChanged = () => told++;
       await cu.submit();
-      verify(() => repo.sendPumpReading('sess', pumpReading, FuelType.gasoline95, any())).called(1);
+      verify(
+        () => repo.sendPumpReading(
+          'sess',
+          pumpReading,
+          FuelType.gasoline95,
+          any(),
+        ),
+      ).called(1);
       expect(told, 1);
       await cu.close();
     });
 
-    test('offline keeps the values and photo, and Continue works again', () async {
-      final f = evidenceFile(tmp, 'q2');
-      when(() => repo.sendPumpReading(any(), any(), any(), any()))
-          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
-      final cu = await locked(photo: f);
-      await cu.submit();
-      final s = cu.state as CaptureLocked<PumpReading>;
-      expect(s.submit, const SubmitFailed(FuelErrorCode.offline));
-      expect(s.reading, pumpReading);
-      expect(f.existsSync(), isTrue);
-      await cu.submit();
-      verify(() => repo.sendPumpReading(any(), any(), any(), any())).called(2);
-      await cu.close();
-    });
+    test(
+      'offline keeps the values and photo, and Continue works again',
+      () async {
+        final f = evidenceFile(tmp, 'q2');
+        when(() => repo.sendPumpReading(any(), any(), any(), any())).thenAnswer(
+          (_) async => left(const FuelFailure(FuelErrorCode.offline)),
+        );
+        final cu = await locked(photo: f);
+        await cu.submit();
+        final s = cu.state as CaptureLocked<PumpReading>;
+        expect(s.submit, const SubmitFailed(FuelErrorCode.offline));
+        expect(s.reading, pumpReading);
+        expect(f.existsSync(), isTrue);
+        await cu.submit();
+        verify(
+          () => repo.sendPumpReading(any(), any(), any(), any()),
+        ).called(2);
+        await cu.close();
+      },
+    );
 
-    test('a price that is not whole halalas counts as a misread: Rescan', () async {
-      final f = evidenceFile(tmp, 'q3');
-      when(() => repo.sendPumpReading(any(), any(), any(), any()))
-          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.imageRejected)));
-      final cu = await locked(photo: f);
-      await cu.submit();
-      expect((cu.state as CaptureLocked).submit, const SubmitFailed(FuelErrorCode.imageRejected));
-      await cu.rescan();
-      await pumpEventQueue();
-      expect(cu.state, isA<CaptureScanning>());
-      await cu.close();
-    });
+    test(
+      'a price that is not whole halalas counts as a misread: Rescan',
+      () async {
+        final f = evidenceFile(tmp, 'q3');
+        when(() => repo.sendPumpReading(any(), any(), any(), any())).thenAnswer(
+          (_) async => left(const FuelFailure(FuelErrorCode.imageRejected)),
+        );
+        final cu = await locked(photo: f);
+        await cu.submit();
+        expect(
+          (cu.state as CaptureLocked).submit,
+          const SubmitFailed(FuelErrorCode.imageRejected),
+        );
+        await cu.rescan();
+        await pumpEventQueue();
+        expect(cu.state, isA<CaptureScanning>());
+        await cu.close();
+      },
+    );
 
     test('409 reloads the session; 410 too', () async {
-      for (final code in [FuelErrorCode.stepOutOfOrder, FuelErrorCode.sessionExpired]) {
+      for (final code in [
+        FuelErrorCode.stepOutOfOrder,
+        FuelErrorCode.sessionExpired,
+      ]) {
         final f = evidenceFile(tmp, 'q4${code.name}');
-        when(() => repo.sendPumpReading(any(), any(), any(), any()))
-            .thenAnswer((_) async => left(FuelFailure(code)));
+        when(
+          () => repo.sendPumpReading(any(), any(), any(), any()),
+        ).thenAnswer((_) async => left(FuelFailure(code)));
         var told = 0;
-        final cu = await locked(photo: f)..onSessionChanged = () => told++;
+        final cu = await locked(photo: f)
+          ..onSessionChanged = () => told++;
         await cu.submit();
         expect(told, 1, reason: '$code');
         await cu.close();
       }
     });
 
-    test('no warning for 44.72 L × 2.33 = 104.20 at a matching station', () async {
-      final cu = await locked(
-        photo: evidenceFile(tmp, 'w0'),
-        st: station({FuelType.gasoline95}),
-        prices: prices,
-      );
-      expect((cu.state as CaptureLocked).warnings, isEmpty);
-      await cu.close();
-    });
+    test(
+      'no warning for 44.72 L × 2.33 = 104.20 at a matching station',
+      () async {
+        final cu = await locked(
+          photo: evidenceFile(tmp, 'w0'),
+          st: station({FuelType.gasoline95}),
+          prices: prices,
+        );
+        expect((cu.state as CaptureLocked).warnings, isEmpty);
+        await cu.close();
+      },
+    );
 
     test('warnings come from PumpChecks and never block Continue', () async {
-      when(() => repo.sendPumpReading(any(), any(), any(), any()))
-          .thenAnswer((_) async => right(sess()));
+      when(
+        () => repo.sendPumpReading(any(), any(), any(), any()),
+      ).thenAnswer((_) async => right(sess()));
       final cu = await locked(
         photo: evidenceFile(tmp, 'w1'),
         reading: const PumpReading(
@@ -292,10 +331,65 @@ void main() {
       await cu.close();
     });
 
-    test('with no station or prices cached, those checks are skipped', () async {
-      final cu = await locked(photo: evidenceFile(tmp, 'w2'));
-      expect((cu.state as CaptureLocked).warnings, isEmpty);
-      await cu.close();
+    test(
+      'with no station or prices cached, those checks are skipped',
+      () async {
+        final cu = await locked(photo: evidenceFile(tmp, 'w2'));
+        expect((cu.state as CaptureLocked).warnings, isEmpty);
+        await cu.close();
+      },
+    );
+  });
+
+  group('zoom (PU-024, R37)', () {
+    Future<PumpCaptureCubit> scanningCubit() async {
+      final c = cubit();
+      await c.start(testPreview);
+      await pumpEventQueue();
+      return c;
+    }
+
+    test(
+      'toggleZoom goes to 2× and back; close() puts the camera at 1×',
+      () async {
+        final c = await scanningCubit();
+        await c.toggleZoom();
+        expect((c.state as CaptureScanning).zoomed, isTrue);
+        verify(() => camera.setZoom(2.0)).called(1);
+        await c.toggleZoom();
+        expect((c.state as CaptureScanning).zoomed, isFalse);
+        verify(() => camera.setZoom(1.0)).called(1);
+        await c.toggleZoom();
+        verify(() => camera.setZoom(2.0)).called(1);
+        await c.close();
+        verify(() => camera.setZoom(1.0)).called(1);
+      },
+    );
+
+    test('a camera with less than 2× zooms to its maximum', () async {
+      when(camera.maxZoom).thenAnswer((_) async => 1.5);
+      final c = await scanningCubit();
+      await c.toggleZoom();
+      verify(() => camera.setZoom(1.5)).called(1);
+      expect((c.state as CaptureScanning).zoomed, isTrue);
+      await c.close();
+    });
+
+    test('a camera error keeps the zoom as it was', () async {
+      when(() => camera.setZoom(any())).thenThrow(StateError('no zoom'));
+      final c = await scanningCubit();
+      await c.toggleZoom();
+      expect((c.state as CaptureScanning).zoomed, isFalse);
+      await c.close();
+    });
+
+    test('the torch keeps the zoom', () async {
+      final c = await scanningCubit();
+      await c.toggleZoom();
+      await c.toggleTorch();
+      final s = c.state as CaptureScanning;
+      expect((s.torchOn, s.zoomed), (true, true));
+      await c.close();
     });
   });
 }

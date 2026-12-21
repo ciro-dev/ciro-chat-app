@@ -55,7 +55,8 @@ class TranslationCubit extends Cubit<TranslationState> {
 
   final Map<String, _SegmentTracker> _lastApplied = {};
 
-  final _sideEventController = StreamController<TranslationSideEvent>.broadcast();
+  final _sideEventController =
+      StreamController<TranslationSideEvent>.broadcast();
   Stream<TranslationSideEvent> get sideEvents => _sideEventController.stream;
 
   TranslationCubit(this._repository) : super(const TranslationState()) {
@@ -79,7 +80,10 @@ class TranslationCubit extends Cubit<TranslationState> {
     _repository.onDenied = (speakerId, reason) {
       _updateSubscription(
         speakerId,
-        (sub) => sub.copyWith(status: TranslationStatus.denied, deniedReason: reason),
+        (sub) => sub.copyWith(
+          status: TranslationStatus.denied,
+          deniedReason: reason,
+        ),
       );
     };
 
@@ -127,26 +131,39 @@ class TranslationCubit extends Cubit<TranslationState> {
     final speakerId = caption.speakerId;
     final sub = state.subscriptions[speakerId];
     if (sub == null) {
-      debugPrint('[TranslationCubit] DROPPED — no subscription for speakerId="$speakerId". Active subscriptions: ${state.subscriptions.keys.toList()}');
+      debugPrint(
+        '[TranslationCubit] DROPPED — no subscription for speakerId="$speakerId". Active subscriptions: ${state.subscriptions.keys.toList()}',
+      );
       return;
     }
     if (caption.targetLanguage != sub.targetLanguage) {
-      debugPrint('[TranslationCubit] DROPPED — language mismatch for speakerId="$speakerId": packet.targetLanguage="${caption.targetLanguage}" ≠ subscription.targetLanguage="${sub.targetLanguage}"');
+      debugPrint(
+        '[TranslationCubit] DROPPED — language mismatch for speakerId="$speakerId": packet.targetLanguage="${caption.targetLanguage}" ≠ subscription.targetLanguage="${sub.targetLanguage}"',
+      );
       return;
     }
 
     final tracker = _lastApplied[speakerId];
-    final accept = tracker == null ||
+    final accept =
+        tracker == null ||
         tracker.segmentId != caption.segmentId ||
         caption.type == CaptionType.final_ ||
         caption.seq >= tracker.seq;
     if (!accept) {
-      debugPrint('[TranslationCubit] DROPPED stale — speakerId="$speakerId" segmentId="${caption.segmentId}" seq=${caption.seq} (tracked: segId="${tracker.segmentId}" seq=${tracker.seq} type=${tracker.type})');
+      debugPrint(
+        '[TranslationCubit] DROPPED stale — speakerId="$speakerId" segmentId="${caption.segmentId}" seq=${caption.seq} (tracked: segId="${tracker.segmentId}" seq=${tracker.seq} type=${tracker.type})',
+      );
       return;
     }
 
-    debugPrint('[TranslationCubit] ACCEPTED — speakerId="$speakerId" type=${caption.type} text="${caption.text}"');
-    _lastApplied[speakerId] = _SegmentTracker(caption.segmentId, caption.seq, caption.type);
+    debugPrint(
+      '[TranslationCubit] ACCEPTED — speakerId="$speakerId" type=${caption.type} text="${caption.text}"',
+    );
+    _lastApplied[speakerId] = _SegmentTracker(
+      caption.segmentId,
+      caption.seq,
+      caption.type,
+    );
     captionNotifier(speakerId).value = caption;
     _appendToTranscript(caption);
   }
@@ -189,11 +206,17 @@ class TranslationCubit extends Cubit<TranslationState> {
     final roomId = _roomId;
     if (roomId == null) return;
     _repository
-        .subscribe(roomId: roomId, speakerId: speakerId, targetLanguage: targetLanguage)
+        .subscribe(
+          roomId: roomId,
+          speakerId: speakerId,
+          targetLanguage: targetLanguage,
+        )
         .match(
           (_) => _sideEventController.add(TranslationSocketError(speakerId)),
           (_) {
-            final updated = Map<String, TranslationSubscription>.from(state.subscriptions);
+            final updated = Map<String, TranslationSubscription>.from(
+              state.subscriptions,
+            );
             updated[speakerId] = TranslationSubscription(
               speakerId: speakerId,
               targetLanguage: targetLanguage,
@@ -209,24 +232,35 @@ class TranslationCubit extends Cubit<TranslationState> {
   void unsubscribe(String speakerId) {
     final roomId = _roomId;
     if (roomId == null) return;
-    _repository.unsubscribe(roomId: roomId, speakerId: speakerId).match(
-      (_) => _sideEventController.add(TranslationSocketError(speakerId)),
-      (_) => _clearSpeaker(speakerId),
-    );
+    _repository
+        .unsubscribe(roomId: roomId, speakerId: speakerId)
+        .match(
+          (_) => _sideEventController.add(TranslationSocketError(speakerId)),
+          (_) => _clearSpeaker(speakerId),
+        );
   }
 
   /// US3: re-points [speakerId]'s translation to [targetLanguage], re-entering
   /// `pending` until the next `translation:subscribed`.
-  void changeLanguage({required String speakerId, required String targetLanguage}) {
+  void changeLanguage({
+    required String speakerId,
+    required String targetLanguage,
+  }) {
     final roomId = _roomId;
     final current = state.subscriptions[speakerId];
     if (roomId == null || current == null) return;
     _repository
-        .changeLanguage(roomId: roomId, speakerId: speakerId, targetLanguage: targetLanguage)
+        .changeLanguage(
+          roomId: roomId,
+          speakerId: speakerId,
+          targetLanguage: targetLanguage,
+        )
         .match(
           (_) => _sideEventController.add(TranslationSocketError(speakerId)),
           (_) {
-            final updated = Map<String, TranslationSubscription>.from(state.subscriptions);
+            final updated = Map<String, TranslationSubscription>.from(
+              state.subscriptions,
+            );
             updated[speakerId] = current.copyWith(
               targetLanguage: targetLanguage,
               status: TranslationStatus.pending,
@@ -249,7 +283,8 @@ class TranslationCubit extends Cubit<TranslationState> {
   }) {
     final existing = state.subscriptions[speakerId]?.targetLanguage;
     if (existing != null) return existing;
-    if (supportedLanguages.contains(deviceLanguageCode)) return deviceLanguageCode;
+    if (supportedLanguages.contains(deviceLanguageCode))
+      return deviceLanguageCode;
     return _kFallbackTargetLanguage;
   }
 
@@ -268,13 +303,15 @@ class TranslationCubit extends Cubit<TranslationState> {
 
   void _clearSpeaker(String speakerId) {
     _retryTimers.remove(speakerId)?.cancel();
-    final updated = Map<String, TranslationSubscription>.from(state.subscriptions)
-      ..remove(speakerId);
+    final updated = Map<String, TranslationSubscription>.from(
+      state.subscriptions,
+    )..remove(speakerId);
     emit(state.copyWith(subscriptions: updated));
     _captionNotifiers.remove(speakerId)?.dispose();
     _lastApplied.remove(speakerId);
-    final filtered =
-        transcriptList.value.where((c) => c.speakerId != speakerId).toList();
+    final filtered = transcriptList.value
+        .where((c) => c.speakerId != speakerId)
+        .toList();
     if (filtered.length != transcriptList.value.length) {
       transcriptList.value = filtered;
     }
@@ -350,7 +387,9 @@ class TranslationCubit extends Cubit<TranslationState> {
   ) {
     final current = state.subscriptions[speakerId];
     if (current == null) return;
-    final updated = Map<String, TranslationSubscription>.from(state.subscriptions);
+    final updated = Map<String, TranslationSubscription>.from(
+      state.subscriptions,
+    );
     updated[speakerId] = update(current);
     emit(state.copyWith(subscriptions: updated));
   }

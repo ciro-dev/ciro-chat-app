@@ -306,10 +306,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             if (widget.chatData.type == ChatRoomType.GROUP) ...[
               JoinCallAppBarAction(
                 roomId: widget.chatData.id,
-                onJoin: (isVideo) => context.read<CallCubit>().joinActiveGroupCall(
-                  roomId: widget.chatData.id,
-                  isVideo: isVideo,
-                ),
+                onJoin: (isVideo) =>
+                    context.read<CallCubit>().joinActiveGroupCall(
+                      roomId: widget.chatData.id,
+                      isVideo: isVideo,
+                    ),
               ),
               IconButton(
                 icon: Icon(

@@ -6,8 +6,8 @@ import 'fuel_style.dart';
 /// Fuel pages draw on a fixed light background, so their text, buttons and
 /// cards must be light-themed whatever the app theme is (the app runs
 /// `ThemeData.dark`, which would give Material widgets light text on white).
-/// It also gives them the real UI's font, colors and button shapes
-/// (design/screens.md §8).
+/// It also gives them the prototype's font, colors and button shapes
+/// (design/screens.md §9.1).
 class FuelPageText extends StatelessWidget {
   const FuelPageText({super.key, required this.child});
 
@@ -20,30 +20,27 @@ class FuelPageText extends StatelessWidget {
   static final ThemeData _light = _build();
 
   static ThemeData _build() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: FuelColors.primary,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: FuelColors.primary,
-      onPrimary: Colors.white,
-      primaryContainer: FuelColors.primaryLight,
-      onPrimaryContainer: FuelColors.primaryDark,
-      secondary: FuelColors.primaryDark,
-      onSecondary: Colors.white,
-      secondaryContainer: FuelColors.primaryLight,
-      onSecondaryContainer: FuelColors.primaryDark,
-      surface: FuelColors.surface,
-      onSurface: FuelColors.textPrimary,
-      onSurfaceVariant: FuelColors.textSecondary,
-      outline: FuelColors.border,
-      outlineVariant: FuelColors.divider,
-      error: FuelColors.error,
-    );
-    const label = TextStyle(
-      fontFamily: FuelFont.family,
-      fontSize: 16,
-      fontWeight: FontWeight.w700,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: FuelColors.primary,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: FuelColors.primary,
+          onPrimary: Colors.white,
+          primaryContainer: FuelColors.primaryLight,
+          onPrimaryContainer: FuelColors.primaryDark,
+          secondary: FuelColors.primaryDark,
+          onSecondary: Colors.white,
+          secondaryContainer: FuelColors.primaryLight,
+          onSecondaryContainer: FuelColors.primaryDark,
+          surface: FuelColors.surface,
+          onSurface: FuelColors.textPrimary,
+          onSurfaceVariant: FuelColors.textSecondary,
+          outline: FuelColors.border,
+          outlineVariant: FuelColors.divider,
+          error: FuelColors.error,
+        );
+    const label = FuelText.button;
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
@@ -64,7 +61,7 @@ class FuelPageText extends StatelessWidget {
           foregroundColor: Colors.white,
           disabledBackgroundColor: FuelColors.primary.withValues(alpha: 0.35),
           disabledForegroundColor: Colors.white,
-          minimumSize: const Size(64, 54),
+          minimumSize: const Size(64, FuelSizes.button),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: _buttonShape,
           elevation: 0,
@@ -75,7 +72,7 @@ class FuelPageText extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: FuelColors.primary,
           backgroundColor: FuelColors.surface,
-          minimumSize: const Size(64, 54),
+          minimumSize: const Size(64, FuelSizes.button),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           side: const BorderSide(color: FuelColors.border),
           shape: _buttonShape,
@@ -105,7 +102,7 @@ class FuelPageText extends StatelessWidget {
         color: FuelColors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(FuelRadius.tile),
+          borderRadius: BorderRadius.circular(FuelRadius.card),
           side: const BorderSide(color: FuelColors.border),
         ),
       ),
@@ -209,9 +206,8 @@ class FuelAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    kToolbarHeight + (bottom?.preferredSize.height ?? 0),
-  );
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
 
   @override
   Widget build(BuildContext context) {

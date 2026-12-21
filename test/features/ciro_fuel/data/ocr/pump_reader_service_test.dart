@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/ocr_snapshot.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/photo_check.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/pump_reader_service.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/readings.dart';
@@ -70,6 +71,25 @@ void main() {
     expect(engine.closed, isTrue);
   });
 
+  test('the photo check verdict rides on the locked reading (R47)', () async {
+    final markers = <int>[];
+    final r = reader(FakeOcrEngine([pump()]))
+      ..photoCheck = (full, crop) async {
+        markers.add(full.bytes[0]);
+        return const PhotoCheckResult(
+          suspected: true,
+          usablePatches: 6,
+          gridPatches: 6,
+          bandRatio: 2,
+        );
+      };
+    final events = run(r);
+    await settle();
+    await feed(3);
+    expect(markers, [3]);
+    expect(events.last.locked?.photoSuspected, isTrue);
+  });
+
   test('a changing total delays the lock', () async {
     final engine = FakeOcrEngine([
       pump(total: '104.20'),
@@ -88,7 +108,10 @@ void main() {
     final events = run(reader(engine));
     await settle();
     await feed(1);
-    expect(events.first.fields.keys.toSet(),
-        {ScanField.liters, ScanField.unitPrice, ScanField.total});
+    expect(events.first.fields.keys.toSet(), {
+      ScanField.liters,
+      ScanField.unitPrice,
+      ScanField.total,
+    });
   });
 }

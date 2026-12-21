@@ -29,7 +29,8 @@ class MentionSuggestionsState extends Equatable {
 /// no overlay ever appears; typing is never blocked either way (FR-083).
 @injectable
 class MentionSuggestionsCubit extends Cubit<MentionSuggestionsState> {
-  MentionSuggestionsCubit(this._repository) : super(const MentionSuggestionsState());
+  MentionSuggestionsCubit(this._repository)
+    : super(const MentionSuggestionsState());
 
   final ReelsRepository _repository;
   List<FollowedUser> _followedUsers = const [];
@@ -40,7 +41,11 @@ class MentionSuggestionsCubit extends Cubit<MentionSuggestionsState> {
   Future<void> ensureLoaded() async {
     if (_loadStarted) return;
     _loadStarted = true;
-    emit(const MentionSuggestionsState(visibility: MentionSuggestionsVisibility.loading));
+    emit(
+      const MentionSuggestionsState(
+        visibility: MentionSuggestionsVisibility.loading,
+      ),
+    );
     final result = await _repository.getFollowingUsers();
     _followedUsers = result.fold((_) => const [], (page) => page.items);
     if (isClosed) return;
@@ -57,15 +62,19 @@ class MentionSuggestionsCubit extends Cubit<MentionSuggestionsState> {
     }
     final lowerToken = token.toLowerCase();
     final matches = _followedUsers
-        .where((u) =>
-            u.username.toLowerCase().contains(lowerToken) ||
-            u.name.toLowerCase().contains(lowerToken))
+        .where(
+          (u) =>
+              u.username.toLowerCase().contains(lowerToken) ||
+              u.name.toLowerCase().contains(lowerToken),
+        )
         .toList();
-    emit(MentionSuggestionsState(
-      visibility: MentionSuggestionsVisibility.active,
-      query: token,
-      matches: matches,
-    ));
+    emit(
+      MentionSuggestionsState(
+        visibility: MentionSuggestionsVisibility.active,
+        query: token,
+        matches: matches,
+      ),
+    );
   }
 
   void dismiss() => _dismissIfVisible();

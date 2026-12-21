@@ -34,7 +34,11 @@ class PayNowBanner extends StatelessWidget {
     final key = payout.failureReason == PayoutFailureReason.serviceUnavailable
         ? 'allowance.payNow.serviceUnavailable'
         : 'allowance.payNow.insufficientFunds';
-    final amount = formatMoney(payout.amount, locale, currency: 'allowance.currency'.tr());
+    final amount = formatMoney(
+      payout.amount,
+      locale,
+      currency: 'allowance.currency'.tr(),
+    );
     final deadline = lastPayableDay(payout.payableUntil);
     return Container(
       padding: const EdgeInsets.all(14),
@@ -64,8 +68,15 @@ class PayNowBanner extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 34),
               child: Text(
-                'allowance.payNow.until'.tr(namedArgs: {'date': DateFormat.yMMMd(locale).format(deadline)}),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                'allowance.payNow.until'.tr(
+                  namedArgs: {
+                    'date': DateFormat.yMMMd(locale).format(deadline),
+                  },
+                ),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -75,7 +86,11 @@ class PayNowBanner extends StatelessWidget {
             child: FilledButton(
               onPressed: busy ? null : onPay,
               child: busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : Text('allowance.payNow.button'.tr()),
             ),
           ),

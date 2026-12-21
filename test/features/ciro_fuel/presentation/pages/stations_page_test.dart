@@ -60,7 +60,9 @@ void main() {
   ];
 
   for (final locale in kLocales) {
-    testWidgets('nearest first with distances in ${locale.languageCode}', (tester) async {
+    testWidgets('nearest first with distances in ${locale.languageCode}', (
+      tester,
+    ) async {
       await pump(
         tester,
         StationsState(entries: entries, loaded: true, locationKnown: true),
@@ -81,7 +83,9 @@ void main() {
     });
   }
 
-  testWidgets('distances read in meters below a kilometer and km above', (tester) async {
+  testWidgets('distances read in meters below a kilometer and km above', (
+    tester,
+  ) async {
     await pump(
       tester,
       StationsState(entries: entries, loaded: true, locationKnown: true),
@@ -95,7 +99,10 @@ void main() {
     await pump(
       tester,
       StationsState(
-        entries: [StationEntry(station('a', 'Olaya')), StationEntry(station('b', 'Malaz'))],
+        entries: [
+          StationEntry(station('a', 'Olaya')),
+          StationEntry(station('b', 'Malaz')),
+        ],
         loaded: true,
         locationResolved: true,
       ),
@@ -106,10 +113,15 @@ void main() {
     expect(find.byKey(const ValueKey('station-a')), findsOneWidget);
   });
 
-  testWidgets('no location note while the permission is still being asked', (tester) async {
+  testWidgets('no location note while the permission is still being asked', (
+    tester,
+  ) async {
     await pump(
       tester,
-      StationsState(entries: [StationEntry(station('a', 'Olaya'))], loaded: true),
+      StationsState(
+        entries: [StationEntry(station('a', 'Olaya'))],
+        loaded: true,
+      ),
       textScale: 1,
     );
     expect(find.byKey(const ValueKey('stations-location-off')), findsNothing);
@@ -118,7 +130,11 @@ void main() {
   testWidgets('a station lists its address and fuel types', (tester) async {
     await pump(
       tester,
-      StationsState(entries: [entries.first], loaded: true, locationKnown: true),
+      StationsState(
+        entries: [entries.first],
+        loaded: true,
+        locationKnown: true,
+      ),
       textScale: 1,
     );
     expect(find.text('Olaya street, Riyadh'), findsOneWidget);
@@ -143,7 +159,9 @@ void main() {
     verify(() => cubit.refresh()).called(1);
   });
 
-  testWidgets('offline keeps the cached list and says when it was updated', (tester) async {
+  testWidgets('offline keeps the cached list and says when it was updated', (
+    tester,
+  ) async {
     await pump(
       tester,
       StationsState(

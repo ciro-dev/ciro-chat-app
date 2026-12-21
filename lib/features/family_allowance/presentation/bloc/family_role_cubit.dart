@@ -24,12 +24,12 @@ class FamilyRoleState extends Equatable {
   });
 
   FamilyRoleState copyWith({bool? isOffline}) => FamilyRoleState(
-        role: role,
-        parent: parent,
-        syncedAt: syncedAt,
-        loaded: loaded,
-        isOffline: isOffline ?? this.isOffline,
-      );
+    role: role,
+    parent: parent,
+    syncedAt: syncedAt,
+    loaded: loaded,
+    isOffline: isOffline ?? this.isOffline,
+  );
 
   @override
   List<Object?> get props => [role, parent, syncedAt, loaded, isOffline];
@@ -47,13 +47,15 @@ class FamilyRoleCubit extends Cubit<FamilyRoleState> {
   /// Subscribes once, then refreshes; call again on app resume.
   void start() {
     _sub ??= _repository.watchFamilyState().listen((family) {
-      emit(FamilyRoleState(
-        role: family.role,
-        parent: family.parent,
-        syncedAt: family.syncedAt,
-        loaded: true,
-        isOffline: state.isOffline,
-      ));
+      emit(
+        FamilyRoleState(
+          role: family.role,
+          parent: family.parent,
+          syncedAt: family.syncedAt,
+          loaded: true,
+          isOffline: state.isOffline,
+        ),
+      );
     });
     refresh();
   }
@@ -62,7 +64,9 @@ class FamilyRoleCubit extends Cubit<FamilyRoleState> {
     final result = await _repository.refresh();
     if (isClosed) return;
     result.fold(
-      (failure) => emit(state.copyWith(isOffline: allowanceErrorCodeOf(failure) == 'OFFLINE')),
+      (failure) => emit(
+        state.copyWith(isOffline: allowanceErrorCodeOf(failure) == 'OFFLINE'),
+      ),
       (_) => emit(state.copyWith(isOffline: false)),
     );
   }

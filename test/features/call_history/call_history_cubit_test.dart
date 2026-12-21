@@ -11,7 +11,8 @@ import 'package:ciro_chat_app/features/call_history/presentation/bloc/call_histo
 
 class MockCallHistoryRepository extends Mock implements CallHistoryRepository {}
 
-CallHistoryRecord _record(String name, {int startedAt = 0}) => CallHistoryRecord(
+CallHistoryRecord _record(String name, {int startedAt = 0}) =>
+    CallHistoryRecord(
       id: name,
       contactUserId: name,
       contactName: name,
@@ -45,7 +46,11 @@ void main() {
       controller.add([_record('Alice'), _record('Bob')]);
     },
     expect: () => [
-      isA<CallHistoryLoaded>().having((s) => s.records.length, 'records.length', 2),
+      isA<CallHistoryLoaded>().having(
+        (s) => s.records.length,
+        'records.length',
+        2,
+      ),
     ],
   );
 
@@ -59,7 +64,11 @@ void main() {
       cubit.search('ali');
     },
     expect: () => [
-      isA<CallHistoryLoaded>().having((s) => s.records.length, 'records.length', 2),
+      isA<CallHistoryLoaded>().having(
+        (s) => s.records.length,
+        'records.length',
+        2,
+      ),
       isA<CallHistoryLoaded>()
           .having((s) => s.records.length, 'records.length', 1)
           .having((s) => s.records.single.contactName, 'contactName', 'Alice'),
@@ -85,7 +94,9 @@ void main() {
   );
 
   test('add() failure is reported as a Failure (Either contract)', () async {
-    when(() => repo.add(any())).thenAnswer((_) async => Left(CacheFailure('x')));
+    when(
+      () => repo.add(any()),
+    ).thenAnswer((_) async => Left(CacheFailure('x')));
     final result = await repo.add(_record('Alice'));
     expect(result.isLeft(), isTrue);
   });

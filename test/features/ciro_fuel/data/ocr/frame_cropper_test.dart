@@ -53,8 +53,10 @@ void main() {
 
     test('respects a Y/VU stride larger than the width', () {
       final tight = FrameCropper.crop(nv21Frame(), const IntRect(2, 2, 6, 6));
-      final padded =
-          FrameCropper.crop(nv21Frame(stride: 12), const IntRect(2, 2, 6, 6));
+      final padded = FrameCropper.crop(
+        nv21Frame(stride: 12),
+        const IntRect(2, 2, 6, 6),
+      );
       expect(padded.bytes, tight.bytes);
     });
 
@@ -88,7 +90,10 @@ void main() {
     }
 
     test('respects bytesPerRow padding', () {
-      final out = FrameCropper.crop(bgra(stride: 24), const IntRect(1, 1, 3, 3));
+      final out = FrameCropper.crop(
+        bgra(stride: 24),
+        const IntRect(1, 1, 3, 3),
+      );
       expect(out.bytesPerRow, 8);
       expect(out.width, 2);
       expect(out.height, 2);
@@ -123,6 +128,55 @@ void main() {
       expect((r270.width, r270.height), (1, 2));
       expect(r270.bytes, [2, 2, 2, 255, 1, 1, 1, 255]);
       expect(identical(FrameCropper.rotateBgra(f, 0), f), isTrue);
+    });
+
+    test('rotateBgra moves the same pixels whether or not the rows are '
+        'word-aligned, and leaves row padding behind (R53)', () {
+      // 3×2 pixels, each one numbered in all four bytes, with 4 bytes of
+      // padding at the end of each row.
+      const w = 3;
+      const h = 2;
+      const stride = w * 4 + 4;
+      Uint8List pixels() {
+        final b = Uint8List(stride * h);
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            b.fillRange(y * stride + x * 4, y * stride + x * 4 + 4, y * w + x);
+          }
+          b.fillRange(y * stride + w * 4, (y + 1) * stride, 99);
+        }
+        return b;
+      }
+
+      RawFrame frame(Uint8List bytes) => RawFrame(
+        bytes: bytes,
+        width: w,
+        height: h,
+        bytesPerRow: stride,
+        format: FrameFormat.bgra8888,
+      );
+
+      // The same bytes one byte into a larger buffer: not word-aligned.
+      final shifted = Uint8List(stride * h + 1)
+        ..setRange(1, stride * h + 1, pixels());
+      final unaligned = Uint8List.sublistView(shifted, 1);
+      // Pixel numbers, row by row, after each turn: 0 1 2 / 3 4 5 turned.
+      const want = {
+        90: [3, 0, 4, 1, 5, 2],
+        180: [5, 4, 3, 2, 1, 0],
+        270: [2, 5, 1, 4, 0, 3],
+      };
+      for (final MapEntry(key: rot, value: order) in want.entries) {
+        for (final bytes in [pixels(), unaligned]) {
+          final r = FrameCropper.rotateBgra(frame(bytes), rot);
+          expect(r.bytesPerRow, r.width * 4);
+          expect(
+            [for (var i = 0; i < r.bytes.length; i += 4) r.bytes[i]],
+            order,
+            reason: '$rot°, offset ${bytes.offsetInBytes}',
+          );
+        }
+      }
     });
   });
 
@@ -159,8 +213,7 @@ void main() {
   group('InputImageFactory', () {
     test('NV21 metadata', () {
       final crop = FrameCropper.crop(nv21Frame(), const IntRect(2, 2, 6, 6));
-      final image =
-          InputImageFactory.fromCrop(crop, rotationDegrees: 90);
+      final image = InputImageFactory.fromCrop(crop, rotationDegrees: 90);
       final m = image.metadata!;
       expect(m.size.width, 4);
       expect(m.size.height, 4);
@@ -178,8 +231,10 @@ void main() {
         bytesPerRow: 8,
         format: FrameFormat.bgra8888,
       );
-      final m = InputImageFactory.fromCrop(crop, rotationDegrees: -90)
-          .metadata!;
+      final m = InputImageFactory.fromCrop(
+        crop,
+        rotationDegrees: -90,
+      ).metadata!;
       expect(m.format, InputImageFormat.bgra8888);
       expect(m.rotation, InputImageRotation.rotation270deg);
       expect(m.bytesPerRow, 8);

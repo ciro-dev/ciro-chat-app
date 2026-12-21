@@ -47,7 +47,10 @@ class RequestsInboxPage extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.all(AppConstants.spacingXl),
                     child: Center(
-                      child: Text('allowance.inbox.empty'.tr(), style: const TextStyle(color: AppColors.textSecondary)),
+                      child: Text(
+                        'allowance.inbox.empty'.tr(),
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
                     ),
                   ),
                 if (state.pending.isNotEmpty) ...[
@@ -75,9 +78,12 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppConstants.spacingSm),
-        child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.only(bottom: AppConstants.spacingSm),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+    ),
+  );
 }
 
 class _RequestRow extends StatelessWidget {
@@ -106,22 +112,34 @@ class _RequestRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(request.childName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(
+                      request.childName,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${'allowance.requestReasons.${request.reason.wireName}'.tr()} · '
                       '${DateFormat.MMMd(locale).add_jm().format(request.createdAt.toLocal())}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     if (!pending) ...[
                       const SizedBox(height: 6),
-                      RequestStatusChip(request: request, showRequestedAmount: false),
+                      RequestStatusChip(
+                        request: request,
+                        showRequestedAmount: false,
+                      ),
                     ],
                   ],
                 ),
               ),
               const SizedBox(width: AppConstants.spacingSm),
-              MoneyText(request.amount, style: const TextStyle(fontWeight: FontWeight.w700)),
+              MoneyText(
+                request.amount,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ],
           ),
         ),

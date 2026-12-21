@@ -85,11 +85,7 @@ class WalletSendTransactionTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
-              Icons.chevron_right,
-              color: Color(0xFF4A4A4A),
-              size: 24,
-            ),
+            const Icon(Icons.chevron_right, color: Color(0xFF4A4A4A), size: 24),
           ],
         ),
       ),

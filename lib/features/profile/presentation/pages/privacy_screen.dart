@@ -15,15 +15,24 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   String _aboutValue = 'privacy_my_contacts';
   String _statusValue = 'privacy_my_contacts';
 
-  void _showPrivacyPopup(String title, String currentValue, ValueChanged<String> onSelected) {
+  void _showPrivacyPopup(
+    String title,
+    String currentValue,
+    ValueChanged<String> onSelected,
+  ) {
     showDialog(
       context: context,
       builder: (context) {
         return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           backgroundColor: Colors.white,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
+            padding: const EdgeInsets.symmetric(
+              vertical: 24.0,
+              horizontal: 16.0,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,7 +49,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 const SizedBox(height: 16),
                 _buildPopupOption('privacy_everyone', currentValue, onSelected),
                 const Divider(height: 1, color: Color(0xFFEEEEEE)),
-                _buildPopupOption('privacy_my_contacts', currentValue, onSelected),
+                _buildPopupOption(
+                  'privacy_my_contacts',
+                  currentValue,
+                  onSelected,
+                ),
                 const Divider(height: 1, color: Color(0xFFEEEEEE)),
                 _buildPopupOption('privacy_no_one', currentValue, onSelected),
               ],
@@ -51,7 +64,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     );
   }
 
-  Widget _buildPopupOption(String valueKey, String currentValue, ValueChanged<String> onSelected) {
+  Widget _buildPopupOption(
+    String valueKey,
+    String currentValue,
+    ValueChanged<String> onSelected,
+  ) {
     final bool isSelected = valueKey == currentValue;
     return InkWell(
       onTap: () {
@@ -99,7 +116,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         ),
         iconTheme: const IconThemeData(color: Colors.black),
         leading: IconButton(
-          icon: Icon(context.locale.languageCode == 'ar' ? Icons.arrow_forward : Icons.arrow_back),
+          icon: Icon(
+            context.locale.languageCode == 'ar'
+                ? Icons.arrow_forward
+                : Icons.arrow_back,
+          ),
           onPressed: () => context.pop(),
         ),
       ),
@@ -146,17 +167,18 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           Text(
             'privacy_change_desc'.tr(),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Colors.grey,
-            ),
+            style: const TextStyle(fontSize: 13, color: Colors.grey),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPrivacyOption(String title, String valueKey, VoidCallback onTap) {
+  Widget _buildPrivacyOption(
+    String title,
+    String valueKey,
+    VoidCallback onTap,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
@@ -166,10 +188,17 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           border: Border.all(color: Colors.grey.withOpacity(0.15), width: 1),
         ),
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
           title: Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: Colors.black87),
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 15,
+              color: Colors.black87,
+            ),
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,

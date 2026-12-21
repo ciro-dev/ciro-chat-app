@@ -102,6 +102,7 @@ import '../../features/family_allowance/presentation/bloc/link_child_cubit.dart'
 import '../../features/family_allowance/presentation/bloc/link_to_parent_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../features/ciro_fuel/presentation/pages/fuel_home_page.dart';
+import '../../features/ciro_fuel/presentation/pages/fuel_navigation.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
@@ -162,7 +163,8 @@ class AppRouterName {
   static const String verify = 'verify';
   static const String profileVerificationWelcome = '/profile/verification';
   static const String profileVerificationFlow = '/profile/verification/flow';
-  static const String profileVerificationSuccess = '/profile/verification/success';
+  static const String profileVerificationSuccess =
+      '/profile/verification/success';
   static const String home = '/home';
   static const String createGroup = '/home/create_group';
   static const String chatRoom = '/chat_room';
@@ -255,10 +257,13 @@ class AppRouterName {
   static const String walletRequests = '/wallet/children/requests';
   static const String walletRequest = '/wallet/children/requests/:requestId';
   static const String walletChildDetail = '/wallet/children/:childId';
-  static const String walletChildSettings = '/wallet/children/:childId/settings';
-  static const String walletChildTransactions = '/wallet/children/:childId/transactions';
+  static const String walletChildSettings =
+      '/wallet/children/:childId/settings';
+  static const String walletChildTransactions =
+      '/wallet/children/:childId/transactions';
   static const String walletAllowanceLink = '/wallet/allowance/link';
-  static const String walletAllowanceTransactions = '/wallet/allowance/transactions';
+  static const String walletAllowanceTransactions =
+      '/wallet/allowance/transactions';
   static const String walletAllowanceRequest = '/wallet/allowance/request';
 
   /// FR-060: hidden simulator, registered only with `ENABLE_DEV_TOOLS`.
@@ -275,7 +280,8 @@ class AppRouterName {
   static const String fuelCarInvite = '/wallet/fuel/cars/:carId/invite';
   static const String fuelInvitations = '/wallet/fuel/invitations';
   static const String fuelTransactions = '/wallet/fuel/transactions';
-  static const String fuelTransactionDetail = '/wallet/fuel/transactions/:transactionId';
+  static const String fuelTransactionDetail =
+      '/wallet/fuel/transactions/:transactionId';
   static const String fuelRejection = '/wallet/fuel/rejections/:sessionId';
   static const String fuelPrices = '/wallet/fuel/prices';
   static const String fuelStations = '/wallet/fuel/stations';
@@ -288,7 +294,8 @@ class AppRouterName {
   static String fuelCarPath(String carId) =>
       '/wallet/fuel/cars/${Uri.encodeComponent(carId)}';
   static String fuelCarEditPath(String carId) => '${fuelCarPath(carId)}/edit';
-  static String fuelCarInvitePath(String carId) => '${fuelCarPath(carId)}/invite';
+  static String fuelCarInvitePath(String carId) =>
+      '${fuelCarPath(carId)}/invite';
   static String fuelTransactionsPath({String? carId}) => carId == null
       ? fuelTransactions
       : '$fuelTransactions?carId=${Uri.encodeQueryComponent(carId)}';
@@ -330,7 +337,9 @@ Future<void> handleInitialNotification() async {
 
   final type = message.data['type'] as String?;
   if (type != null && type.startsWith('allowance.')) {
-    await navigateToAllowanceNotification(Map<String, dynamic>.from(message.data));
+    await navigateToAllowanceNotification(
+      Map<String, dynamic>.from(message.data),
+    );
     return;
   }
   if (type != null && type.startsWith('fuel.')) {
@@ -424,10 +433,13 @@ String allowanceRouteFor(Map<String, dynamic> data, FamilyRole role) {
   final type = data['type']?.toString();
   final childId = data['childId']?.toString();
   final requestId = data['requestId']?.toString();
-  if (type == 'allowance.requestCreated' && requestId != null && requestId.isNotEmpty) {
+  if (type == 'allowance.requestCreated' &&
+      requestId != null &&
+      requestId.isNotEmpty) {
     return AppRouterName.walletRequestPath(requestId);
   }
-  if (childId != null && childId.isNotEmpty) return AppRouterName.walletChildPath(childId);
+  if (childId != null && childId.isNotEmpty)
+    return AppRouterName.walletChildPath(childId);
   return AppRouterName.wallet;
 }
 
@@ -464,7 +476,7 @@ Future<void> navigateToAllowanceNotification(Map<String, dynamic> data) async {
 
 final GoRouter appRouter = GoRouter(
   navigatorKey: globalNavigatorKey,
-  observers: [reelsRouteObserver],
+  observers: [reelsRouteObserver, fuelRouteObserver],
   initialLocation: AppRouterName.splash,
   // GoRouterRefreshStream bridges AuthCubit state changes to GoRouter.
   // Every time AuthCubit emits a new state, the redirect guard below is re-run.
@@ -643,10 +655,7 @@ final GoRouter appRouter = GoRouter(
           // shared-element Hero for a fresh incoming/outgoing → video call.
           child: externalRoom != null
               ? videoScreen
-              : Hero(
-                  tag: 'call_screen_transition',
-                  child: videoScreen,
-                ),
+              : Hero(tag: 'call_screen_transition', child: videoScreen),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return SlideTransition(
               position:
@@ -1245,24 +1254,27 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRouterName.walletChildSettings,
       builder: (context, state) => BlocProvider(
-        create: (_) => getIt<ChildSettingsCubit>()
-          ..load(state.pathParameters['childId'] ?? ''),
+        create: (_) =>
+            getIt<ChildSettingsCubit>()
+              ..load(state.pathParameters['childId'] ?? ''),
         child: const ChildSettingsPage(),
       ),
     ),
     GoRoute(
       path: AppRouterName.walletChildTransactions,
       builder: (context, state) => BlocProvider(
-        create: (_) => getIt<ChildDetailCubit>()
-          ..load(state.pathParameters['childId'] ?? ''),
+        create: (_) =>
+            getIt<ChildDetailCubit>()
+              ..load(state.pathParameters['childId'] ?? ''),
         child: const ParentChildTransactionsPage(),
       ),
     ),
     GoRoute(
       path: AppRouterName.walletChildDetail,
       builder: (context, state) => BlocProvider(
-        create: (_) => getIt<ChildDetailCubit>()
-          ..load(state.pathParameters['childId'] ?? ''),
+        create: (_) =>
+            getIt<ChildDetailCubit>()
+              ..load(state.pathParameters['childId'] ?? ''),
         child: const ChildDetailPage(),
       ),
     ),

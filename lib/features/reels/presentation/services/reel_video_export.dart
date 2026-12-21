@@ -51,8 +51,10 @@ class ReelVideoExport {
       final code = await session.getReturnCode();
       if (ReturnCode.isSuccess(code)) {
         final bytes = await File(outputPath).length();
-        debugPrint('[ReelVideoExport] normalize OK: '
-            '${(bytes / 1048576).toStringAsFixed(1)}MB at $outputPath');
+        debugPrint(
+          '[ReelVideoExport] normalize OK: '
+          '${(bytes / 1048576).toStringAsFixed(1)}MB at $outputPath',
+        );
         return outputPath;
       }
       final logs = await session.getAllLogsAsString();

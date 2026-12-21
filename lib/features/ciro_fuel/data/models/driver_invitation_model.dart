@@ -54,31 +54,32 @@ class DriverInvitationModel {
     avatarUrl: readStringOrNull(m['avatarUrl']),
   );
 
-  static Map<String, Object?> toRow(DriverInvitation i, {DateTime? syncedAt}) => {
-    'id': i.id,
-    'direction': i.direction.name,
-    'owner_id': i.ownerId,
-    'driver_id': i.driverId,
-    'car_id': i.carId,
-    'status': FuelEnumCodec.invitationToWire(i.status),
-    'car_json': i.car == null
-        ? null
-        : jsonEncode({
-            'id': i.car!.id,
-            'brand': i.car!.brand,
-            'model': i.car!.model,
-            'licensePlate': i.car!.licensePlate,
-            'image': i.car!.imageUrl,
-            'fuelType': i.car!.fuelType == null
-                ? null
-                : FuelEnumCodec.fuelTypeToWire(i.car!.fuelType!),
-          }),
-    'counterpart_name': i.counterpart?.name,
-    'counterpart_avatar_url': i.counterpart?.avatarUrl,
-    'created_at': i.createdAt.toUtc().toIso8601String(),
-    'updated_at': i.updatedAt.toUtc().toIso8601String(),
-    'synced_at': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
-  };
+  static Map<String, Object?> toRow(DriverInvitation i, {DateTime? syncedAt}) =>
+      {
+        'id': i.id,
+        'direction': i.direction.name,
+        'owner_id': i.ownerId,
+        'driver_id': i.driverId,
+        'car_id': i.carId,
+        'status': FuelEnumCodec.invitationToWire(i.status),
+        'car_json': i.car == null
+            ? null
+            : jsonEncode({
+                'id': i.car!.id,
+                'brand': i.car!.brand,
+                'model': i.car!.model,
+                'licensePlate': i.car!.licensePlate,
+                'image': i.car!.imageUrl,
+                'fuelType': i.car!.fuelType == null
+                    ? null
+                    : FuelEnumCodec.fuelTypeToWire(i.car!.fuelType!),
+              }),
+        'counterpart_name': i.counterpart?.name,
+        'counterpart_avatar_url': i.counterpart?.avatarUrl,
+        'created_at': i.createdAt.toUtc().toIso8601String(),
+        'updated_at': i.updatedAt.toUtc().toIso8601String(),
+        'synced_at': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
+      };
 
   static DriverInvitation fromRow(Map<String, Object?> row) {
     final direction = row['direction'] == 'sent'
@@ -95,8 +96,7 @@ class DriverInvitationModel {
       ownerId: ownerId,
       driverId: driverId,
       carId: row['car_id']! as String,
-      status:
-          FuelEnumCodec.invitation(row['status']) ?? InvitationStatus.sent,
+      status: FuelEnumCodec.invitation(row['status']) ?? InvitationStatus.sent,
       car: carJson == null
           ? null
           : _car(jsonDecode(carJson) as Map<String, dynamic>),

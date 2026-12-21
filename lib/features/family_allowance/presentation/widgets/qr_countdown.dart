@@ -15,7 +15,11 @@ class QrCountdown extends StatelessWidget {
   final String payload;
   final Duration remaining;
 
-  const QrCountdown({super.key, required this.payload, required this.remaining});
+  const QrCountdown({
+    super.key,
+    required this.payload,
+    required this.remaining,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +56,9 @@ class QrCountdown extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'allowance.addChild.expiresIn'.tr(namedArgs: {'time': formatCountdown(remaining)}),
+          'allowance.addChild.expiresIn'.tr(
+            namedArgs: {'time': formatCountdown(remaining)},
+          ),
           style: const TextStyle(color: AppColors.textSecondary),
         ),
       ],

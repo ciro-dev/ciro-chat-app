@@ -55,7 +55,7 @@ class _ProfileInfoScreenState extends State<ProfileInfoScreen> {
         }
       }
     });
-    
+
     _nameController.addListener(() => setState(() {}));
     _bioController.addListener(() => setState(() {}));
   }
@@ -81,7 +81,10 @@ class _ProfileInfoScreenState extends State<ProfileInfoScreen> {
         centerTitle: true,
         title: Text(
           'profile_info_title'.tr(),
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
         ),
         iconTheme: const IconThemeData(color: Colors.black87),
         leading: context.canPop()
@@ -129,7 +132,9 @@ class _ProfileInfoScreenState extends State<ProfileInfoScreen> {
               controller: _nameController,
               focusNode: _nameFocusNode,
               style: TextStyle(
-                color: _nameController.text == user.name ? Colors.grey : Colors.black,
+                color: _nameController.text == user.name
+                    ? Colors.grey
+                    : Colors.black,
               ),
               decoration: InputDecoration(
                 labelText: 'profile_name_hint'.tr(),
@@ -145,7 +150,10 @@ class _ProfileInfoScreenState extends State<ProfileInfoScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: Color(0xFF4CAF50), width: 2),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF4CAF50),
+                    width: 2,
+                  ),
                 ),
               ),
             ),
@@ -154,7 +162,9 @@ class _ProfileInfoScreenState extends State<ProfileInfoScreen> {
               controller: _bioController,
               focusNode: _bioFocusNode,
               style: TextStyle(
-                color: _bioController.text == user.bio ? Colors.grey : Colors.black,
+                color: _bioController.text == user.bio
+                    ? Colors.grey
+                    : Colors.black,
               ),
               decoration: InputDecoration(
                 labelText: 'profile_about_hint'.tr(),
@@ -170,7 +180,10 @@ class _ProfileInfoScreenState extends State<ProfileInfoScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: Color(0xFF4CAF50), width: 2),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF4CAF50),
+                    width: 2,
+                  ),
                 ),
               ),
             ),

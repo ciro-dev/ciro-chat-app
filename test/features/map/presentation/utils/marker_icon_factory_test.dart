@@ -14,11 +14,7 @@ class MockBaseCacheManager extends Mock implements BaseCacheManager {}
 
 const _pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
 
-MapUser _user(
-  String id, {
-  bool isOnline = true,
-  String? avatarUrl,
-}) {
+MapUser _user(String id, {bool isOnline = true, String? avatarUrl}) {
   return MapUser(
     id: id,
     name: 'User $id',
@@ -39,19 +35,23 @@ MapUser _user(
 /// real-async work to swallow only that specific, known-benign rejection.
 Future<T> _runIgnoringGoogleFontsErrors<T>(Future<T> Function() body) {
   final completer = Completer<T>();
-  runZonedGuarded(() async {
-    try {
-      completer.complete(await body());
-    } catch (e, st) {
-      if (!completer.isCompleted) completer.completeError(e, st);
-    }
-  }, (error, stack) {
-    final isGoogleFontsNoise = error.toString().contains('google_fonts') ||
-        error.toString().contains('allowRuntimeFetching') ||
-        error.toString().contains('Failed to load font');
-    if (isGoogleFontsNoise) return;
-    if (!completer.isCompleted) completer.completeError(error, stack);
-  });
+  runZonedGuarded(
+    () async {
+      try {
+        completer.complete(await body());
+      } catch (e, st) {
+        if (!completer.isCompleted) completer.completeError(e, st);
+      }
+    },
+    (error, stack) {
+      final isGoogleFontsNoise =
+          error.toString().contains('google_fonts') ||
+          error.toString().contains('allowRuntimeFetching') ||
+          error.toString().contains('Failed to load font');
+      if (isGoogleFontsNoise) return;
+      if (!completer.isCompleted) completer.completeError(error, stack);
+    },
+  );
   return completer.future;
 }
 
@@ -72,14 +72,14 @@ void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_pathProviderChannel, (call) async {
-      switch (call.method) {
-        case 'getTemporaryDirectory':
-        case 'getApplicationSupportDirectory':
-          return Directory.systemTemp.path;
-        default:
-          return null;
-      }
-    });
+          switch (call.method) {
+            case 'getTemporaryDirectory':
+            case 'getApplicationSupportDirectory':
+              return Directory.systemTemp.path;
+            default:
+              return null;
+          }
+        });
   });
 
   tearDown(() {
@@ -95,48 +95,67 @@ void main() {
   // documented escape hatch into the real event loop. Without it the test
   // hangs indefinitely rather than failing.
   group('MarkerIconFactory (T059)', () {
-    testWidgets('cache hit returns the exact same descriptor instance', (tester) async {
+    testWidgets('cache hit returns the exact same descriptor instance', (
+      tester,
+    ) async {
       final factory = MarkerIconFactory();
       final user = _user('u1');
 
-      final identicalIcons = await tester.runAsync(() => _runIgnoringGoogleFontsErrors(() async {
-            final first = await factory.resolve(user);
-            final second = await factory.resolve(user);
-            return identical(first, second);
-          }));
+      final identicalIcons = await tester.runAsync(
+        () => _runIgnoringGoogleFontsErrors(() async {
+          final first = await factory.resolve(user);
+          final second = await factory.resolve(user);
+          return identical(first, second);
+        }),
+      );
 
       expect(identicalIcons, isTrue);
     });
 
-    testWidgets('cache key varies with isOnline — distinct entries are cached independently', (tester) async {
-      final factory = MarkerIconFactory();
-      final online = _user('u2', isOnline: true);
-      final offline = _user('u2', isOnline: false);
+    testWidgets(
+      'cache key varies with isOnline — distinct entries are cached independently',
+      (tester) async {
+        final factory = MarkerIconFactory();
+        final online = _user('u2', isOnline: true);
+        final offline = _user('u2', isOnline: false);
 
-      await tester.runAsync(() => _runIgnoringGoogleFontsErrors(() async {
+        await tester.runAsync(
+          () => _runIgnoringGoogleFontsErrors(() async {
             await factory.resolve(online);
             await factory.resolve(offline);
-          }));
+          }),
+        );
 
-      // Two independent rasterizations: distinct cache entries, distinct
-      // BitmapDescriptor instances, both retrievable from cache afterwards.
-      expect(factory.cached(online), isNotNull);
-      expect(factory.cached(offline), isNotNull);
-      expect(identical(factory.cached(online), factory.cached(offline)), isFalse);
-    });
+        // Two independent rasterizations: distinct cache entries, distinct
+        // BitmapDescriptor instances, both retrievable from cache afterwards.
+        expect(factory.cached(online), isNotNull);
+        expect(factory.cached(offline), isNotNull);
+        expect(
+          identical(factory.cached(online), factory.cached(offline)),
+          isFalse,
+        );
+      },
+    );
 
-    testWidgets('a failed avatar fetch falls back to the placeholder without invoking onResolved', (tester) async {
-      // Mocking BaseCacheManager directly for MarkerIconFactory's own fetch
-      // keeps that specific path deterministic regardless of real network
-      // reachability in CI.
-      final mockCacheManager = MockBaseCacheManager();
-      when(() => mockCacheManager.getSingleFile(any()))
-          .thenThrow(Exception('network down'));
-      final factory = MarkerIconFactory.test(cacheManager: mockCacheManager);
-      final user = _user('u3', avatarUrl: 'https://example.invalid/avatar.png');
+    testWidgets(
+      'a failed avatar fetch falls back to the placeholder without invoking onResolved',
+      (tester) async {
+        // Mocking BaseCacheManager directly for MarkerIconFactory's own fetch
+        // keeps that specific path deterministic regardless of real network
+        // reachability in CI.
+        final mockCacheManager = MockBaseCacheManager();
+        when(
+          () => mockCacheManager.getSingleFile(any()),
+        ).thenThrow(Exception('network down'));
+        final factory = MarkerIconFactory.test(cacheManager: mockCacheManager);
+        final user = _user(
+          'u3',
+          avatarUrl: 'https://example.invalid/avatar.png',
+        );
 
-      var resolvedCallCount = 0;
-      final placeholder = await tester.runAsync(() => _runIgnoringGoogleFontsErrors(() async {
+        var resolvedCallCount = 0;
+        final placeholder = await tester.runAsync(
+          () => _runIgnoringGoogleFontsErrors(() async {
             final result = await factory.resolve(
               user,
               onResolved: (_) => resolvedCallCount++,
@@ -144,10 +163,12 @@ void main() {
             // Let the unawaited network-composite attempt run to completion.
             await Future<void>.delayed(const Duration(milliseconds: 50));
             return result;
-          }));
+          }),
+        );
 
-      expect(resolvedCallCount, 0);
-      expect(identical(factory.cached(user), placeholder), isTrue);
-    });
+        expect(resolvedCallCount, 0);
+        expect(identical(factory.cached(user), placeholder), isTrue);
+      },
+    );
   });
 }

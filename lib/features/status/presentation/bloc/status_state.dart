@@ -26,11 +26,11 @@ class StatusLoaded extends StatusState {
 
   @override
   List<Object?> get props => [
-        recentStatuses,
-        viewedStatuses,
-        myStatuses,
-        searchQuery,
-      ];
+    recentStatuses,
+    viewedStatuses,
+    myStatuses,
+    searchQuery,
+  ];
 
   /// Every "other" status grouped by [StatusEntity.authorId], each group
   /// sorted chronologically (oldest first) so the story viewer can page

@@ -24,7 +24,10 @@ class WaveformVisualizer extends StatelessWidget {
       ),
       child: AudioWaveforms(
         enableGesture: false,
-        size: Size(MediaQuery.of(context).size.width - 64, AppConstants.waveformHeight),
+        size: Size(
+          MediaQuery.of(context).size.width - 64,
+          AppConstants.waveformHeight,
+        ),
         recorderController: controller,
         waveStyle: const WaveStyle(
           waveColor: AppColors.primary,

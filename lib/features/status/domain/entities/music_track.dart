@@ -21,12 +21,12 @@ class MusicTrack extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        artist,
-        duration,
-        thumbnailUrl,
-        previewUrl,
-        category,
-      ];
+    id,
+    name,
+    artist,
+    duration,
+    thumbnailUrl,
+    previewUrl,
+    category,
+  ];
 }

@@ -6,7 +6,11 @@ import '../../widgets/fuel_style.dart';
 /// The session ended (FR-054): expired, canceled or a 410. Starting again means
 /// tapping the tag or scanning the QR code.
 class SessionExpiredView extends StatelessWidget {
-  const SessionExpiredView({super.key, required this.onStartAgain, required this.onHome});
+  const SessionExpiredView({
+    super.key,
+    required this.onStartAgain,
+    required this.onHome,
+  });
 
   final VoidCallback onStartAgain;
   final VoidCallback onHome;
@@ -19,7 +23,11 @@ class SessionExpiredView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.timer_off_outlined, size: 60, color: FuelColors.textSecondary),
+            const Icon(
+              Icons.timer_off_outlined,
+              size: 60,
+              color: FuelColors.textSecondary,
+            ),
             const SizedBox(height: 16),
             Text(
               'fuel.session.expired_title'.tr(),
@@ -31,7 +39,10 @@ class SessionExpiredView extends StatelessWidget {
               'fuel.session.expired_body'.tr(),
               key: const ValueKey('expired-body'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: FuelColors.textSecondary, height: 1.4),
+              style: const TextStyle(
+                color: FuelColors.textSecondary,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 24),
             FilledButton(

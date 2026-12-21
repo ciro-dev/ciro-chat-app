@@ -17,8 +17,10 @@ class UserDetailsSheet extends StatelessWidget {
   String _lastUpdatedLabel() {
     final diff = DateTime.now().difference(user.lastUpdatedAt);
     if (diff.inMinutes < 1) return 'map_updated_now'.tr();
-    if (diff.inMinutes < 60) return 'map_updated_minutes'.tr(args: ['${diff.inMinutes}']);
-    if (diff.inHours < 24) return 'map_updated_hours'.tr(args: ['${diff.inHours}']);
+    if (diff.inMinutes < 60)
+      return 'map_updated_minutes'.tr(args: ['${diff.inMinutes}']);
+    if (diff.inHours < 24)
+      return 'map_updated_hours'.tr(args: ['${diff.inHours}']);
     return 'map_updated_days'.tr(args: ['${diff.inDays}']);
   }
 

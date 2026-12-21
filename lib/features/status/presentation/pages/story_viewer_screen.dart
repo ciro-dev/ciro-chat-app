@@ -318,7 +318,9 @@ class _StoryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = status.backgroundColor != null
-        ? Color(int.parse(status.backgroundColor!.replaceAll('#', 'FF'), radix: 16))
+        ? Color(
+            int.parse(status.backgroundColor!.replaceAll('#', 'FF'), radix: 16),
+          )
         : const Color(0xFFB3966D);
     final isDark = bgColor.computeLuminance() < 0.5;
     final iconColor = isDark ? Colors.white : Colors.black54;

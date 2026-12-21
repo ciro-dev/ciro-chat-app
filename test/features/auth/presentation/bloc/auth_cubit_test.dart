@@ -51,10 +51,14 @@ void main() {
     // Default setups
     when(() => mockSocketService.connect(any())).thenReturn(null);
     when(() => mockSocketService.disconnect()).thenReturn(null);
-    when(() => mockChatCubit.silentSyncContacts()).thenAnswer((_) async => true);
+    when(
+      () => mockChatCubit.silentSyncContacts(),
+    ).thenAnswer((_) async => true);
     when(() => mockChatCubit.reset()).thenReturn(null);
     when(() => mockCallCubit.reset()).thenAnswer((_) async {});
-    when(() => mockChatLocalDataSource.clearAllData()).thenAnswer((_) async => {});
+    when(
+      () => mockChatLocalDataSource.clearAllData(),
+    ).thenAnswer((_) async => {});
   });
 
   tearDown(() {
@@ -62,40 +66,46 @@ void main() {
   });
 
   group('verifyAuthStatus', () {
-    test('should emit [AuthLoading, Authenticated] when repository returns true', () async {
-      // arrange
-      when(() => mockRepository.checkAuthStatus()).thenAnswer((_) async => const Right(true));
-      when(() => mockLocalDataSource.getAccessToken()).thenAnswer((_) async => 'token');
+    test(
+      'should emit [AuthLoading, Authenticated] when repository returns true',
+      () async {
+        // arrange
+        when(
+          () => mockRepository.checkAuthStatus(),
+        ).thenAnswer((_) async => const Right(true));
+        when(
+          () => mockLocalDataSource.getAccessToken(),
+        ).thenAnswer((_) async => 'token');
 
-      // assert later
-      final expected = [
-        const AuthLoading(),
-        const Authenticated(),
-      ];
-      expectLater(cubit.stream, emitsInOrder(expected));
+        // assert later
+        final expected = [const AuthLoading(), const Authenticated()];
+        expectLater(cubit.stream, emitsInOrder(expected));
 
-      // act
-      await cubit.verifyAuthStatus();
-      
-      verify(() => mockSocketService.connect('token')).called(1);
-    });
+        // act
+        await cubit.verifyAuthStatus();
 
-    test('should emit [AuthLoading, Unauthenticated] when repository returns false', () async {
-      // arrange
-      when(() => mockRepository.checkAuthStatus()).thenAnswer((_) async => const Right(false));
+        verify(() => mockSocketService.connect('token')).called(1);
+      },
+    );
 
-      // assert later
-      final expected = [
-        const AuthLoading(),
-        const Unauthenticated(),
-      ];
-      expectLater(cubit.stream, emitsInOrder(expected));
+    test(
+      'should emit [AuthLoading, Unauthenticated] when repository returns false',
+      () async {
+        // arrange
+        when(
+          () => mockRepository.checkAuthStatus(),
+        ).thenAnswer((_) async => const Right(false));
 
-      // act
-      await cubit.verifyAuthStatus();
-      
-      verify(() => mockSocketService.disconnect()).called(1);
-    });
+        // assert later
+        final expected = [const AuthLoading(), const Unauthenticated()];
+        expectLater(cubit.stream, emitsInOrder(expected));
+
+        // act
+        await cubit.verifyAuthStatus();
+
+        verify(() => mockSocketService.disconnect()).called(1);
+      },
+    );
   });
 
   group('submitPhoneNumber', () {
@@ -104,27 +114,25 @@ void main() {
     blocTest<AuthCubit, AuthState>(
       'emits [AuthLoading, Unauthenticated] when success',
       build: () {
-        when(() => mockRepository.sendOtp(any())).thenAnswer((_) async => const Right(null));
+        when(
+          () => mockRepository.sendOtp(any()),
+        ).thenAnswer((_) async => const Right(null));
         return cubit;
       },
       act: (cubit) => cubit.submitPhoneNumber(tPhone),
-      expect: () => [
-        const AuthLoading(),
-        const Unauthenticated(),
-      ],
+      expect: () => [const AuthLoading(), const Unauthenticated()],
     );
 
     blocTest<AuthCubit, AuthState>(
       'emits [AuthLoading, AuthError] when failure',
       build: () {
-        when(() => mockRepository.sendOtp(any())).thenAnswer((_) async => Left(ServerFailure('Error')));
+        when(
+          () => mockRepository.sendOtp(any()),
+        ).thenAnswer((_) async => Left(ServerFailure('Error')));
         return cubit;
       },
       act: (cubit) => cubit.submitPhoneNumber(tPhone),
-      expect: () => [
-        const AuthLoading(),
-        AuthError(ServerFailure('Error')),
-      ],
+      expect: () => [const AuthLoading(), AuthError(ServerFailure('Error'))],
     );
   });
 
@@ -136,39 +144,42 @@ void main() {
     blocTest<AuthCubit, AuthState>(
       'emits [AuthLoading, Authenticated] when success',
       build: () {
-        when(() => mockRepository.verifyOtp(any(), any())).thenAnswer((_) async => Right(tResponse));
-        when(() => mockLocalDataSource.getAccessToken()).thenAnswer((_) async => 'token');
+        when(
+          () => mockRepository.verifyOtp(any(), any()),
+        ).thenAnswer((_) async => Right(tResponse));
+        when(
+          () => mockLocalDataSource.getAccessToken(),
+        ).thenAnswer((_) async => 'token');
         return cubit;
       },
       act: (cubit) => cubit.submitOtp(tPhone, tCode),
-      expect: () => [
-        const AuthLoading(),
-        Authenticated(userData: tResponse),
-      ],
+      expect: () => [const AuthLoading(), Authenticated(userData: tResponse)],
     );
   });
 
   group('logOut', () {
-    test('should perform all teardown steps and emit Unauthenticated', () async {
-      // arrange
-      when(() => mockRepository.logout()).thenAnswer((_) async => const Right(null));
+    test(
+      'should perform all teardown steps and emit Unauthenticated',
+      () async {
+        // arrange
+        when(
+          () => mockRepository.logout(),
+        ).thenAnswer((_) async => const Right(null));
 
-      // assert later
-      final expected = [
-        const AuthLoading(),
-        const Unauthenticated(),
-      ];
-      expectLater(cubit.stream, emitsInOrder(expected));
+        // assert later
+        final expected = [const AuthLoading(), const Unauthenticated()];
+        expectLater(cubit.stream, emitsInOrder(expected));
 
-      // act
-      await cubit.logOut();
+        // act
+        await cubit.logOut();
 
-      // assert
-      verify(() => mockChatCubit.reset()).called(1);
-      verify(() => mockCallCubit.reset()).called(1);
-      verify(() => mockSocketService.disconnect()).called(1);
-      verify(() => mockChatLocalDataSource.clearAllData()).called(1);
-      verify(() => mockRepository.logout()).called(1);
-    });
+        // assert
+        verify(() => mockChatCubit.reset()).called(1);
+        verify(() => mockCallCubit.reset()).called(1);
+        verify(() => mockSocketService.disconnect()).called(1);
+        verify(() => mockChatLocalDataSource.clearAllData()).called(1);
+        verify(() => mockRepository.logout()).called(1);
+      },
+    );
   });
 }

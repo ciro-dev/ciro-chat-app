@@ -6,11 +6,8 @@ import 'package:ciro_chat_app/core/helpers/responsive.dart';
 
 class ProfileVerificationStepIdentity extends StatelessWidget {
   final int subStep;
-  
-  const ProfileVerificationStepIdentity({
-    super.key,
-    required this.subStep,
-  });
+
+  const ProfileVerificationStepIdentity({super.key, required this.subStep});
 
   Widget _buildUploadBox(String title) {
     return Container(
@@ -76,7 +73,10 @@ class ProfileVerificationStepIdentity extends StatelessWidget {
               borderRadius: BorderRadius.circular(16.resW),
               borderSide: const BorderSide(color: AppColors.primary, width: 2),
             ),
-            contentPadding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 16.resH),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 16.resW,
+              vertical: 16.resH,
+            ),
           ),
         ),
       ],
@@ -98,9 +98,7 @@ class ProfileVerificationStepIdentity extends StatelessWidget {
         SizedBox(height: 12.resH),
         Text(
           'make_sure_image_clear'.tr(), // Existing key
-          style: AppTypography.body2.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.body2.copyWith(color: AppColors.textSecondary),
         ),
         SizedBox(height: 32.resH),
         _buildUploadBox('front_id_upload'.tr()),
@@ -125,9 +123,7 @@ class ProfileVerificationStepIdentity extends StatelessWidget {
         SizedBox(height: 12.resH),
         Text(
           'take_clear_selfie'.tr(), // Existing key
-          style: AppTypography.body2.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.body2.copyWith(color: AppColors.textSecondary),
         ),
         SizedBox(height: 48.resH),
         Center(
@@ -137,10 +133,7 @@ class ProfileVerificationStepIdentity extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppColors.surface,
-              border: Border.all(
-                color: AppColors.primary,
-                width: 2,
-              ),
+              border: Border.all(color: AppColors.primary, width: 2),
             ),
             alignment: Alignment.center,
             child: Icon(

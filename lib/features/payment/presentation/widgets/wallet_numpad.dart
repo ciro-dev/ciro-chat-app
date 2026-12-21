@@ -26,11 +26,7 @@ class WalletNumpad extends StatelessWidget {
         const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildBackspaceKey(),
-            _buildKey('0'),
-            _buildNextKey(),
-          ],
+          children: [_buildBackspaceKey(), _buildKey('0'), _buildNextKey()],
         ),
       ],
     );
@@ -86,10 +82,7 @@ class WalletNumpad extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.center,
-        child: const Icon(
-          Icons.backspace_outlined,
-          color: Color(0xFF1A1A1A),
-        ),
+        child: const Icon(Icons.backspace_outlined, color: Color(0xFF1A1A1A)),
       ),
     );
   }
@@ -113,10 +106,7 @@ class WalletNumpad extends StatelessWidget {
           ],
         ),
         alignment: Alignment.center,
-        child: const Icon(
-          Icons.arrow_forward,
-          color: Colors.white,
-        ),
+        child: const Icon(Icons.arrow_forward, color: Colors.white),
       ),
     );
   }

@@ -24,9 +24,9 @@ class FollowEntry extends Equatable {
   final int followersCount;
 
   FollowEntry copyWith({bool? following, int? followersCount}) => FollowEntry(
-        following: following ?? this.following,
-        followersCount: followersCount ?? this.followersCount,
-      );
+    following: following ?? this.following,
+    followersCount: followersCount ?? this.followersCount,
+  );
 
   @override
   List<Object?> get props => [following, followersCount];
@@ -86,14 +86,14 @@ class ReelsInteractionState extends Equatable {
 
   @override
   List<Object?> get props => [
-        likes,
-        commentCounts,
-        shareCounts,
-        follows,
-        saves,
-        reposts,
-        lastActionFailed,
-      ];
+    likes,
+    commentCounts,
+    shareCounts,
+    follows,
+    saves,
+    reposts,
+    lastActionFailed,
+  ];
 }
 
 /// Owns Love/Comment-count/Share-count/Follow state, id-keyed so every
@@ -106,7 +106,8 @@ class ReelsInteractionState extends Equatable {
 /// because it never flows back the other way.
 @lazySingleton
 class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
-  ReelsInteractionCubit(this._repository) : super(const ReelsInteractionState());
+  ReelsInteractionCubit(this._repository)
+    : super(const ReelsInteractionState());
 
   final ReelsRepository _repository;
 
@@ -134,12 +135,18 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     final saves = Map<String, bool>.from(state.saves);
     final reposts = Map<String, bool>.from(state.reposts);
     for (final reel in reels) {
-      likes.putIfAbsent(reel.id, () => LikeEntry(liked: reel.viewerLiked, count: reel.likesCount));
+      likes.putIfAbsent(
+        reel.id,
+        () => LikeEntry(liked: reel.viewerLiked, count: reel.likesCount),
+      );
       commentCounts.putIfAbsent(reel.id, () => reel.commentsCount);
       shareCounts.putIfAbsent(reel.id, () => reel.sharesCount);
       follows.putIfAbsent(
         reel.creator.id,
-        () => FollowEntry(following: reel.creator.viewerFollowing, followersCount: 0),
+        () => FollowEntry(
+          following: reel.creator.viewerFollowing,
+          followersCount: 0,
+        ),
       );
       saves.putIfAbsent(reel.id, () => reel.viewerSaved);
       reposts.putIfAbsent(reel.id, () => reel.viewerReposted);
@@ -159,7 +166,11 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
   /// Seeds a follow entry from the Creator Profile screen (FR-030) — uses
   /// `putIfAbsent` so an in-flight or already-applied optimistic toggle from
   /// the feed overlay is never clobbered by a profile fetch snapshot.
-  void seedFollow(String creatorId, {required bool following, required int followersCount}) {
+  void seedFollow(
+    String creatorId, {
+    required bool following,
+    required int followersCount,
+  }) {
     // `followersCount` here is always authoritative (a real Creator Profile
     // fetch) and MUST overwrite any placeholder planted by seedReels, which
     // has no real count to give (the feed DTO doesn't carry it) and seeds a
@@ -176,7 +187,8 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
   }
 
   Future<void> toggleLike(String reelId) async {
-    final current = state.likes[reelId] ?? const LikeEntry(liked: false, count: 0);
+    final current =
+        state.likes[reelId] ?? const LikeEntry(liked: false, count: 0);
     final optimistic = current.copyWith(
       liked: !current.liked,
       count: current.count + (current.liked ? -1 : 1),
@@ -189,7 +201,10 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
         _setLike(reelId, current);
         emit(state.copyWith(lastActionFailed: true));
       },
-      (success) => _setLike(reelId, LikeEntry(liked: success.liked, count: success.likesCount)),
+      (success) => _setLike(
+        reelId,
+        LikeEntry(liked: success.liked, count: success.likesCount),
+      ),
     );
   }
 
@@ -199,7 +214,8 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
   }
 
   void setCommentCount(String reelId, int count) {
-    final commentCounts = Map<String, int>.from(state.commentCounts)..[reelId] = count;
+    final commentCounts = Map<String, int>.from(state.commentCounts)
+      ..[reelId] = count;
     emit(state.copyWith(commentCounts: commentCounts));
   }
 
@@ -208,13 +224,16 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
   Future<void> recordShare(String reelId) async {
     final result = await _repository.recordShare(reelId);
     result.fold((_) {}, (count) {
-      final shareCounts = Map<String, int>.from(state.shareCounts)..[reelId] = count;
+      final shareCounts = Map<String, int>.from(state.shareCounts)
+        ..[reelId] = count;
       emit(state.copyWith(shareCounts: shareCounts));
     });
   }
 
   Future<void> toggleFollow(String creatorId) async {
-    final current = state.follows[creatorId] ?? const FollowEntry(following: false, followersCount: 0);
+    final current =
+        state.follows[creatorId] ??
+        const FollowEntry(following: false, followersCount: 0);
     final optimistic = current.copyWith(
       following: !current.following,
       followersCount: current.followersCount + (current.following ? -1 : 1),
@@ -229,13 +248,17 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
       },
       (success) => _setFollow(
         creatorId,
-        FollowEntry(following: success.following, followersCount: success.followersCount),
+        FollowEntry(
+          following: success.following,
+          followersCount: success.followersCount,
+        ),
       ),
     );
   }
 
   void _setFollow(String creatorId, FollowEntry entry) {
-    final follows = Map<String, FollowEntry>.from(state.follows)..[creatorId] = entry;
+    final follows = Map<String, FollowEntry>.from(state.follows)
+      ..[creatorId] = entry;
     emit(state.copyWith(follows: follows));
   }
 
@@ -245,13 +268,10 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     _setSave(reelId, !current);
 
     final result = await _repository.toggleSave(reelId);
-    result.fold(
-      (failure) {
-        _setSave(reelId, current);
-        emit(state.copyWith(lastActionFailed: true));
-      },
-      (saved) => _setSave(reelId, saved),
-    );
+    result.fold((failure) {
+      _setSave(reelId, current);
+      emit(state.copyWith(lastActionFailed: true));
+    }, (saved) => _setSave(reelId, saved));
   }
 
   void _setSave(String reelId, bool saved) {
@@ -269,13 +289,10 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     final result = current
         ? await _repository.unrepostReel(reelId)
         : await _repository.repostReel(reelId);
-    result.fold(
-      (failure) {
-        _setRepost(reelId, current);
-        emit(state.copyWith(lastActionFailed: true));
-      },
-      (_) {},
-    );
+    result.fold((failure) {
+      _setRepost(reelId, current);
+      emit(state.copyWith(lastActionFailed: true));
+    }, (_) {});
   }
 
   void _setRepost(String reelId, bool reposted) {

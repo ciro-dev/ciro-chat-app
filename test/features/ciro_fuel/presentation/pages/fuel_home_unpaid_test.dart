@@ -108,9 +108,7 @@ void main() {
     });
   }
 
-  testWidgets('no banner when no payment failed', (
-    tester,
-  ) async {
+  testWidgets('no banner when no payment failed', (tester) async {
     await pump(tester, state(0));
     expect(find.byKey(const ValueKey('unpaid-banner')), findsNothing);
   });

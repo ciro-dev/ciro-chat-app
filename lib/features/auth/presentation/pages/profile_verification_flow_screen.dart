@@ -16,10 +16,12 @@ class ProfileVerificationFlowScreen extends StatefulWidget {
   const ProfileVerificationFlowScreen({super.key});
 
   @override
-  State<ProfileVerificationFlowScreen> createState() => _ProfileVerificationFlowScreenState();
+  State<ProfileVerificationFlowScreen> createState() =>
+      _ProfileVerificationFlowScreenState();
 }
 
-class _ProfileVerificationFlowScreenState extends State<ProfileVerificationFlowScreen> {
+class _ProfileVerificationFlowScreenState
+    extends State<ProfileVerificationFlowScreen> {
   int _currentStep = 0;
   int _identitySubStep = 0;
 
@@ -105,19 +107,26 @@ class _ProfileVerificationFlowScreenState extends State<ProfileVerificationFlowS
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_currentStep == 0) const ProfileVerificationStepInvoice(),
-                      if (_currentStep == 1) ProfileVerificationStepIdentity(subStep: _identitySubStep),
-                      if (_currentStep == 2) const ProfileVerificationStepBank(),
-                      if (_currentStep == 3) const ProfileVerificationStepReview(),
-                      
+                      if (_currentStep == 0)
+                        const ProfileVerificationStepInvoice(),
+                      if (_currentStep == 1)
+                        ProfileVerificationStepIdentity(
+                          subStep: _identitySubStep,
+                        ),
+                      if (_currentStep == 2)
+                        const ProfileVerificationStepBank(),
+                      if (_currentStep == 3)
+                        const ProfileVerificationStepReview(),
+
                       SizedBox(height: 32.resH),
-                      
-                      if (_currentStep != 3) // Review step has its own activate button inline
+
+                      if (_currentStep !=
+                          3) // Review step has its own activate button inline
                         PrimaryButton(
                           onPressed: _onNext,
                           text: _getButtonLabel(),
                         ),
-                      
+
                       SizedBox(height: 32.resH),
                     ],
                   ),

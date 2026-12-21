@@ -86,22 +86,23 @@ void main() {
   );
 
   for (final locale in kLocales) {
-    testWidgets('one card per driver with their categories (${locale.languageCode})', (
-      tester,
-    ) async {
-      await pump(tester, withDrivers, locale: locale);
-      await reveal(tester, find.byKey(const ValueKey('home-driver-d2')));
-      expect(find.byKey(const ValueKey('drivers-section')), findsOneWidget);
-      expect(find.byKey(const ValueKey('drivers-row')), findsOneWidget);
-      expect(find.byKey(const ValueKey('home-driver-d1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('home-driver-d2')), findsOneWidget);
-      expect(find.text('Sara'), findsOneWidget);
-      // d1 drives a family car, d2 both: three chips.
-      expect(find.byType(CategoryChip), findsNWidgets(3));
-      expectNoRawFuelKeys(tester);
-      expectNoOverflow(tester);
-      expectDirection(tester, locale);
-    });
+    testWidgets(
+      'one card per driver with their categories (${locale.languageCode})',
+      (tester) async {
+        await pump(tester, withDrivers, locale: locale);
+        await reveal(tester, find.byKey(const ValueKey('home-driver-d2')));
+        expect(find.byKey(const ValueKey('drivers-section')), findsOneWidget);
+        expect(find.byKey(const ValueKey('drivers-row')), findsOneWidget);
+        expect(find.byKey(const ValueKey('home-driver-d1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('home-driver-d2')), findsOneWidget);
+        expect(find.text('Sara'), findsOneWidget);
+        // d1 drives a family car, d2 both: three chips.
+        expect(find.byType(CategoryChip), findsNWidgets(3));
+        expectNoRawFuelKeys(tester);
+        expectNoOverflow(tester);
+        expectDirection(tester, locale);
+      },
+    );
   }
 
   testWidgets('a driver with no cached name still shows', (tester) async {

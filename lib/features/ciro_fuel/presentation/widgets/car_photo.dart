@@ -1,8 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/utils/url_utils.dart';
-import 'fuel_style.dart';
+import 'fuel_assets.dart';
 
 /// A car photo through `CachedNetworkImage`, or a car icon when there is none.
 /// [size] is the width; [height] defaults to it (a square).
@@ -36,11 +37,10 @@ class CarPhoto extends StatelessWidget {
           colors: [Color(0xFFF5F8FA), Color(0xFFE9EFF3)],
         ),
       ),
-      child: Icon(
-        Icons.directions_car_outlined,
-        size: (h < size ? h : size) * 0.5,
-        color: FuelColors.primary,
-      ),
+      // The generic sedan, never a real car model (PU-005).
+      alignment: Alignment.center,
+      padding: EdgeInsets.all((h < size ? h : size) * 0.12),
+      child: SvgPicture.asset(FuelAssets.carSide, fit: BoxFit.contain),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),

@@ -1,9 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import 'fuel_style.dart';
-
 import '../../domain/entities/fuel_enums.dart';
+import 'fuel_style.dart';
 
 String pumpWarningText(PumpWarning w) => switch (w) {
   PumpWarning.stationFuelUnsupported => 'fuel.capture.warn_station_fuel'.tr(),
@@ -11,6 +10,8 @@ String pumpWarningText(PumpWarning w) => switch (w) {
   PumpWarning.priceMismatch => 'fuel.capture.warn_price_mismatch'.tr(),
   PumpWarning.totalMismatch => 'fuel.capture.warn_total_mismatch'.tr(),
   PumpWarning.odometerDrop => 'fuel.capture.warn_odometer_drop'.tr(),
+  PumpWarning.odometerBelowRegistered =>
+    'fuel.capture.warn_odometer_below_registered'.tr(),
 };
 
 /// Each warning says the payment will probably be rejected and suggests

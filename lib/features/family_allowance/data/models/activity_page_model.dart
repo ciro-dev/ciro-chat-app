@@ -7,7 +7,10 @@ class ActivityPageModel extends ActivityPage {
 
   /// `{ items: ActivityItem[], nextCursor }`. [childId] is the child the list
   /// belongs to (the API rows do not repeat it).
-  factory ActivityPageModel.fromJson(Map<String, dynamic> json, {required String childId}) {
+  factory ActivityPageModel.fromJson(
+    Map<String, dynamic> json, {
+    required String childId,
+  }) {
     return ActivityPageModel(
       items: readMapList(json['items'])
           .map((m) => ActivityItemModel.fromJson(m, childId: childId))

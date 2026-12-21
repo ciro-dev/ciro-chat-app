@@ -102,18 +102,18 @@ class ActivityItem extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        childId,
-        occurredAt,
-        kind,
-        direction,
-        amount,
-        merchantName,
-        category,
-        declineReason,
-        requestId,
-        payoutId,
-        note,
-        initiator,
-      ];
+    id,
+    childId,
+    occurredAt,
+    kind,
+    direction,
+    amount,
+    merchantName,
+    category,
+    declineReason,
+    requestId,
+    payoutId,
+    note,
+    initiator,
+  ];
 }

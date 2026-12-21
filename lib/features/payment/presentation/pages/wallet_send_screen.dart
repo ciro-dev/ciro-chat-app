@@ -106,8 +106,14 @@ class _WalletSendScreenState extends State<WalletSendScreen> {
                 },
                 decoration: InputDecoration(
                   hintText: 'wallet.sendFlow.searchHint'.tr(),
-                  hintStyle: const TextStyle(color: Color(0xFF8A8A8A), fontSize: 14),
-                  prefixIcon: const Icon(Icons.search, color: Color(0xFF8A8A8A)),
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF8A8A8A),
+                    fontSize: 14,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: Color(0xFF8A8A8A),
+                  ),
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(
@@ -210,7 +216,9 @@ class _WalletSendScreenState extends State<WalletSendScreen> {
                     itemBuilder: (context, index) {
                       return WalletContactTile(
                         contact: suggestedContacts[index],
-                        onTap: () => _onContactSelected(suggestedContacts[index].displayName),
+                        onTap: () => _onContactSelected(
+                          suggestedContacts[index].displayName,
+                        ),
                       );
                     },
                   ),
@@ -253,16 +261,17 @@ class _WalletSendScreenState extends State<WalletSendScreen> {
                     return WalletSendTransactionTile(
                       transaction: WalletMockData.recentSendTransactions[index],
                       onTap: () => _onContactSelected(
-                          WalletMockData.recentSendTransactions[index].displayName),
+                        WalletMockData
+                            .recentSendTransactions[index]
+                            .displayName,
+                      ),
                     );
                   },
                 ),
               ),
             ),
           ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 48),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 48)),
         ],
       ),
     );

@@ -54,26 +54,33 @@ class _UpdatesViewState extends State<_UpdatesView> {
 
           // One group per author, each sorted oldest-first so the story
           // viewer can page through all of that author's active statuses.
-          final allGroups = (loaded?.statusGroups ?? const <String, List<StatusEntity>>{})
-              .values
-              .toList();
+          final allGroups =
+              (loaded?.statusGroups ?? const <String, List<StatusEntity>>{})
+                  .values
+                  .toList();
 
-          final recentGroups = allGroups.where((g) => g.any((s) => !s.isViewed)).toList()
-            ..sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
+          final recentGroups =
+              allGroups.where((g) => g.any((s) => !s.isViewed)).toList()
+                ..sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
 
-          final viewedGroups = allGroups.where((g) => g.every((s) => s.isViewed)).toList()
-            ..sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
+          final viewedGroups =
+              allGroups.where((g) => g.every((s) => s.isViewed)).toList()
+                ..sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
 
           final filteredRecent = query.isEmpty
               ? recentGroups
               : recentGroups
-                    .where((g) => g.last.authorName.toLowerCase().contains(query))
+                    .where(
+                      (g) => g.last.authorName.toLowerCase().contains(query),
+                    )
                     .toList();
 
           final filteredViewed = query.isEmpty
               ? viewedGroups
               : viewedGroups
-                    .where((g) => g.last.authorName.toLowerCase().contains(query))
+                    .where(
+                      (g) => g.last.authorName.toLowerCase().contains(query),
+                    )
                     .toList();
 
           return Column(
@@ -178,7 +185,9 @@ class _UpdatesViewState extends State<_UpdatesView> {
                               ),
                               padding: EdgeInsets.all(2.resW),
                               child: StatusAvatarPreview(
-                                status: myStatuses.isNotEmpty ? myStatuses.last : null,
+                                status: myStatuses.isNotEmpty
+                                    ? myStatuses.last
+                                    : null,
                                 size: 52.resW,
                               ),
                             ),
@@ -222,9 +231,8 @@ class _UpdatesViewState extends State<_UpdatesView> {
                           if (myStatuses.isNotEmpty) {
                             Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (context) => StoryViewerScreen(
-                                  statuses: myStatuses,
-                                ),
+                                builder: (context) =>
+                                    StoryViewerScreen(statuses: myStatuses),
                               ),
                             );
                           } else {
@@ -314,10 +322,8 @@ class _UpdatesViewState extends State<_UpdatesView> {
         children: [
           FloatingActionButton.small(
             heroTag: 'pencil_fab',
-            onPressed: () => _openCreationScreen(
-              context,
-              mode: StatusContentType.text,
-            ),
+            onPressed: () =>
+                _openCreationScreen(context, mode: StatusContentType.text),
             backgroundColor: Colors.grey[200],
             child: Icon(Icons.edit, color: AppColors.textPrimary),
           ),

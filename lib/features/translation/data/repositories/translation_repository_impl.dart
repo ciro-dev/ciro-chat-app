@@ -13,7 +13,10 @@ class TranslationRepositoryImpl implements TranslationRepository {
   final TranslationDataChannelDataSource _dataChannelDataSource;
   final TranslationSocketDataSource _socketDataSource;
 
-  TranslationRepositoryImpl(this._dataChannelDataSource, this._socketDataSource);
+  TranslationRepositoryImpl(
+    this._dataChannelDataSource,
+    this._socketDataSource,
+  );
 
   @override
   Stream<Caption> attachRoom(Room room) => _dataChannelDataSource.attach(room);
@@ -34,7 +37,10 @@ class TranslationRepositoryImpl implements TranslationRepository {
   }
 
   @override
-  Either<Failure, Unit> unsubscribe({required String roomId, required String speakerId}) {
+  Either<Failure, Unit> unsubscribe({
+    required String roomId,
+    required String speakerId,
+  }) {
     if (!_socketDataSource.isConnected) return Left(const SocketFailure());
     _socketDataSource.unsubscribe(roomId: roomId, speakerId: speakerId);
     return Right(unit);
@@ -57,7 +63,12 @@ class TranslationRepositoryImpl implements TranslationRepository {
 
   @override
   set onSubscribed(
-    void Function(String speakerId, String targetLanguage, int remainingSeconds)? cb,
+    void Function(
+      String speakerId,
+      String targetLanguage,
+      int remainingSeconds,
+    )?
+    cb,
   ) {
     _socketDataSource.onSubscribed = cb;
   }
@@ -73,7 +84,9 @@ class TranslationRepositoryImpl implements TranslationRepository {
   }
 
   @override
-  set onUnavailable(void Function(String speakerId, String reason, bool transient)? cb) {
+  set onUnavailable(
+    void Function(String speakerId, String reason, bool transient)? cb,
+  ) {
     _socketDataSource.onUnavailable = cb;
   }
 

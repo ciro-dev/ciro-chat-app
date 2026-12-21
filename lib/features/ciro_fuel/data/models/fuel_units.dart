@@ -11,10 +11,10 @@ class FuelUnits {
   static double sarFromHalalas(int halalas) => halalas / 100;
   static double litersFromMl(int ml) => ml / 1000;
 
-  /// `44720` → `"44.72"`, `45000` → `"45"`, `44721` → `"44.721"`.
+  /// `38450` → `"38.45"`, `45000` → `"45"`, `38451` → `"38.451"`.
   static String litersToWire(int ml) => _trim(_fixed(ml, 1000, 3));
 
-  /// `10420` → `"104.20"`. Always 2 decimals.
+  /// `8960` → `"89.60"`. Always 2 decimals.
   static String halalasToWire(int halalas) => _fixed(halalas, 100, 2);
 
   /// `2330` → `"2.33"`. Callers check [isWholeHalalas] first.

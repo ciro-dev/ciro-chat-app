@@ -29,7 +29,11 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
         centerTitle: true,
         title: Text(
           'profile_appearance_title'.tr(),
-          style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black, fontSize: 17),
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: Colors.black,
+            fontSize: 17,
+          ),
         ),
         iconTheme: const IconThemeData(color: Colors.black),
         leading: IconButton(

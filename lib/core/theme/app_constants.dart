@@ -35,6 +35,38 @@ class AppConstants {
 
   static const bool kDevTools = bool.fromEnvironment('ENABLE_DEV_TOOLS');
 
+  /// Ciro Fuel: check each locked camera frame for a photo of a screen
+  /// (FR-090, R47). Off until the lab set (T329) meets SC-018 and the owner
+  /// can review a suspected session (T334–T337): its thresholds come from
+  /// synthetic frames, and on the 2026-12-19 iPhone test a laptop screen
+  /// passed. Build with `--dart-define=FUEL_PHOTO_CHECK=true` to try it.
+  /// The Smart camera lab always runs it.
+  static const bool kFuelPhotoCheck = bool.fromEnvironment('FUEL_PHOTO_CHECK');
+
+  /// Ciro Fuel: read the needle fuel gauge on the dashboard-before step
+  /// (FR-048, R48). Off until the lab set (T344) meets SC-019; build with
+  /// `--dart-define=FUEL_GAUGE_READING=true` to switch it on. Off, the
+  /// driver picks the gauge position as before (FR-045).
+  static const bool kFuelGaugeReading = bool.fromEnvironment(
+    'FUEL_GAUGE_READING',
+  );
+
+  /// Ciro Fuel: the dashboard steps are held on the phone's side, top to the
+  /// left, so the whole cluster fits, with its outline drawn in the frame
+  /// (R53). On unless built with `--dart-define=FUEL_SIDEWAYS_DASHBOARD=false`.
+  static const bool kFuelSidewaysDashboard = bool.fromEnvironment(
+    'FUEL_SIDEWAYS_DASHBOARD',
+    defaultValue: true,
+  );
+
+  /// Ciro Fuel: the dashboard steps' camera runs at 1920 × 1080 instead of
+  /// 1280 × 720, so small marks such as the gauge's E and F are 1.5 times
+  /// taller (R51, R54). Off until T351 measures the cost on the reference
+  /// phones; build with `--dart-define=FUEL_HD_DASHBOARD=true` to try it.
+  static const bool kFuelHdDashboard = bool.fromEnvironment(
+    'FUEL_HD_DASHBOARD',
+  );
+
   static const String devAdminApiKey = String.fromEnvironment(
     'DEV_ADMIN_API_KEY',
   );

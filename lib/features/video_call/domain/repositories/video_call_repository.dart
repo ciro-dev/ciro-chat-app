@@ -12,7 +12,10 @@ abstract class VideoCallRepository {
   /// Starts or stops the local screen share. When [withDeviceAudio] is true,
   /// an additional screen-audio track is also published. Returns
   /// Left(ScreenShareDeniedFailure) if the OS denies or the user dismisses.
-  Future<Either<Failure, void>> setScreenShareEnabled(bool enabled, {bool withDeviceAudio = false});
+  Future<Either<Failure, void>> setScreenShareEnabled(
+    bool enabled, {
+    bool withDeviceAudio = false,
+  });
 
   /// Returns the screen-share video track publication for [participantIdentity], or null.
   RemoteTrackPublication? screenShareVideoTrackOf(String participantIdentity);

@@ -1,4 +1,3 @@
-
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_transaction.dart';
@@ -96,14 +95,17 @@ void main() {
     expect(repo.filters.last, TransactionFilter.none);
   });
 
-  test('a carId from the route starts as a filter and can be removed', () async {
-    await cubit.open(carId: 'c1');
-    expect(cubit.state.filter.carId, 'c1');
-    expect(repo.filters.first, const TransactionFilter(carId: 'c1'));
-    cubit.setCar(null);
-    expect(cubit.state.filter.carId, isNull);
-    expect(cubit.state.filter.isEmpty, isTrue);
-  });
+  test(
+    'a carId from the route starts as a filter and can be removed',
+    () async {
+      await cubit.open(carId: 'c1');
+      expect(cubit.state.filter.carId, 'c1');
+      expect(repo.filters.first, const TransactionFilter(carId: 'c1'));
+      cubit.setCar(null);
+      expect(cubit.state.filter.carId, isNull);
+      expect(cubit.state.filter.isEmpty, isTrue);
+    },
+  );
 
   test('a driver and a month can be removed one by one', () async {
     await cubit.open();
@@ -127,13 +129,16 @@ void main() {
     expect(cubit.state.syncedAt, DateTime.utc(2026, 5, 1));
   });
 
-  test('another failure is kept for Retry, and a later success clears it', () async {
-    repo.failure = const FuelFailure(FuelErrorCode.forbidden);
-    await cubit.open();
-    expect(cubit.state.error, FuelErrorCode.forbidden);
-    expect(cubit.state.loaded, isTrue);
-    repo.failure = null;
-    await cubit.refresh();
-    expect(cubit.state.error, isNull);
-  });
+  test(
+    'another failure is kept for Retry, and a later success clears it',
+    () async {
+      repo.failure = const FuelFailure(FuelErrorCode.forbidden);
+      await cubit.open();
+      expect(cubit.state.error, FuelErrorCode.forbidden);
+      expect(cubit.state.loaded, isTrue);
+      repo.failure = null;
+      await cubit.refresh();
+      expect(cubit.state.error, isNull);
+    },
+  );
 }

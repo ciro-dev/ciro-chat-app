@@ -11,6 +11,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/frame_gate.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/ocr_engine.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/ocr_snapshot.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/raw_frame.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/value_mark.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/services/qr_image_reader.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
@@ -69,9 +70,13 @@ class FakeOcrEngine implements OcrEngine {
   bool closed = false;
   Completer<void>? block;
 
+  /// The rotation hint of each image, in degrees.
+  final rotations = <int>[];
+
   @override
   Future<OcrSnapshot> recognize(InputImage image) async {
     final i = calls++;
+    rotations.add(image.metadata?.rotation.rawValue ?? -1);
     final gate = block;
     if (gate != null) await gate.future;
     final item = script[i < script.length ? i : script.length - 1];
@@ -93,15 +98,17 @@ class FakeEngines extends OcrEngineFactory {
 }
 
 class FakeQr implements QrImageReader {
-  FakeQr(this.value);
+  FakeQr(this.value, {this.box});
 
   final String? value;
+  final ValueMark? box;
   final paths = <String>[];
 
   @override
-  Future<String?> readQr(String imagePath) async {
+  Future<QrRead?> readQr(String imagePath) async {
     paths.add(imagePath);
-    return value;
+    final v = value;
+    return v == null ? null : QrRead(v, box: box);
   }
 }
 

@@ -18,53 +18,58 @@ void main() {
     // Stub the WebRTC platform channel so LiveKit's Hardware singleton can
     // initialize and enumerate devices without a real native binding.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('FlutterWebRTC.Method'),
-      (call) async {
-        switch (call.method) {
-          case 'initialize':
-            return null;
-          case 'getSources':
-            return {'sources': <Map<String, dynamic>>[]};
-          case 'setSpeakerphoneOn':
-            return null;
-          case 'selectAudioOutput':
-            return null;
-          default:
-            return null;
-        }
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('FlutterWebRTC.Method'), (
+          call,
+        ) async {
+          switch (call.method) {
+            case 'initialize':
+              return null;
+            case 'getSources':
+              return {'sources': <Map<String, dynamic>>[]};
+            case 'setSpeakerphoneOn':
+              return null;
+            case 'selectAudioOutput':
+              return null;
+            default:
+              return null;
+          }
+        });
   });
 
-  test('CallAudioConfig.captureOptions stays at the noise-cancellation baseline', () {
-    const opts = CallAudioConfig.captureOptions;
-    expect(opts.noiseSuppression, isTrue);
-    expect(opts.echoCancellation, isTrue);
-    expect(opts.autoGainControl, isTrue);
-    expect(opts.voiceIsolation, isFalse);
-    expect(opts.typingNoiseDetection, isFalse);
-  });
+  test(
+    'CallAudioConfig.captureOptions stays at the noise-cancellation baseline',
+    () {
+      const opts = CallAudioConfig.captureOptions;
+      expect(opts.noiseSuppression, isTrue);
+      expect(opts.echoCancellation, isTrue);
+      expect(opts.autoGainControl, isTrue);
+      expect(opts.voiceIsolation, isFalse);
+      expect(opts.typingNoiseDetection, isFalse);
+    },
+  );
 
-  test('a full AudioRouteService call cycle never alters CallAudioConfig and never throws', () async {
-    const before = CallAudioConfig.captureOptions;
+  test(
+    'a full AudioRouteService call cycle never alters CallAudioConfig and never throws',
+    () async {
+      const before = CallAudioConfig.captureOptions;
 
-    final service = AudioRouteServiceImpl();
-    // Every Hardware.instance call is wrapped in try/catch inside the service
-    // (mirrors CallAudioSessionService) so a missing platform channel in the
-    // test environment must never propagate as an exception.
-    await service.start();
-    await service.applyDefaultForCall(isVideo: false);
-    await service.selectRoute(AudioOutputRoute.speaker);
-    await service.setSpeakerphoneOn(true);
-    await service.stop();
-    await service.dispose();
+      final service = AudioRouteServiceImpl();
+      // Every Hardware.instance call is wrapped in try/catch inside the service
+      // (mirrors CallAudioSessionService) so a missing platform channel in the
+      // test environment must never propagate as an exception.
+      await service.start();
+      await service.applyDefaultForCall(isVideo: false);
+      await service.selectRoute(AudioOutputRoute.speaker);
+      await service.setSpeakerphoneOn(true);
+      await service.stop();
+      await service.dispose();
 
-    const after = CallAudioConfig.captureOptions;
-    expect(after.noiseSuppression, before.noiseSuppression);
-    expect(after.echoCancellation, before.echoCancellation);
-    expect(after.autoGainControl, before.autoGainControl);
-    expect(after.voiceIsolation, before.voiceIsolation);
-    expect(after.typingNoiseDetection, before.typingNoiseDetection);
-  });
+      const after = CallAudioConfig.captureOptions;
+      expect(after.noiseSuppression, before.noiseSuppression);
+      expect(after.echoCancellation, before.echoCancellation);
+      expect(after.autoGainControl, before.autoGainControl);
+      expect(after.voiceIsolation, before.voiceIsolation);
+      expect(after.typingNoiseDetection, before.typingNoiseDetection);
+    },
+  );
 }

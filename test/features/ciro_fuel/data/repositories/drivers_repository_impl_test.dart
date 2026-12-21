@@ -51,23 +51,33 @@ void main() {
     ...extra,
   };
 
-  void lists({List<Object?> received = const [], List<Object?> sent = const []}) {
+  void lists({
+    List<Object?> received = const [],
+    List<Object?> sent = const [],
+  }) {
     h.adapter
       ..on('GET /driver-invitations/me/received', page(received))
       ..on('GET /driver-invitations/me/sent', page(sent));
   }
 
   group('invite', () {
-    test('a 409 pending invitation or driver on the car is inviteExists', () async {
-      for (final message in [
-        'A pending invitation already exists',
-        'Driver is already assigned to this car',
-      ]) {
-        h.adapter.on('POST /driver-invitations', Reply.error(409, message));
-        final r = await repo.invite(carId: 'c1', driverId: 'd1');
-        expect(failureOf(r).code, FuelErrorCode.inviteExists, reason: message);
-      }
-    });
+    test(
+      'a 409 pending invitation or driver on the car is inviteExists',
+      () async {
+        for (final message in [
+          'A pending invitation already exists',
+          'Driver is already assigned to this car',
+        ]) {
+          h.adapter.on('POST /driver-invitations', Reply.error(409, message));
+          final r = await repo.invite(carId: 'c1', driverId: 'd1');
+          expect(
+            failureOf(r).code,
+            FuelErrorCode.inviteExists,
+            reason: message,
+          );
+        }
+      },
+    );
 
     test('a 403 is forbidden and a 404 is notFound', () async {
       h.adapter.on(
@@ -78,7 +88,10 @@ void main() {
         failureOf(await repo.invite(carId: 'c1', driverId: 'd1')).code,
         FuelErrorCode.forbidden,
       );
-      h.adapter.on('POST /driver-invitations', Reply.error(404, 'Car not found'));
+      h.adapter.on(
+        'POST /driver-invitations',
+        Reply.error(404, 'Car not found'),
+      );
       expect(
         failureOf(await repo.invite(carId: 'c1', driverId: 'd1')).code,
         FuelErrorCode.notFound,
@@ -92,68 +105,92 @@ void main() {
       expect(await repo.watchSent().first, isEmpty);
     });
 
-    test('success posts driver and car only, then caches the sent list', () async {
-      Object? body;
-      h.adapter.routes['POST /driver-invitations'] = (o) {
-        body = o.data;
-        return Reply.ok({
-          'id': 'i1',
-          'ownerId': 'o1',
-          'driverId': 'd1',
-          'carId': 'c1',
-          'status': 'sent',
-          'createdAt': '2026-05-01T08:00:00.000Z',
-          'updatedAt': '2026-05-01T08:00:00.000Z',
-        }, status: 201);
-      };
-      lists(
-        sent: [
-          inv(extra: {'driver': {'id': 'd1', 'name': 'Omar'}}),
-        ],
-      );
-      final r = await repo.invite(carId: 'c1', driverId: 'd1');
-      expect(r.isRight(), isTrue);
-      // The inviting owner is the caller (API.md §7): never in the body.
-      expect(body, {'driver': 'd1', 'car': 'c1'});
-      final sent = await repo.watchSent().first;
-      expect(sent.single.counterpart?.name, 'Omar');
-      expect(sent.single.car?.brand, 'Toyota');
-    });
+    test(
+      'success posts driver and car only, then caches the sent list',
+      () async {
+        Object? body;
+        h.adapter.routes['POST /driver-invitations'] = (o) {
+          body = o.data;
+          return Reply.ok({
+            'id': 'i1',
+            'ownerId': 'o1',
+            'driverId': 'd1',
+            'carId': 'c1',
+            'status': 'sent',
+            'createdAt': '2026-05-01T08:00:00.000Z',
+            'updatedAt': '2026-05-01T08:00:00.000Z',
+          }, status: 201);
+        };
+        lists(
+          sent: [
+            inv(
+              extra: {
+                'driver': {'id': 'd1', 'name': 'Omar'},
+              },
+            ),
+          ],
+        );
+        final r = await repo.invite(carId: 'c1', driverId: 'd1');
+        expect(r.isRight(), isTrue);
+        // The inviting owner is the caller (API.md §7): never in the body.
+        expect(body, {'driver': 'd1', 'car': 'c1'});
+        final sent = await repo.watchSent().first;
+        expect(sent.single.counterpart?.name, 'Omar');
+        expect(sent.single.car?.brand, 'Toyota');
+      },
+    );
   });
 
   group('accept and reject', () {
     test('accept refreshes the invitations and the cars I drive', () async {
       h.adapter
         ..on('PUT /driver-invitations/i1/accept', Reply.ok(null))
-        ..on('GET /cars/me/driving', page([
-          {
-            ...carJson(ownerId: 'o9'),
-            'owner': {'id': 'o9', 'name': 'Layla'},
-          },
-        ]));
+        ..on(
+          'GET /cars/me/driving',
+          page([
+            {
+              ...carJson(ownerId: 'o9'),
+              'owner': {'id': 'o9', 'name': 'Layla'},
+            },
+          ]),
+        );
       lists(
         received: [
-          inv(status: 'accepted', extra: {'owner': {'id': 'o9', 'name': 'Layla'}}),
+          inv(
+            status: 'accepted',
+            extra: {
+              'owner': {'id': 'o9', 'name': 'Layla'},
+            },
+          ),
         ],
       );
       final r = await repo.accept('i1');
       expect(r.isRight(), isTrue);
-      expect((await repo.watchReceived().first).single.status, InvitationStatus.accepted);
+      expect(
+        (await repo.watchReceived().first).single.status,
+        InvitationStatus.accepted,
+      );
       final driving = await cars.watchDrivingCars().first;
       expect(driving.single.relation, CarRelation.driver);
       expect(driving.single.owner?.name, 'Layla');
     });
 
-    test('a 409 already accepted|rejected is inviteAnswered, and the list is refreshed', () async {
-      h.adapter.on(
-        'PUT /driver-invitations/i1/reject',
-        Reply.error(409, 'Driver invitation already accepted'),
-      );
-      lists(received: [inv(status: 'accepted')]);
-      final r = await repo.reject('i1');
-      expect(failureOf(r).code, FuelErrorCode.inviteAnswered);
-      expect((await repo.watchReceived().first).single.status, InvitationStatus.accepted);
-    });
+    test(
+      'a 409 already accepted|rejected is inviteAnswered, and the list is refreshed',
+      () async {
+        h.adapter.on(
+          'PUT /driver-invitations/i1/reject',
+          Reply.error(409, 'Driver invitation already accepted'),
+        );
+        lists(received: [inv(status: 'accepted')]);
+        final r = await repo.reject('i1');
+        expect(failureOf(r).code, FuelErrorCode.inviteAnswered);
+        expect(
+          (await repo.watchReceived().first).single.status,
+          InvitationStatus.accepted,
+        );
+      },
+    );
 
     test('a 409 stale invitation (car sold) is inviteAnswered too', () async {
       h.adapter.on(
@@ -161,7 +198,10 @@ void main() {
         Reply.error(409, 'Car has a new owner, invitation is stale'),
       );
       lists(received: [inv(status: 'expired')]);
-      expect(failureOf(await repo.accept('i1')).code, FuelErrorCode.inviteAnswered);
+      expect(
+        failureOf(await repo.accept('i1')).code,
+        FuelErrorCode.inviteAnswered,
+      );
       expect(
         (await repo.watchReceived().first).single.status,
         InvitationStatus.expired,
@@ -174,7 +214,10 @@ void main() {
         Reply.error(410, 'Driver invitation has expired'),
       );
       lists(received: [inv(status: 'expired')]);
-      expect(failureOf(await repo.accept('i1')).code, FuelErrorCode.inviteAnswered);
+      expect(
+        failureOf(await repo.accept('i1')).code,
+        FuelErrorCode.inviteAnswered,
+      );
     });
 
     test('offline answers nothing', () async {
@@ -184,40 +227,62 @@ void main() {
   });
 
   group('lists and people', () {
-    test('received and sent land in fuel_invitations, people in fuel_people', () async {
-      lists(
-        received: [
-          inv(id: 'r1', extra: {'owner': {'id': 'o9', 'name': 'Layla', 'avatarUrl': '/l.png'}}),
-        ],
-        sent: [
-          inv(id: 's1', extra: {'driver': {'id': 'd1', 'name': 'Omar'}}),
-        ],
-      );
-      expect((await repo.refreshInvitations()).isRight(), isTrue);
-      expect((await repo.watchReceived().first).single.id, 'r1');
-      expect((await repo.watchSent().first).single.id, 's1');
-      final people = await repo.watchPeople().first;
-      expect(people['o9']?.name, 'Layla');
-      expect(people['d1']?.name, 'Omar');
-      expect(await h.local.lastSyncedAt(DriversRepositoryImpl.syncKey), isNotNull);
-    });
+    test(
+      'received and sent land in fuel_invitations, people in fuel_people',
+      () async {
+        lists(
+          received: [
+            inv(
+              id: 'r1',
+              extra: {
+                'owner': {'id': 'o9', 'name': 'Layla', 'avatarUrl': '/l.png'},
+              },
+            ),
+          ],
+          sent: [
+            inv(
+              id: 's1',
+              extra: {
+                'driver': {'id': 'd1', 'name': 'Omar'},
+              },
+            ),
+          ],
+        );
+        expect((await repo.refreshInvitations()).isRight(), isTrue);
+        expect((await repo.watchReceived().first).single.id, 'r1');
+        expect((await repo.watchSent().first).single.id, 's1');
+        final people = await repo.watchPeople().first;
+        expect(people['o9']?.name, 'Layla');
+        expect(people['d1']?.name, 'Omar');
+        expect(
+          await h.local.lastSyncedAt(DriversRepositoryImpl.syncKey),
+          isNotNull,
+        );
+      },
+    );
 
     test('offline keeps the cached lists', () async {
       lists(received: [inv(id: 'r1')]);
       await repo.refreshInvitations();
       h.adapter.on('GET /driver-invitations/me/received', Reply.offline());
-      expect(failureOf(await repo.refreshInvitations()).code, FuelErrorCode.offline);
+      expect(
+        failureOf(await repo.refreshInvitations()).code,
+        FuelErrorCode.offline,
+      );
       expect((await repo.watchReceived().first).single.id, 'r1');
     });
 
-    test('the admin list GET /driver-invitations/admin is never called', () async {
-      lists();
-      await repo.refreshInvitations();
-      expect(h.adapter.calls, [
-        'GET /driver-invitations/me/received',
-        'GET /driver-invitations/me/sent',
-      ]);
-    });
+    test(
+      'the admin list GET /driver-invitations/admin is never called',
+      () async {
+        lists();
+        await repo.refreshInvitations();
+        expect(h.adapter.calls, [
+          'GET /driver-invitations/me/received',
+          'GET /driver-invitations/me/sent',
+        ]);
+      },
+    );
 
     test('every page of a list is read', () async {
       h.adapter.routes['GET /driver-invitations/me/received'] = (o) =>
@@ -235,12 +300,15 @@ void main() {
 
   group('driving cars', () {
     test('are cached in fuel_cars with relation driver', () async {
-      h.adapter.on('GET /cars/me/driving', page([
-        {
-          ...carJson(ownerId: 'o9'),
-          'owner': {'id': 'o9', 'name': 'Layla'},
-        },
-      ]));
+      h.adapter.on(
+        'GET /cars/me/driving',
+        page([
+          {
+            ...carJson(ownerId: 'o9'),
+            'owner': {'id': 'o9', 'name': 'Layla'},
+          },
+        ]),
+      );
       await cars.refreshDrivingCars();
       final rows = await h.local.read(FuelTable.cars);
       expect(rows.single['relation'], 'driver');
@@ -249,9 +317,7 @@ void main() {
 
     test('refreshing replaces only the driver rows', () async {
       await h.local.upsert(FuelTable.cars, [
-        CarModel.toRow(
-          CarModel.fromJson(carJson(ownerId: 'o1')),
-        ),
+        CarModel.toRow(CarModel.fromJson(carJson(ownerId: 'o1'))),
       ]);
       h.adapter.on('GET /cars/me/driving', page(const []));
       await cars.refreshDrivingCars();
@@ -288,7 +354,10 @@ void main() {
           }),
         ),
       ]);
-      h.adapter.on('DELETE /cars/c1/drivers/d1', Reply.ok(carJson(ownerId: 'o1')));
+      h.adapter.on(
+        'DELETE /cars/c1/drivers/d1',
+        Reply.ok(carJson(ownerId: 'o1')),
+      );
       final r = await repo.removeDriver(carId: 'c1', driverId: 'd1');
       expect(r.isRight(), isTrue);
       final Car car = (await cars.watchCar('c1').first)!;
@@ -308,13 +377,18 @@ void main() {
     test('GET /owner-drivers/me gives my driver ids', () async {
       h.adapter.on(
         'GET /owner-drivers/me',
-        Reply.ok({'driverIds': ['d1']}),
+        Reply.ok({
+          'driverIds': ['d1'],
+        }),
       );
       expect((await repo.ownerDriverIds()).getOrElse((_) => []), ['d1']);
     });
 
     test('no drivers is an empty list', () async {
-      h.adapter.on('GET /owner-drivers/me', Reply.ok({'driverIds': <String>[]}));
+      h.adapter.on(
+        'GET /owner-drivers/me',
+        Reply.ok({'driverIds': <String>[]}),
+      );
       expect((await repo.ownerDriverIds()).getOrElse((_) => ['x']), isEmpty);
     });
 

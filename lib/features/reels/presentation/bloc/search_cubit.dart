@@ -57,7 +57,10 @@ class SearchCubit extends Cubit<SearchState> {
       emit(const SearchState());
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 350), () => _runSearch(query));
+    _debounce = Timer(
+      const Duration(milliseconds: 350),
+      () => _runSearch(query),
+    );
   }
 
   Future<void> _runSearch(String query) async {
@@ -70,7 +73,10 @@ class SearchCubit extends Cubit<SearchState> {
     final usersResult = await usersFuture;
     if (token != _queryToken || isClosed) return;
 
-    final videos = videosResult.fold((_) => const <Reel>[], (page) => page.items);
+    final videos = videosResult.fold(
+      (_) => const <Reel>[],
+      (page) => page.items,
+    );
     final users = usersResult.fold((_) => const <SearchUser>[], (r) => r.items);
     final hadError = videosResult.isLeft() && usersResult.isLeft();
 

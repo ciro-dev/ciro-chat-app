@@ -48,8 +48,11 @@ void main() {
       expect(gate.tryAcquire(), isTrue);
       async.elapse(const Duration(milliseconds: 500)); // slow frame
       gate.release();
-      expect(gate.tryAcquire(), isTrue,
-          reason: '500 ms since the last start, so no extra wait');
+      expect(
+        gate.tryAcquire(),
+        isTrue,
+        reason: '500 ms since the last start, so no extra wait',
+      );
     });
   });
 

@@ -31,7 +31,11 @@ class _WalletCardState extends State<WalletCard> {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 4.0),
-            child: Icon(Icons.account_balance_wallet_outlined, color: Colors.white, size: 36),
+            child: Icon(
+              Icons.account_balance_wallet_outlined,
+              color: Colors.white,
+              size: 36,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(

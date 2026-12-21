@@ -6,12 +6,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/services/system_settings_service.dart';
-import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/car_form_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 
 /// Add or edit a car (FR-061 – FR-064). Save needs the server. There is no
 /// photo field: the server picks the image from brand and model (API.md §5).
@@ -45,7 +45,7 @@ class CarFormPage extends StatelessWidget {
           ),
           body: FuelPageText(
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: FuelSizes.page,
               children: [
                 _Field(
                   // The key carries the form version so a pre-filled edit
@@ -214,9 +214,10 @@ class _TagRow extends StatelessWidget {
       text = switch (step) {
         CarTagStep.off => 'fuel.cars.tag.nfc_off'.tr(),
         CarTagStep.notRead => 'fuel.cars.tag.not_read'.tr(),
-        _ when state.keepsPairedTag => suffix == null
-            ? 'fuel.cars.detail.tag_paired'.tr()
-            : 'fuel.cars.tag.paired'.tr(namedArgs: {'suffix': suffix}),
+        _ when state.keepsPairedTag =>
+          suffix == null
+              ? 'fuel.cars.detail.tag_paired'.tr()
+              : 'fuel.cars.tag.paired'.tr(namedArgs: {'suffix': suffix}),
         _ => 'fuel.cars.tag.hint'.tr(),
       };
       actions = [
@@ -247,7 +248,7 @@ class _TagRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
         decoration: BoxDecoration(
           color: warn ? FuelColors.warningLight : FuelColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(FuelRadius.iconBox),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,11 +285,7 @@ class _TagRow extends StatelessWidget {
                 ),
               ],
             ),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 4,
-              children: actions,
-            ),
+            Wrap(alignment: WrapAlignment.end, spacing: 4, children: actions),
           ],
         ),
       ),
@@ -348,7 +345,7 @@ class _Field extends StatelessWidget {
           filled: true,
           fillColor: FuelColors.surface,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(FuelRadius.iconBox),
             borderSide: BorderSide.none,
           ),
         ),
@@ -387,7 +384,7 @@ class _Dropdown<T> extends StatelessWidget {
           filled: true,
           fillColor: FuelColors.surface,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(FuelRadius.iconBox),
             borderSide: BorderSide.none,
           ),
         ),

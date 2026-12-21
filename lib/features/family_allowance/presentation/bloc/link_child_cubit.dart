@@ -10,7 +10,15 @@ import '../../domain/entities/link_code.dart';
 import '../../domain/repositories/family_repository.dart';
 import '../widgets/allowance_error_text.dart';
 
-enum LinkChildStatus { creating, showingCode, claimed, confirming, linked, expired, failure }
+enum LinkChildStatus {
+  creating,
+  showingCode,
+  claimed,
+  confirming,
+  linked,
+  expired,
+  failure,
+}
 
 class LinkChildState extends Equatable {
   final LinkChildStatus status;
@@ -37,18 +45,24 @@ class LinkChildState extends Equatable {
     ChildListItem? linkedChild,
     String? errorCode,
     bool clearError = false,
-  }) =>
-      LinkChildState(
-        status: status ?? this.status,
-        code: code ?? this.code,
-        remaining: remaining ?? this.remaining,
-        child: child ?? this.child,
-        linkedChild: linkedChild ?? this.linkedChild,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-      );
+  }) => LinkChildState(
+    status: status ?? this.status,
+    code: code ?? this.code,
+    remaining: remaining ?? this.remaining,
+    child: child ?? this.child,
+    linkedChild: linkedChild ?? this.linkedChild,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+  );
 
   @override
-  List<Object?> get props => [status, code, remaining, child, linkedChild, errorCode];
+  List<Object?> get props => [
+    status,
+    code,
+    remaining,
+    child,
+    linkedChild,
+    errorCode,
+  ];
 }
 
 /// Parent side of linking: QR code with countdown, the child's claim, then
@@ -56,8 +70,8 @@ class LinkChildState extends Equatable {
 @injectable
 class LinkChildCubit extends Cubit<LinkChildState> {
   LinkChildCubit(this._repository, {@ignoreParam DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now,
-        super(const LinkChildState());
+    : _clock = clock ?? DateTime.now,
+      super(const LinkChildState());
 
   final FamilyRepository _repository;
   final DateTime Function() _clock;
@@ -71,16 +85,20 @@ class LinkChildCubit extends Cubit<LinkChildState> {
     final result = await _repository.createLinkCode();
     if (isClosed) return;
     result.fold(
-      (failure) => emit(LinkChildState(
-        status: LinkChildStatus.failure,
-        errorCode: allowanceErrorCodeOf(failure),
-      )),
+      (failure) => emit(
+        LinkChildState(
+          status: LinkChildStatus.failure,
+          errorCode: allowanceErrorCodeOf(failure),
+        ),
+      ),
       (code) {
-        emit(LinkChildState(
-          status: LinkChildStatus.showingCode,
-          code: code,
-          remaining: _remainingFor(code),
-        ));
+        emit(
+          LinkChildState(
+            status: LinkChildStatus.showingCode,
+            code: code,
+            remaining: _remainingFor(code),
+          ),
+        );
         _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
       },
     );
@@ -95,12 +113,18 @@ class LinkChildCubit extends Cubit<LinkChildState> {
     final code = state.code;
     if (code == null || isClosed) return;
     final remaining = _remainingFor(code);
-    final live = state.status == LinkChildStatus.showingCode ||
+    final live =
+        state.status == LinkChildStatus.showingCode ||
         state.status == LinkChildStatus.claimed ||
         state.status == LinkChildStatus.failure;
     if (remaining == Duration.zero && live) {
       _ticker?.cancel();
-      emit(state.copyWith(status: LinkChildStatus.expired, remaining: Duration.zero));
+      emit(
+        state.copyWith(
+          status: LinkChildStatus.expired,
+          remaining: Duration.zero,
+        ),
+      );
       return;
     }
     emit(state.copyWith(remaining: remaining));
@@ -108,7 +132,13 @@ class LinkChildCubit extends Cubit<LinkChildState> {
 
   void _onClaim(LinkClaim claim) {
     if (isClosed || state.status != LinkChildStatus.showingCode) return;
-    emit(state.copyWith(status: LinkChildStatus.claimed, child: claim.child, clearError: true));
+    emit(
+      state.copyWith(
+        status: LinkChildStatus.claimed,
+        child: claim.child,
+        clearError: true,
+      ),
+    );
   }
 
   /// The socket is off while the app is in the background, so a claim may
@@ -121,7 +151,12 @@ class LinkChildCubit extends Cubit<LinkChildState> {
       (failure) {
         if (allowanceErrorCodeOf(failure) == 'LINK_CODE_INVALID_OR_EXPIRED') {
           _ticker?.cancel();
-          emit(state.copyWith(status: LinkChildStatus.expired, remaining: Duration.zero));
+          emit(
+            state.copyWith(
+              status: LinkChildStatus.expired,
+              remaining: Duration.zero,
+            ),
+          );
         }
       },
       (current) {
@@ -134,7 +169,9 @@ class LinkChildCubit extends Cubit<LinkChildState> {
   }
 
   Future<void> confirm() async {
-    if (state.status != LinkChildStatus.claimed && state.status != LinkChildStatus.failure) return;
+    if (state.status != LinkChildStatus.claimed &&
+        state.status != LinkChildStatus.failure)
+      return;
     if (state.child == null) return;
     emit(state.copyWith(status: LinkChildStatus.confirming, clearError: true));
     final result = await _repository.confirmLink();
@@ -144,14 +181,26 @@ class LinkChildCubit extends Cubit<LinkChildState> {
         final code = allowanceErrorCodeOf(failure);
         if (code == 'LINK_CODE_INVALID_OR_EXPIRED') {
           _ticker?.cancel();
-          emit(state.copyWith(status: LinkChildStatus.expired, remaining: Duration.zero));
+          emit(
+            state.copyWith(
+              status: LinkChildStatus.expired,
+              remaining: Duration.zero,
+            ),
+          );
         } else {
-          emit(state.copyWith(status: LinkChildStatus.failure, errorCode: code ?? 'generic'));
+          emit(
+            state.copyWith(
+              status: LinkChildStatus.failure,
+              errorCode: code ?? 'generic',
+            ),
+          );
         }
       },
       (child) {
         _ticker?.cancel();
-        emit(state.copyWith(status: LinkChildStatus.linked, linkedChild: child));
+        emit(
+          state.copyWith(status: LinkChildStatus.linked, linkedChild: child),
+        );
       },
     );
   }

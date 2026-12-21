@@ -38,7 +38,10 @@ void main() {
     repo.prices.add(prices);
     await pump();
     expect(cubit.state.loaded, isTrue);
-    expect(cubit.state.prices!.priceMilli.keys.toSet(), FuelType.values.toSet());
+    expect(
+      cubit.state.prices!.priceMilli.keys.toSet(),
+      FuelType.values.toSet(),
+    );
     expect(cubit.state.prices!.updatedAt, DateTime.utc(2026, 5, 1, 6));
     expect(cubit.state.syncedAt, DateTime.utc(2026, 5, 2));
     expect(repo.calls, ['refreshPrices']);

@@ -82,6 +82,8 @@ import '../../features/ciro_fuel/data/repositories/cars_repository_impl.dart'
     as _i882;
 import '../../features/ciro_fuel/data/repositories/drivers_repository_impl.dart'
     as _i257;
+import '../../features/ciro_fuel/data/repositories/fuel_preferences_repository_impl.dart'
+    as _i1068;
 import '../../features/ciro_fuel/data/repositories/fuel_session_repository_impl.dart'
     as _i132;
 import '../../features/ciro_fuel/data/repositories/fuel_transactions_repository_impl.dart'
@@ -95,6 +97,8 @@ import '../../features/ciro_fuel/domain/repositories/cars_repository.dart'
     as _i659;
 import '../../features/ciro_fuel/domain/repositories/drivers_repository.dart'
     as _i428;
+import '../../features/ciro_fuel/domain/repositories/fuel_preferences_repository.dart'
+    as _i864;
 import '../../features/ciro_fuel/domain/repositories/fuel_session_repository.dart'
     as _i1036;
 import '../../features/ciro_fuel/domain/repositories/fuel_transactions_repository.dart'
@@ -146,10 +150,6 @@ import '../../features/ciro_fuel/presentation/bloc/rejection_detail_cubit.dart'
     as _i675;
 import '../../features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart'
     as _i569;
-import '../../features/ciro_fuel/data/repositories/fuel_preferences_repository_impl.dart'
-    as _i9002;
-import '../../features/ciro_fuel/domain/repositories/fuel_preferences_repository.dart'
-    as _i9001;
 import '../../features/ciro_fuel/presentation/bloc/stations_cubit.dart'
     as _i670;
 import '../../features/contacts/data/contacts_service.dart' as _i850;
@@ -625,6 +625,10 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i755.AllowanceLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i864.FuelPreferencesRepository>(
+      () =>
+          _i1068.FuelPreferencesRepositoryImpl(gh<_i560.FuelLocalDataSource>()),
+    );
     gh.factory<_i804.VideoCallCubit>(
       () => _i804.VideoCallCubit(gh<_i220.VideoCallRepository>()),
     );
@@ -644,12 +648,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i208.MusicCubit>(
       () => _i208.MusicCubit(gh<_i289.MusicRepository>()),
-    );
-    gh.factory<_i677.CarFormCubit>(
-      () => _i677.CarFormCubit(
-        gh<_i659.CarsRepository>(),
-        gh<_i213.CarTagReader>(),
-      ),
     );
     gh.lazySingleton<_i301.MapCubit>(
       () => _i301.MapCubit(
@@ -715,6 +713,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i646.UploadCubit>(
       () => _i646.UploadCubit(gh<_i695.ReelsRepository>()),
     );
+    gh.factory<_i867.FuelStartCubit>(
+      () => _i867.FuelStartCubit(
+        gh<_i213.CarTagReader>(),
+        gh<_i900.CurrentPositionReader>(),
+        gh<_i1036.FuelSessionRepository>(),
+        gh<_i1018.StationsRepository>(),
+        gh<_i659.CarsRepository>(),
+      ),
+    );
     gh.factory<_i697.ChildrenListCubit>(
       () => _i697.ChildrenListCubit(gh<_i881.FamilyRepository>()),
     );
@@ -726,14 +733,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i629.FamilyRoleCubit>(
       () => _i629.FamilyRoleCubit(gh<_i881.FamilyRepository>()),
-    );
-    gh.factory<_i867.FuelStartCubit>(
-      () => _i867.FuelStartCubit(
-        gh<_i213.CarTagReader>(),
-        gh<_i900.CurrentPositionReader>(),
-        gh<_i1036.FuelSessionRepository>(),
-        gh<_i1018.StationsRepository>(),
-      ),
     );
     gh.factory<_i300.FuelTransactionDetailCubit>(
       () => _i300.FuelTransactionDetailCubit(
@@ -796,6 +795,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i692.BiometricGateService>(),
       ),
     );
+    gh.factory<_i677.CarFormCubit>(
+      () => _i677.CarFormCubit(
+        gh<_i659.CarsRepository>(),
+        gh<_i213.CarTagReader>(),
+      ),
+    );
     gh.lazySingleton<_i1020.ReelsFeedBloc>(
       () => _i1020.ReelsFeedBloc(
         gh<_i695.ReelsRepository>(),
@@ -837,6 +842,16 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1028.InvitationsCubit>(
       () => _i1028.InvitationsCubit(gh<_i428.DriversRepository>()),
     );
+    gh.factory<_i1033.FuelHomeCubit>(
+      () => _i1033.FuelHomeCubit(
+        gh<_i1036.FuelSessionRepository>(),
+        gh<_i659.CarsRepository>(),
+        gh<_i428.DriversRepository>(),
+        gh<_i754.FuelTransactionsRepository>(),
+        gh<_i112.FuelEventBus>(),
+        gh<_i864.FuelPreferencesRepository>(),
+      ),
+    );
     gh.factory<_i789.CarDetailCubit>(
       () => _i789.CarDetailCubit(
         gh<_i659.CarsRepository>(),
@@ -876,21 +891,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i848.ChildAllowanceCubit(
         gh<_i681.AllowanceRepository>(),
         gh<_i881.FamilyRepository>(),
-      ),
-    );
-    gh.lazySingleton<_i9001.FuelPreferencesRepository>(
-      () => _i9002.FuelPreferencesRepositoryImpl(
-        gh<_i560.FuelLocalDataSource>(),
-      ),
-    );
-    gh.factory<_i1033.FuelHomeCubit>(
-      () => _i1033.FuelHomeCubit(
-        gh<_i1036.FuelSessionRepository>(),
-        gh<_i659.CarsRepository>(),
-        gh<_i428.DriversRepository>(),
-        gh<_i754.FuelTransactionsRepository>(),
-        gh<_i112.FuelEventBus>(),
-        gh<_i9001.FuelPreferencesRepository>(),
       ),
     );
     return this;

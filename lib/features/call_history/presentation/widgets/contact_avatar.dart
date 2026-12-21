@@ -19,7 +19,8 @@ class ContactAvatar extends StatelessWidget {
     this.fontSize,
   });
 
-  Color get _avatarColor => kAvatarPalette[colorSeed.abs() % kAvatarPalette.length];
+  Color get _avatarColor =>
+      kAvatarPalette[colorSeed.abs() % kAvatarPalette.length];
 
   @override
   Widget build(BuildContext context) {

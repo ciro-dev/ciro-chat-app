@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'car.dart';
 import 'fuel_enums.dart';
+import 'owner_review.dart';
 import 'readings.dart';
 import 'station.dart';
 
@@ -52,6 +53,7 @@ class FuelSession extends Equatable {
     this.payment,
     this.ownerWalletCoversFullTank = true,
     this.evidenceUploaded = const {},
+    this.ownerReview,
     required this.createdAt,
     required this.updatedAt,
     this.completedAt,
@@ -80,6 +82,10 @@ class FuelSession extends Equatable {
   /// B-15, start response only. `true` (no hint) when the field is absent.
   final bool ownerWalletCoversFullTank;
   final Set<CaptureStep> evidenceUploaded;
+
+  /// Set once the session was marked for the owner's review (API.md §9.3);
+  /// `null` outside manual mode.
+  final OwnerReview? ownerReview;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? completedAt;
@@ -112,6 +118,10 @@ class FuelSession extends Equatable {
 
   bool get isFinal => !isOpen;
 
+  /// Marked for the owner's review: a later suspected photo is accepted at
+  /// once (FR-091).
+  bool get markedForReview => ownerReview != null;
+
   FuelSession copyWith({
     SessionStatus? status,
     SessionPaymentRef? payment,
@@ -138,6 +148,7 @@ class FuelSession extends Equatable {
     payment: payment ?? this.payment,
     ownerWalletCoversFullTank: ownerWalletCoversFullTank,
     evidenceUploaded: evidenceUploaded,
+    ownerReview: ownerReview,
     createdAt: createdAt,
     updatedAt: updatedAt,
     completedAt: completedAt,
@@ -166,6 +177,7 @@ class FuelSession extends Equatable {
     payment,
     ownerWalletCoversFullTank,
     evidenceUploaded,
+    ownerReview,
     createdAt,
     updatedAt,
     completedAt,
@@ -179,6 +191,7 @@ class StartedSession extends Equatable {
     this.car,
     this.station,
     this.tankLevelBeforeMl,
+    this.startId,
   });
 
   final FuelSession session;
@@ -192,14 +205,42 @@ class StartedSession extends Equatable {
   /// it was not picked on this phone: step 3 then asks for it.
   final int? tankLevelBeforeMl;
 
-  StartedSession copyWith({FuelSession? session, int? tankLevelBeforeMl}) =>
-      StartedSession(
-        session: session ?? this.session,
-        car: car,
-        station: station,
-        tankLevelBeforeMl: tankLevelBeforeMl ?? this.tankLevelBeforeMl,
-      );
+  /// The normalized tag UID or car QR id that started the session, for the
+  /// step 1 Ciro code check (R38). **Memory only**: never stored, never
+  /// shown, never logged (G-38); `null` after a restart.
+  final String? startId;
+
+  /// The car's owner is the one driving: their own money (FR-091). The
+  /// server's owner snapshot wins over the cached car.
+  bool get drivenByOwner {
+    final owner = session.carOwnerIdSnapshot ?? car?.ownerId;
+    return owner != null && owner == session.driverId;
+  }
+
+  StartedSession copyWith({
+    FuelSession? session,
+    int? tankLevelBeforeMl,
+    String? startId,
+  }) => StartedSession(
+    session: session ?? this.session,
+    car: car,
+    station: station,
+    tankLevelBeforeMl: tankLevelBeforeMl ?? this.tankLevelBeforeMl,
+    startId: startId ?? this.startId,
+  );
 
   @override
-  List<Object?> get props => [session, car, station, tankLevelBeforeMl];
+  List<Object?> get props => [
+    session,
+    car,
+    station,
+    tankLevelBeforeMl,
+    startId,
+  ];
+
+  /// Never prints [startId] (G-38).
+  @override
+  String toString() =>
+      'StartedSession(${session.id}, ${session.status.name}, '
+      'startId: ${startId == null ? 'none' : 'kept'})';
 }

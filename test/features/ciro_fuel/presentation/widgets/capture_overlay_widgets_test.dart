@@ -1,6 +1,7 @@
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/services/guide_box.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/camera_header.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/fuel_assets.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/fuel_style.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/guide_box_overlay.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/scan_field_chips.dart';
@@ -35,14 +36,14 @@ void main() {
     expectNoRawFuelKeys(tester);
   });
 
-  test('the guide box is white while reading and primary once locked', () {
+  test('the guide box is white while reading and green once locked', () {
     expect(
       GuideBoxPainter(box: GuideBox.dashboard, locked: false).bracketColor,
       Colors.white,
     );
     expect(
       GuideBoxPainter(box: GuideBox.dashboard, locked: true).bracketColor,
-      FuelColors.primary,
+      FuelColors.detect,
     );
     expect(
       GuideBoxPainter(
@@ -65,7 +66,7 @@ void main() {
       header(on: false, onTorch: () => taps++),
       scaffold: true,
     );
-    expect(find.byIcon(Icons.flash_off), findsOneWidget);
+    expect(findSvg(FuelAssets.flashOff), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('torch')));
     expect(taps, 1);
     await pumpUi(
@@ -73,7 +74,7 @@ void main() {
       header(on: true, onTorch: () => taps++),
       scaffold: true,
     );
-    expect(find.byIcon(Icons.flash_on), findsOneWidget);
+    expect(findSvg(FuelAssets.flashOn), findsOneWidget);
     await pumpUi(tester, header(on: false), scaffold: true);
     expect(find.byKey(const ValueKey('torch')), findsNothing);
   });

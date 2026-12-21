@@ -17,8 +17,9 @@ Map<String, String> _flatten(String prefix, Map<String, dynamic> map) {
 }
 
 Map<String, String> _load(String lang) {
-  final json = jsonDecode(File('assets/translations/$lang.json').readAsStringSync())
-      as Map<String, dynamic>;
+  final json =
+      jsonDecode(File('assets/translations/$lang.json').readAsStringSync())
+          as Map<String, dynamic>;
   return _flatten('', json['fuel'] as Map<String, dynamic>);
 }
 
@@ -27,10 +28,16 @@ void main() {
   final ar = _load('ar');
 
   test('every fuel.* key exists in both languages', () {
-    expect(en.keys.toSet().difference(ar.keys.toSet()), isEmpty,
-        reason: 'keys only in en');
-    expect(ar.keys.toSet().difference(en.keys.toSet()), isEmpty,
-        reason: 'keys only in ar');
+    expect(
+      en.keys.toSet().difference(ar.keys.toSet()),
+      isEmpty,
+      reason: 'keys only in en',
+    );
+    expect(
+      ar.keys.toSet().difference(en.keys.toSet()),
+      isEmpty,
+      reason: 'keys only in ar',
+    );
   });
 
   test('no fuel.* value is empty', () {
@@ -49,12 +56,29 @@ void main() {
 
   test('every FuelErrorCode has an error text', () {
     final codes = [
-      'offline', 'tagNotLinked', 'notAtStation', 'stationInactive',
-      'notDriverOfCar', 'carIncomplete', 'carBusy', 'sessionExpired',
-      'stepOutOfOrder', 'imageRejected', 'tankLevelTooHigh', 'pricesUnavailable',
-      'plateTaken', 'tagTaken', 'inviteExists', 'invalidInput', 'notFound', 'forbidden',
-      'checkoutEmailRequired', 'checkoutProfileIncomplete', 'checkoutUncertain',
-      'checkoutUnavailable', 'unknown',
+      'offline',
+      'tagNotLinked',
+      'notAtStation',
+      'stationInactive',
+      'notDriverOfCar',
+      'carIncomplete',
+      'carBusy',
+      'sessionExpired',
+      'stepOutOfOrder',
+      'imageRejected',
+      'tankLevelTooHigh',
+      'pricesUnavailable',
+      'plateTaken',
+      'tagTaken',
+      'inviteExists',
+      'invalidInput',
+      'notFound',
+      'forbidden',
+      'checkoutEmailRequired',
+      'checkoutProfileIncomplete',
+      'checkoutUncertain',
+      'checkoutUnavailable',
+      'unknown',
     ];
     for (final c in codes) {
       expect(en.containsKey('errors.$c'), isTrue, reason: c);

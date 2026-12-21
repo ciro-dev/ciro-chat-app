@@ -57,6 +57,7 @@ The response also gains `fuelTransaction` (B-02). It is computed by a lookup on 
 | `plateKey` | new, unique: the plate with Arabic letters mapped to their Latin equivalents and Arabic-Indic digits to ASCII, so one plate can't be registered twice (G-23) |
 | `tankCapacity` | `min: 1` (G-24) |
 | `deletedAt` | new: soft delete keeps the name and plate for history (G-25) |
+| `requireDashboardQr` | *(2026-12-18, B-27)* new, boolean, default `false`. Set by the main owner on create and update; returned with the car to owners and drivers (FR-044, G-39) |
 
 ---
 
@@ -505,3 +506,104 @@ confirming ──completed──▶ done (refresh /wallet/me) | ──failed─�
 | `carDashboardImageBefore`, `pumper_image`, `carDashboardImageAfter` | `evidenceUploaded` | presence only; images are fetched by route (R19) |
 | `createdAt`, `updatedAt`, `completedAt` | `DateTime` | `DateTime.parse(...).toLocal()` for display; compare in UTC |
 | unknown enum value | — | Map to `null` (or `unknown`) and log with `debugPrint`; never throw |
+
+## 7. Prototype UI additions (2026-12-17)
+
+Spec: [Prototype UI](spec.md#prototype-ui-2026-12-17). Decisions: research R37–R44. No server change and no new Mongo field.
+
+### 7.1 Domain (plain Dart)
+
+| Type | File | Fields | Rules |
+|---|---|---|---|
+| `MarkedValue` (enum) | `domain/entities/fuel_enums.dart` | `odometer, dte, liters, unitPrice, total, ciroCode` | The values a detection label can name (PU-032). Not a lock field: `ScanField` is unchanged. |
+| `ValueMark` | `domain/entities/value_mark.dart` | `MarkedValue value`, `double left, top, width, height` | Fractions of the evidence photo, each in 0–1, `left + width ≤ 1`, `top + height ≤ 1`; invalid boxes are dropped, not clamped (R39). |
+| `QrRead` | `domain/services/qr_image_reader.dart` | `String value`, `ValueMark? box` | `QrImageReader.readQr` returns `QrRead?` (was `String?`). |
+| `FuelEstimate` | `domain/entities/fuel_estimate.dart` | `int expectedMl`, `int amountHalalas` | Built only by `fuelEstimate(...)`. |
+| `fuelEstimate(capacityMl, levelBeforeMl, priceMilli)` | `domain/rules/fuel_estimate.dart` | → `FuelEstimate?` | `null` when any input is `null` or `capacityMl − levelBeforeMl ≤ 0`; amount = `totalHalalasFor(expectedMl, priceMilli)` (R41). |
+| `ciroCodeMatches(codeOnPhoto, startId)` | `domain/rules/car_qr_payload.dart` | → `bool?` | Both normalized with `parseCarQrPayload`; `null` when either is missing (R38). |
+| `DashboardReading` | `domain/entities/readings.dart` | + `bool? ciroCodeMatches`, + `List<ValueMark> marks` | `marks` is for the review only and isn't saved; `ciroCodeMatches` is saved with the accepted reading (7.3). |
+| `PumpReading` | same | + `List<ValueMark> marks` | Review only. |
+| `ScanProgress` | `domain/entities/scan_progress.dart` | + `List<ValueMark> marks` | Filled once, when the stabilizer locks (R39). |
+| `StartedSession` | `domain/entities/fuel_session.dart` | + `String? startId` | The normalized tag UID or start QR. **Memory only**: never written to SQLite, never shown (G-38). `null` after a restart. |
+
+### 7.2 Presentation states
+
+| State | Change |
+|---|---|
+| `CaptureScanning` | + `bool zoomed` (PU-024, R37) |
+| `CaptureLocked<R>` | the reading carries `marks`; dashboard-before: `reading.ciroCodeMatches` from `ciroCodeMatches(reading.qrValue, started.startId)` |
+| `FuelToAskReady` | + `FuelEstimate? estimate` (PU-041); `FuelToAskCubit.load(fuel, {int? capacityMl, int? levelBeforeMl})` |
+| `StartReady` | + `Car? assignedCar`: the one active car with a tag the user owns or drives, else `null` (PU-013, R42) |
+| `FuelHomeState` | unchanged; `balanceVisible` now masks the balance and both month figures (PU-092) |
+| Step 4 recap | no new state. `StepFourReview` is built from the dashboard-after `CaptureLocked` plus `FuelSessionState` (session pump values, `readings.before`, `started.tankLevelBeforeMl`, `started.station`). Tab index and page controller are view state inside the widget. |
+
+### 7.3 SQLite `ciro_fuel.db` schema 5
+
+| Table | Change | Upgrade 4 → 5 |
+|---|---|---|
+| `fuel_active_session` | + `before_reading_json TEXT`: `{ odometerKm, dteKm?, qrRead: bool, ciroCodeMatches: bool? }` of the step 1 reading the server accepted | `ALTER TABLE fuel_active_session ADD COLUMN before_reading_json TEXT` |
+
+Written by `FuelSessionRepository` only after the dashboard-before step returns 200; never read by a write path; removed with the row; emptied by `clearAll()` (V-A step 8). `FuelSessionModel.fromActiveRow` merges it into `session.readings.before` when the server response has none (R40).
+
+### 7.4 Receipt card visibility (PU-081, R44)
+
+| Session / payment | Pill | `ReceiptBankCard` | "Paid to the station" |
+|---|---|---|---|
+| accepted · pending / processing | live status | shown, amount = `payment.amountHalalas` (else `totalHalalas`) | — |
+| accepted · completed | "Paid automatically ✓" | shown | shown |
+| accepted · failed | failed | hidden | — |
+| manual review pending | waiting for the owner | hidden | — |
+| rejected / expired | rejected / expired | hidden | — |
+
+## 8. Photo check, gauge reading and Ciro code (2026-12-18)
+
+Spec: Session 2026-12-18 (FR-044, FR-048, FR-049, FR-090 to FR-095). Research: R47–R50. Backend: B-27 (§1.3), manual review as in API.md §9.3.
+
+### 8.1 Domain (plain Dart)
+
+| Type | File | Fields | Rules |
+|---|---|---|---|
+| `ScanField.fuelGauge` | `domain/entities/fuel_enums.dart` | new enum value | Optional, with the D.T.E. rule (R9, R48). Step 1 only. |
+| `MarkedValue.fuelGauge` | same | new enum value | The needle's box on the photo (R39). |
+| `CiroCodeState` (enum) | same | `notRequired, searching, missing, wrongCar, matched, readUnverified` | Chip and review state (FR-044, R49). |
+| `GaugeLevel` | `domain/entities/readings.dart` | `int eighths` (0–8) | `levelMl(capacityMl) = (capacityMl * eighths / 8).round()`. Read levels are rounded down when built (R48). |
+| `DashboardReading` | same | + `GaugeLevel? gauge`, + `bool photoSuspected` | `gauge` only on step 1. |
+| `PumpReading` | same | + `bool photoSuspected` | |
+| `Car` | `domain/entities/car.dart` | + `bool requireCiroCode` | `false` when the server doesn't send it (older server). Shown and changed by the main owner only. |
+| `CarDraft` | `domain/entities/car_draft.dart` | + `bool requireCiroCode` | Sent on create and update (B-27). |
+| `OwnerReview` | `domain/entities/owner_review.dart` | `DateTime requestedAt`, `String? reason`, `DateTime? expiresAt`, `DateTime? decidedAt`, `int? approvedLitersMl`, `String? note` | From the session's `manualReview`. `isWaiting` = `decidedAt == null` and the session status is `manualReviewPending`. |
+| `FuelSession` | `domain/entities/fuel_session.dart` | + `OwnerReview? ownerReview` | `null` outside manual mode. |
+| `ReviewReason` | `domain/rules/review_reason.dart` | `encode(CaptureStep)` → `ciro:photo-suspected:<step>`; `decode(String?)` → `CaptureStep?` | Unknown reasons decode to `null` and show neutral words (FR-008). |
+| `OdometerCheck.belowRegistered` | `domain/rules/odometer_check.dart` | `(DashboardReading?, int? lifetimeKm)` → `bool` | True when both exist and `odometerKm < lifetimeKm` (FR-049). |
+
+### 8.2 Data (`data/ocr/`, `data/models/`)
+
+| Type | Fields | Notes |
+|---|---|---|
+| `PhotoCheckResult` | `bool suspected`, `double gridShare`, `double bandRatio`, `int usablePatches` | From `PhotoCheck.inspect` on the raw lock frame (R47). |
+| `GaugeCandidate` | `int eighths`, `IntRect needleBox` | From `GaugeReader.read` per step 1 frame (R48). Equality on `eighths` only. |
+| `DashboardCandidate` | + `GaugeCandidate? gauge` | The stabilizer compares `odometerKm`, `dteKm` and `gauge.eighths`. |
+| `PipelineUpdate` | + `bool photoSuspected` | Set on lock. |
+| `CarModel` | reads `requireDashboardQr` | Missing → `false`. |
+| `FuelSessionModel` | reads `manualReview` | Into `OwnerReview`. |
+
+### 8.3 Presentation states
+
+| State | Change |
+|---|---|
+| `CaptureScanning` | + `int suspectedAttempt` (0, or 1–3 after that many suspected photos on this step). The message shows over the camera while it reads again (FR-090). *(2026-12-19: replaces the planned `CaptureSuspected` state, so the field chips keep updating under the message.)* |
+| `CaptureLocked<R>` | the reading carries `photoSuspected`; + `ReviewMark review` (`none`, `pending` until the session is marked on Continue, `marked`) (FR-091, FR-092) |
+| `CaptureScanning` | + `CiroCodeState ciroCode` on step 1 (R49) |
+| `FuelResultState` | `manualReviewPending` shows the time left from `ownerReview.expiresAt` (FR-093) |
+| `OwnerReviewsState` | new: list of waiting reviews for the owner side of Fuel home |
+| `OwnerReviewState` | new: session, photos, reason, time left, `litersInput`, `submit` status; `expired` and `decided` end states (FR-094) |
+| `CarFormState` / `CarDetailState` | + `requireCiroCode`, + `bool ciroCodeSettingAvailable` (hidden until the server sends the field) |
+
+### 8.4 SQLite `ciro_fuel.db` schema 6
+
+| Table | Change | Upgrade 5 → 6 |
+|---|---|---|
+| `fuel_cars` | + `require_ciro_code INTEGER NOT NULL DEFAULT 0` | `ALTER TABLE fuel_cars ADD COLUMN require_ciro_code INTEGER NOT NULL DEFAULT 0` |
+| `fuel_active_session` | `before_reading_json` gains `gaugeEighths?` and `photoSuspected` | none (JSON) |
+
+`clearAll()` already empties both tables at V-A step 8. The suspected-photo count isn't stored (R47).

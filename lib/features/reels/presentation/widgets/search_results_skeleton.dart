@@ -43,9 +43,17 @@ class _UserRowSkeleton extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              SkeletonBox(width: 120, height: 14, color: SearchResultsSkeleton._base),
+              SkeletonBox(
+                width: 120,
+                height: 14,
+                color: SearchResultsSkeleton._base,
+              ),
               SizedBox(height: 6),
-              SkeletonBox(width: 80, height: 11, color: SearchResultsSkeleton._base),
+              SkeletonBox(
+                width: 80,
+                height: 11,
+                color: SearchResultsSkeleton._base,
+              ),
             ],
           ),
         ],

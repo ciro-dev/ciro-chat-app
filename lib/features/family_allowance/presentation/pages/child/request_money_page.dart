@@ -27,20 +27,39 @@ class RequestMoneyPage extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 20, 16, 16 + MediaQuery.of(sheetContext).viewInsets.bottom),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          20,
+          16,
+          16 + MediaQuery.of(sheetContext).viewInsets.bottom,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('allowance.request.otherAmount'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(
+                'allowance.request.otherAmount'.tr(),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               if (max != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'allowance.request.maxHint'.tr(namedArgs: {
-                    'max': formatMoney(max, context.locale.toString(), currency: 'allowance.currency'.tr()),
-                  }),
+                  'allowance.request.maxHint'.tr(
+                    namedArgs: {
+                      'max': formatMoney(
+                        max,
+                        context.locale.toString(),
+                        currency: 'allowance.currency'.tr(),
+                      ),
+                    },
+                  ),
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ],
@@ -73,7 +92,9 @@ class RequestMoneyPage extends StatelessWidget {
             _ => null,
           };
           if (key != null) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(key.tr())));
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(key.tr())));
             context.read<RequestMoneyCubit>().acknowledge();
           }
         },
@@ -107,13 +128,18 @@ class _Form extends StatelessWidget {
     final amount = state.amount;
     final presets = [
       for (final riyals in kRequestPresetRiyals)
-        if (state.maxRequest == null || Money(riyals * 100) <= state.maxRequest!) Money(riyals * 100),
+        if (state.maxRequest == null ||
+            Money(riyals * 100) <= state.maxRequest!)
+          Money(riyals * 100),
     ];
     final isPreset = amount != null && presets.contains(amount);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('allowance.request.amountLabel'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(
+          'allowance.request.amountLabel'.tr(),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: AppConstants.spacingSm),
         Wrap(
           spacing: 8,
@@ -121,14 +147,26 @@ class _Form extends StatelessWidget {
           children: [
             for (final preset in presets)
               ChoiceChip(
-                label: Text(formatMoney(preset, locale, currency: 'allowance.currency'.tr())),
+                label: Text(
+                  formatMoney(
+                    preset,
+                    locale,
+                    currency: 'allowance.currency'.tr(),
+                  ),
+                ),
                 selected: amount == preset,
-                onSelected: state.isBusy ? null : (_) => cubit.selectAmount(preset),
+                onSelected: state.isBusy
+                    ? null
+                    : (_) => cubit.selectAmount(preset),
               ),
             ChoiceChip(
               label: Text(
                 amount != null && !isPreset
-                    ? formatMoney(amount, locale, currency: 'allowance.currency'.tr())
+                    ? formatMoney(
+                        amount,
+                        locale,
+                        currency: 'allowance.currency'.tr(),
+                      )
                     : 'allowance.request.otherAmount'.tr(),
               ),
               selected: amount != null && !isPreset,
@@ -137,7 +175,10 @@ class _Form extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppConstants.spacingLg),
-        Text('allowance.request.reasonLabel'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(
+          'allowance.request.reasonLabel'.tr(),
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: AppConstants.spacingSm),
         Wrap(
           spacing: 8,
@@ -147,7 +188,9 @@ class _Form extends StatelessWidget {
               ChoiceChip(
                 label: Text('allowance.requestReasons.${reason.wireName}'.tr()),
                 selected: state.reason == reason,
-                onSelected: state.isBusy ? null : (_) => cubit.selectReason(reason),
+                onSelected: state.isBusy
+                    ? null
+                    : (_) => cubit.selectReason(reason),
               ),
           ],
         ),
@@ -161,7 +204,11 @@ class _Form extends StatelessWidget {
           child: FilledButton(
             onPressed: state.canSend ? cubit.send : null,
             child: state.status == RequestMoneyStatus.sending
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : Text('allowance.request.send'.tr()),
           ),
         ),
@@ -187,9 +234,15 @@ class _PendingView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('allowance.request.pendingTitle'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        Text(
+          'allowance.request.pendingTitle'.tr(),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 4),
-        Text('allowance.request.pendingBody'.tr(), style: const TextStyle(color: AppColors.textSecondary)),
+        Text(
+          'allowance.request.pendingBody'.tr(),
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
         const SizedBox(height: AppConstants.spacingMd),
         RequestStatusChip(request: request),
         const SizedBox(height: AppConstants.spacingSm),
@@ -206,9 +259,15 @@ class _PendingView extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton(
-            onPressed: state.isBusy ? null : context.read<RequestMoneyCubit>().cancelPending,
+            onPressed: state.isBusy
+                ? null
+                : context.read<RequestMoneyCubit>().cancelPending,
             child: state.status == RequestMoneyStatus.cancelling
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : Text('allowance.request.cancel'.tr()),
           ),
         ),

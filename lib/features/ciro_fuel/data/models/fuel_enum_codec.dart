@@ -59,6 +59,7 @@ class FuelEnumCodec {
     PaymentStatus.failed: 'failed',
     PaymentStatus.canceled: 'canceled',
   };
+
   /// `PaymentFailureReason` (API.md §2.2) is on the admin response only;
   /// the lower-case values are what this app wrote into its cache before.
   static const _failureReason = <String, PaymentFailureReason>{
@@ -98,7 +99,8 @@ class FuelEnumCodec {
 
   static VehicleCategory? vehicleCategory(Object? w) =>
       _decode(_vehicleCategory, w, 'vehicleCategory');
-  static String vehicleCategoryToWire(VehicleCategory t) => _vehicleCategory[t]!;
+  static String vehicleCategoryToWire(VehicleCategory t) =>
+      _vehicleCategory[t]!;
 
   static OwnershipCategory? ownership(Object? w) =>
       _decode(_ownership, w, 'ownershipCategory');

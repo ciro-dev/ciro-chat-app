@@ -3,24 +3,23 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
-import '../../../family_allowance/domain/entities/money.dart';
 import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../family_allowance/presentation/widgets/last_updated_label.dart';
-import '../../../family_allowance/presentation/widgets/money_text.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/transaction_item.dart';
-import '../../domain/rules/liters_display.dart';
 import '../bloc/fuel_home_cubit.dart';
 import '../widgets/car_tile.dart';
 import '../widgets/driver_tile.dart';
 import '../widgets/flow_header.dart';
+import '../widgets/fuel_assets.dart';
 import '../widgets/fuel_error_text.dart';
 import '../widgets/fuel_logo.dart';
 import '../widgets/fuel_page_text.dart';
@@ -32,14 +31,13 @@ import '../widgets/section_header.dart';
 import '../widgets/session_summary_card.dart';
 import '../widgets/transaction_tile.dart';
 import '../widgets/vehicle_hero_card.dart';
+import 'fuel_navigation.dart';
 
-/// Opens [location] on top of the home and reloads when it comes back: the
-/// session page ends with `go(fuelHome)`, which pops to this page without
-/// rebuilding it.
-Future<void> _open(BuildContext context, String location) async {
-  final cubit = context.read<FuelHomeCubit>();
-  await context.push<void>(location);
-  if (!cubit.isClosed) unawaited(cubit.load());
+/// Opens [location] on top of the home. The home reloads when it is on top
+/// again (`didPopNext`), not when this push returns: Start hands its place to
+/// the session (`pushReplacement`), so Start's push never returns.
+void _open(BuildContext context, String location) {
+  unawaited(context.push<void>(location));
 }
 
 /// Fuel home, laid out like the real UI's owner home (design/screens.md §8):
@@ -54,9 +52,29 @@ class FuelHomePage extends StatefulWidget {
   State<FuelHomePage> createState() => _FuelHomePageState();
 }
 
-class _FuelHomePageState extends State<FuelHomePage> {
+class _FuelHomePageState extends State<FuelHomePage> with RouteAware {
   // The balance stays hidden until tapped, like the wallet home.
   bool _balanceVisible = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) fuelRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    fuelRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// Back from a page opened on top: the session there may have ended.
+  @override
+  void didPopNext() {
+    final cubit = context.read<FuelHomeCubit>();
+    if (!cubit.isClosed) unawaited(cubit.load());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +94,7 @@ class _FuelHomePageState extends State<FuelHomePage> {
                 },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 32),
                   children: [
                     const _TopBar(),
                     if (state.showSideSwitch) ...[
@@ -115,18 +133,8 @@ class _FuelHomePageState extends State<FuelHomePage> {
         onToggleVisibility: () =>
             setState(() => _balanceVisible = !_balanceVisible),
         onTopUp: () => _open(context, AppRouterName.fuelTopUp),
-        spent: state.cars.isEmpty
-            ? null
-            : MoneyText(
-                Money(state.monthly.spentHalalas),
-                key: const ValueKey('month-spent'),
-              ),
-        liters: state.cars.isEmpty
-            ? null
-            : Text(
-                '${LitersDisplay.format(state.monthly.litersMl)} ${'fuel.common.liters'.tr()}',
-                key: const ValueKey('month-liters'),
-              ),
+        spentHalalas: state.cars.isEmpty ? null : state.monthly.spentHalalas,
+        litersMl: state.cars.isEmpty ? null : state.monthly.litersMl,
       ),
     ),
     const SizedBox(height: 20),
@@ -178,10 +186,8 @@ class _FuelHomePageState extends State<FuelHomePage> {
       if (active != null) ...[
         _ResumeBanner(
           active,
-          onResume: () => _open(
-            context,
-            AppRouterName.fuelSessionPath(active.session.id),
-          ),
+          onResume: () =>
+              _open(context, AppRouterName.fuelSessionPath(active.session.id)),
         ),
         const SizedBox(height: 16),
       ],
@@ -190,25 +196,74 @@ class _FuelHomePageState extends State<FuelHomePage> {
   }
 }
 
-/// Back at the start side (R-16), the Ciro Fuel logo in the middle.
+/// The prototype's top bar (PU-090): Back at the start side (R-16), the Ciro
+/// Fuel logo in the middle, and the user's avatar in a green ring at the end
+/// side. There is no picture of the user here, so the ring holds the neutral
+/// placeholder (PU-005).
 class _TopBar extends StatelessWidget {
   const _TopBar();
+
+  static const _backShadow = [
+    BoxShadow(
+      color: Color(0x14000000),
+      blurRadius: 9,
+      spreadRadius: 1,
+      offset: Offset(0, 4),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final navigator = Navigator.of(context);
     return SizedBox(
-      height: 72,
+      key: const ValueKey('home-top-bar'),
+      height: 64,
       child: Row(
         children: [
           HeaderButton(
             icon: Icons.arrow_back_ios_new_rounded,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onTap: navigator.canPop() ? () => navigator.maybePop() : null,
+            size: 40,
+            radius: 12,
+            shadow: _backShadow,
+            borderColor: Colors.black26,
           ),
-          const Expanded(child: Center(child: FuelLogo(height: 40))),
-          const SizedBox(width: 52),
+          const Expanded(child: Center(child: FuelLogo(height: 30))),
+          const _AvatarRing(),
         ],
+      ),
+    );
+  }
+}
+
+/// A green ring, a white ring, and the person icon on light green.
+class _AvatarRing extends StatelessWidget {
+  const _AvatarRing();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ExcludeSemantics(
+      child: SizedBox(
+        key: ValueKey('home-avatar'),
+        width: 40,
+        height: 40,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CircleAvatar(backgroundColor: FuelColors.detect, radius: 20),
+            CircleAvatar(backgroundColor: Colors.white, radius: 18),
+            CircleAvatar(
+              backgroundColor: FuelColors.primaryLight,
+              radius: 16,
+              child: Icon(
+                Icons.person_rounded,
+                size: 20,
+                color: FuelColors.primary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -255,8 +310,10 @@ class _CarsSection extends StatelessWidget {
       children: [
         if (state.cars.isEmpty) Text('fuel.home.cars_error'.tr()),
         const SizedBox(height: 4),
-        FuelErrorText(state.carsError ?? FuelErrorCode.unknown,
-            textAlign: TextAlign.center),
+        FuelErrorText(
+          state.carsError ?? FuelErrorCode.unknown,
+          textAlign: TextAlign.center,
+        ),
         TextButton(
           key: const ValueKey('cars-retry'),
           onPressed: cubit.refreshCars,
@@ -272,7 +329,7 @@ class _CarsSection extends StatelessWidget {
           title: 'fuel.home.my_cars'.tr(),
           actionLabel: 'fuel.home.add_car'.tr(),
           actionKey: const ValueKey('add-car'),
-          actionIcon: Icons.add_rounded,
+          actionSvg: FuelAssets.plus,
           onAction: () => _open(context, AppRouterName.fuelCarNew),
         ),
         if (state.offline && state.carsSyncedAt != null)
@@ -299,11 +356,13 @@ class _CarsSection extends StatelessWidget {
               for (final car in state.cars)
                 CarCard(
                   car: car,
-                  onTap: () => _open(context, AppRouterName.fuelCarPath(car.id)),
+                  onTap: () =>
+                      _open(context, AppRouterName.fuelCarPath(car.id)),
                 ),
             ],
           ),
-          if (failed) Padding(padding: const EdgeInsets.only(top: 8), child: error),
+          if (failed)
+            Padding(padding: const EdgeInsets.only(top: 8), child: error),
         ],
       ],
     );
@@ -429,7 +488,7 @@ class _InfoLinks extends StatelessWidget {
         Expanded(
           child: _LinkTile(
             key: const ValueKey('open-stations'),
-            icon: Icons.location_on_outlined,
+            svg: FuelAssets.pin,
             label: 'fuel.stations.title'.tr(),
             onTap: () => _open(context, AppRouterName.fuelStations),
           ),
@@ -442,12 +501,15 @@ class _InfoLinks extends StatelessWidget {
 class _LinkTile extends StatelessWidget {
   const _LinkTile({
     super.key,
-    required this.icon,
+    this.icon,
+    this.svg,
     required this.label,
     required this.onTap,
   });
 
-  final IconData icon;
+  /// A Material icon where design §9.3 has no prototype icon ([svg]).
+  final IconData? icon;
+  final String? svg;
   final String label;
   final VoidCallback onTap;
 
@@ -467,7 +529,9 @@ class _LinkTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconBox(icon, size: 44, radius: 14),
+              svg != null
+                  ? IconBox.svg(svg!, size: 44, radius: 14)
+                  : IconBox(icon!, size: 44, radius: 14),
               const SizedBox(height: 10),
               Text(
                 label,
@@ -589,7 +653,7 @@ class _EmptyCars extends StatelessWidget {
       decoration: fuelCardDecoration(),
       child: Column(
         children: [
-          const IconBox(Icons.directions_car_outlined, size: 64, radius: 20),
+          const IconBox.svg(FuelAssets.car, size: 64, radius: 20),
           const SizedBox(height: 12),
           Text(
             'fuel.home.empty_title'.tr(),
@@ -600,13 +664,24 @@ class _EmptyCars extends StatelessWidget {
           Text(
             'fuel.home.empty_body'.tr(),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: FuelColors.textSecondary, height: 1.5),
+            style: const TextStyle(
+              color: FuelColors.textSecondary,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 14),
           OutlinedButton.icon(
             key: const ValueKey('empty-add-car'),
             onPressed: onAdd,
-            icon: const Icon(Icons.add_rounded),
+            icon: SvgPicture.asset(
+              FuelAssets.plus,
+              width: 20,
+              height: 20,
+              colorFilter: const ColorFilter.mode(
+                FuelColors.primary,
+                BlendMode.srcIn,
+              ),
+            ),
             label: Text('fuel.home.add_car'.tr()),
           ),
         ],
@@ -630,7 +705,11 @@ class _StartCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const IconBox(Icons.local_gas_station_outlined),
+              const IconBox.svg(
+                FuelAssets.greenFuel,
+                size: 52,
+                radius: FuelRadius.iconBox,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -648,7 +727,23 @@ class _StartCard extends StatelessWidget {
           FilledButton.icon(
             key: const ValueKey('start-fueling'),
             onPressed: onStart,
-            icon: const Icon(Icons.local_gas_station_rounded),
+            style: FilledButton.styleFrom(
+              backgroundColor: FuelColors.primary,
+              minimumSize: const Size.fromHeight(FuelSizes.button),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(FuelRadius.button),
+              ),
+              textStyle: FuelText.button,
+            ),
+            icon: SvgPicture.asset(
+              FuelAssets.fuel,
+              width: 20,
+              height: 20,
+              colorFilter: const ColorFilter.mode(
+                Colors.white,
+                BlendMode.srcIn,
+              ),
+            ),
             label: Text('fuel.home.start_fueling'.tr()),
           ),
         ],

@@ -54,7 +54,9 @@ class _ReportReasonsSheetState extends State<_ReportReasonsSheet> {
     final result = await getIt<ReelsRepository>().reportReel(
       widget.reelId,
       reason,
-      customReason: reason == ReportReason.other ? _customController.text.trim() : null,
+      customReason: reason == ReportReason.other
+          ? _customController.text.trim()
+          : null,
     );
     if (!mounted) return;
     result.fold(
@@ -63,12 +65,18 @@ class _ReportReasonsSheetState extends State<_ReportReasonsSheet> {
         final key = failure is RateLimitedFailure
             ? 'reels.report_rate_limited'
             : 'reels.report_failed';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(key.tr())));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(key.tr())));
       },
       (alreadyReported) {
         Navigator.of(context).pop();
-        final key = alreadyReported ? 'reels.report_already' : 'reels.report_success';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(key.tr())));
+        final key = alreadyReported
+            ? 'reels.report_already'
+            : 'reels.report_success';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(key.tr())));
       },
     );
   }
@@ -93,7 +101,9 @@ class _ReportReasonsSheetState extends State<_ReportReasonsSheet> {
     final isOther = _reason == ReportReason.other;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: Container(
           margin: const EdgeInsets.all(AppConstants.spacingSm),
           decoration: BoxDecoration(
@@ -116,7 +126,10 @@ class _ReportReasonsSheetState extends State<_ReportReasonsSheet> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('reels.report_title'.tr(), style: AppTypography.body1),
+                  child: Text(
+                    'reels.report_title'.tr(),
+                    style: AppTypography.body1,
+                  ),
                 ),
               ),
               RadioGroup<ReportReason>(
@@ -132,7 +145,10 @@ class _ReportReasonsSheetState extends State<_ReportReasonsSheet> {
                       RadioListTile<ReportReason>(
                         value: reason,
                         activeColor: AppColors.primary,
-                        title: Text(_labelFor(reason).tr(), style: AppTypography.body2),
+                        title: Text(
+                          _labelFor(reason).tr(),
+                          style: AppTypography.body2,
+                        ),
                       ),
                   ],
                 ),
@@ -178,7 +194,10 @@ class _ReportReasonsSheetState extends State<_ReportReasonsSheet> {
                               color: Colors.white,
                             ),
                           )
-                        : Text('reels.report_submit'.tr(), style: AppTypography.buttonText),
+                        : Text(
+                            'reels.report_submit'.tr(),
+                            style: AppTypography.buttonText,
+                          ),
                   ),
                 ),
               ),

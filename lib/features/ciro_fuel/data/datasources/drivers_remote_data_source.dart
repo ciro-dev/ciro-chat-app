@@ -26,15 +26,11 @@ class DriversRemoteDataSource {
   }
 
   /// `PUT /driver-invitations/:id/accept` → the invitation.
-  Future<void> accept(String id) => _api.put(
-    '/driver-invitations/$id/accept',
-    op: FuelOperation.invitation,
-  );
+  Future<void> accept(String id) =>
+      _api.put('/driver-invitations/$id/accept', op: FuelOperation.invitation);
 
-  Future<void> reject(String id) => _api.put(
-    '/driver-invitations/$id/reject',
-    op: FuelOperation.invitation,
-  );
+  Future<void> reject(String id) =>
+      _api.put('/driver-invitations/$id/reject', op: FuelOperation.invitation);
 
   /// `DELETE /driver-invitations/:id`: withdraws a `sent` invitation.
   Future<void> cancel(String id) =>
@@ -47,10 +43,8 @@ class DriversRemoteDataSource {
   );
 
   /// `GET /driver-invitations/me/sent`, every page.
-  Future<List<Map<String, dynamic>>> sent() => _api.getAll(
-    '/driver-invitations/me/sent',
-    op: FuelOperation.invitation,
-  );
+  Future<List<Map<String, dynamic>>> sent() =>
+      _api.getAll('/driver-invitations/me/sent', op: FuelOperation.invitation);
 
   /// `GET /owner-drivers/me` → `{ driverIds }`, empty when there are none.
   Future<Map<String, dynamic>?> myDrivers() async {

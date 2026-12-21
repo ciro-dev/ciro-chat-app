@@ -33,14 +33,16 @@ void main() {
   testWidgets('should show SnackBar when state is AuthError', (tester) async {
     // arrange
     const tFailure = AuthFailure('OTP Verification Failed');
-    
+
     // We need to simulate the state transition to AuthError
     when(() => mockAuthCubit.state).thenReturn(const AuthInitial());
-    when(() => mockAuthCubit.stream).thenAnswer((_) => Stream.value(const AuthError(tFailure)));
+    when(
+      () => mockAuthCubit.stream,
+    ).thenAnswer((_) => Stream.value(const AuthError(tFailure)));
 
     // act
     await tester.pumpWidget(createWidgetUnderTest());
-    
+
     // Trigger the stream listener by pumping again
     await tester.pump();
 

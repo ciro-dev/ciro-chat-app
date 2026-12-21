@@ -96,8 +96,9 @@ class _RepostBadgeState extends State<RepostBadge> {
         final reposter = widget.repostedBy;
         // Whenever there's an attribution, the count is at least 1 (the backend
         // sets both together; this fallback also covers older payloads).
-        final baseCount =
-            widget.repostersCount > 0 ? widget.repostersCount : (reposter != null ? 1 : 0);
+        final baseCount = widget.repostersCount > 0
+            ? widget.repostersCount
+            : (reposter != null ? 1 : 0);
         // Reposters other than the viewer, then re-add the viewer per the LIVE
         // optimistic state — so a repost bumps "1 → 2 reposted" instantly.
         final others = baseCount - (widget.viewerReposted ? 1 : 0);
@@ -106,7 +107,8 @@ class _RepostBadgeState extends State<RepostBadge> {
 
         final isMulti = effectiveCount > 1;
         final viewerIsSole = effectiveCount == 1 && live && others <= 0;
-        final isSelfAttribution = reposter != null &&
+        final isSelfAttribution =
+            reposter != null &&
             _currentUserId != null &&
             reposter.id == _currentUserId;
 
@@ -114,13 +116,17 @@ class _RepostBadgeState extends State<RepostBadge> {
         final String label;
         if (isMulti) {
           leading = _AvatarStack(reposters: _effectiveTop(live));
-          label = 'reels.reposted_count'.tr(namedArgs: {'count': '$effectiveCount'});
+          label = 'reels.reposted_count'.tr(
+            namedArgs: {'count': '$effectiveCount'},
+          );
         } else if (viewerIsSole || isSelfAttribution) {
           leading = const _Avatar(avatarUrl: '');
           label = 'reels.you_reposted'.tr();
         } else {
           leading = _Avatar(avatarUrl: reposter?.avatarUrl ?? '');
-          label = 'reels.reposted_by'.tr(namedArgs: {'name': reposter?.name ?? ''});
+          label = 'reels.reposted_by'.tr(
+            namedArgs: {'name': reposter?.name ?? ''},
+          );
         }
 
         final pill = Padding(
@@ -180,9 +186,15 @@ class _Avatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.divider,
-      backgroundImage: avatarUrl.isEmpty ? null : CachedNetworkImageProvider(avatarUrl),
+      backgroundImage: avatarUrl.isEmpty
+          ? null
+          : CachedNetworkImageProvider(avatarUrl),
       child: avatarUrl.isEmpty
-          ? Icon(Icons.person, size: radius * 1.1, color: AppColors.textSecondary)
+          ? Icon(
+              Icons.person,
+              size: radius * 1.1,
+              color: AppColors.textSecondary,
+            )
           : null,
     );
   }

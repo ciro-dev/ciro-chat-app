@@ -11,13 +11,17 @@ class PaymentCubit extends Cubit<PaymentState> {
   PaymentCubit(this._repository) : super(const PaymentInitial());
 
   /// Process Apple Pay / Google Pay result cleanly
-  Future<void> processWalletPayment(String provider, Map<String, dynamic> paymentResult, double amount) async {
+  Future<void> processWalletPayment(
+    String provider,
+    Map<String, dynamic> paymentResult,
+    double amount,
+  ) async {
     emit(const PaymentProcessing());
     try {
-      // paymentResult contains securely retrieved tokenization data 
+      // paymentResult contains securely retrieved tokenization data
       // encoded as JSON. Stringify it safely for the backend pipeline.
       final tokenData = jsonEncode(paymentResult);
-      
+
       await _repository.payWithWallet(provider, tokenData, amount);
       emit(const PaymentSuccess());
     } catch (e) {
@@ -26,7 +30,13 @@ class PaymentCubit extends Cubit<PaymentState> {
   }
 
   /// Process standard Credit Card inputs safely
-  Future<void> processCardPayment(String number, String expiry, String cvv, String cardHolder, double amount) async {
+  Future<void> processCardPayment(
+    String number,
+    String expiry,
+    String cvv,
+    String cardHolder,
+    double amount,
+  ) async {
     emit(const PaymentProcessing());
     try {
       await _repository.payWithCard(number, expiry, cvv, cardHolder, amount);

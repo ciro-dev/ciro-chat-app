@@ -62,24 +62,27 @@ class IncomingGroupCallScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFE57373),
-                    Color(0xFFD32F2F),
-                  ],
+                  colors: [Color(0xFFE57373), Color(0xFFD32F2F)],
                 ),
               ),
               child: SafeArea(
                 top: false,
                 child: SingleChildScrollView(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24.resW, vertical: 24.resH),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 24.resW,
+                      vertical: 24.resH,
+                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         // ── Top Info Bar ──────────────────────────────────────
                         Container(
-                          padding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 12.resH),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16.resW,
+                            vertical: 12.resH,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(24.resR),
@@ -98,32 +101,47 @@ class IncomingGroupCallScreen extends StatelessWidget {
                                         color: Colors.white24,
                                         shape: BoxShape.circle,
                                       ),
-                                      child: Icon(Icons.group, color: Colors.white, size: 22.resR),
+                                      child: Icon(
+                                        Icons.group,
+                                        color: Colors.white,
+                                        size: 22.resR,
+                                      ),
                                     ),
                                     SizedBox(width: 12.resW),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Row(
                                             children: [
                                               Flexible(
                                                 child: Text(
                                                   _displayName,
-                                                  style: AppTypography.subtitle1.copyWith(
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
+                                                  style: AppTypography.subtitle1
+                                                      .copyWith(
+                                                        color: Colors.white,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
                                                   maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                 ),
                                               ),
-                                              Icon(Icons.chevron_right, color: Colors.white70, size: 20.resR),
+                                              Icon(
+                                                Icons.chevron_right,
+                                                color: Colors.white70,
+                                                size: 20.resR,
+                                              ),
                                             ],
                                           ),
                                           Text(
                                             'call_group_call'.tr(),
-                                            style: AppTypography.caption.copyWith(color: Colors.white70),
+                                            style: AppTypography.caption
+                                                .copyWith(
+                                                  color: Colors.white70,
+                                                ),
                                           ),
                                         ],
                                       ),
@@ -137,7 +155,11 @@ class IncomingGroupCallScreen extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   color: Colors.white.withOpacity(0.2),
                                 ),
-                                child: Icon(Icons.volume_up, color: Colors.white, size: 20.resR),
+                                child: Icon(
+                                  Icons.volume_up,
+                                  color: Colors.white,
+                                  size: 20.resR,
+                                ),
                               ),
                             ],
                           ),
@@ -174,8 +196,12 @@ class IncomingGroupCallScreen extends StatelessWidget {
 
                         // Caller name subtitle
                         Text(
-                          'call_is_calling_you'.tr(namedArgs: {'name': callerName}),
-                          style: AppTypography.body2.copyWith(color: Colors.white70),
+                          'call_is_calling_you'.tr(
+                            namedArgs: {'name': callerName},
+                          ),
+                          style: AppTypography.body2.copyWith(
+                            color: Colors.white70,
+                          ),
                           textAlign: TextAlign.center,
                         ),
 
@@ -199,7 +225,10 @@ class IncomingGroupCallScreen extends StatelessWidget {
                                   child: CircleAvatar(
                                     radius: 24.resR,
                                     backgroundColor: Colors.black26,
-                                    child: const Icon(Icons.person, color: Colors.white),
+                                    child: const Icon(
+                                      Icons.person,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -209,7 +238,10 @@ class IncomingGroupCallScreen extends StatelessWidget {
 
                             // Action Buttons Row: Join | Not Now | Arrow
                             Container(
-                              padding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 16.resH),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16.resW,
+                                vertical: 16.resH,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white.withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(24.resR),
@@ -219,24 +251,33 @@ class IncomingGroupCallScreen extends StatelessWidget {
                                   Expanded(
                                     flex: 2,
                                     child: ElevatedButton(
-                                      onPressed: () => context.read<CallCubit>().acceptGroupCall(),
+                                      onPressed: () => context
+                                          .read<CallCubit>()
+                                          .acceptGroupCall(),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF25D366),
+                                        backgroundColor: const Color(
+                                          0xFF25D366,
+                                        ),
                                         foregroundColor: Colors.white,
                                         elevation: 0,
-                                        padding: EdgeInsets.symmetric(vertical: 16.resH),
+                                        padding: EdgeInsets.symmetric(
+                                          vertical: 16.resH,
+                                        ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(24.resR),
+                                          borderRadius: BorderRadius.circular(
+                                            24.resR,
+                                          ),
                                         ),
                                       ),
                                       child: FittedBox(
                                         fit: BoxFit.scaleDown,
                                         child: Text(
                                           'call_action_join'.tr(),
-                                          style: AppTypography.subtitle1.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                          style: AppTypography.subtitle1
+                                              .copyWith(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
                                         ),
                                       ),
                                     ),
@@ -249,19 +290,25 @@ class IncomingGroupCallScreen extends StatelessWidget {
                                         if (context.canPop()) context.pop();
                                       },
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.white.withOpacity(0.2),
+                                        backgroundColor: Colors.white
+                                            .withOpacity(0.2),
                                         foregroundColor: Colors.white,
                                         elevation: 0,
-                                        padding: EdgeInsets.symmetric(vertical: 16.resH),
+                                        padding: EdgeInsets.symmetric(
+                                          vertical: 16.resH,
+                                        ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(24.resR),
+                                          borderRadius: BorderRadius.circular(
+                                            24.resR,
+                                          ),
                                         ),
                                       ),
                                       child: FittedBox(
                                         fit: BoxFit.scaleDown,
                                         child: Text(
                                           'call_action_not_now'.tr(),
-                                          style: AppTypography.subtitle2.copyWith(color: Colors.white),
+                                          style: AppTypography.subtitle2
+                                              .copyWith(color: Colors.white),
                                         ),
                                       ),
                                     ),
@@ -273,7 +320,11 @@ class IncomingGroupCallScreen extends StatelessWidget {
                                       shape: BoxShape.circle,
                                       color: Colors.white.withOpacity(0.2),
                                     ),
-                                    child: Icon(Icons.keyboard_arrow_up, color: Colors.white, size: 24.resR),
+                                    child: Icon(
+                                      Icons.keyboard_arrow_up,
+                                      color: Colors.white,
+                                      size: 24.resR,
+                                    ),
                                   ),
                                 ],
                               ),

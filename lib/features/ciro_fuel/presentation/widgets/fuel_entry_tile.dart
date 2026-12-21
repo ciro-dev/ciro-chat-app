@@ -29,8 +29,10 @@ class FuelEntryTile extends StatelessWidget {
                   color: FuelColors.primaryLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.local_gas_station_outlined,
-                    color: FuelColors.primary),
+                child: const Icon(
+                  Icons.local_gas_station_outlined,
+                  color: FuelColors.primary,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -49,7 +51,9 @@ class FuelEntryTile extends StatelessWidget {
                     Text(
                       'fuel.common.entry_subtitle'.tr(),
                       style: const TextStyle(
-                          fontSize: 13, color: FuelColors.textSecondary),
+                        fontSize: 13,
+                        color: FuelColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),

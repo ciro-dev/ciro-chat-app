@@ -7,10 +7,12 @@ class IdentityVerificationStepperScreen extends StatefulWidget {
   const IdentityVerificationStepperScreen({super.key});
 
   @override
-  State<IdentityVerificationStepperScreen> createState() => _IdentityVerificationStepperScreenState();
+  State<IdentityVerificationStepperScreen> createState() =>
+      _IdentityVerificationStepperScreenState();
 }
 
-class _IdentityVerificationStepperScreenState extends State<IdentityVerificationStepperScreen> {
+class _IdentityVerificationStepperScreenState
+    extends State<IdentityVerificationStepperScreen> {
   int _currentStep = 0;
 
   void _nextStep() {
@@ -41,7 +43,11 @@ class _IdentityVerificationStepperScreenState extends State<IdentityVerification
         ),
         iconTheme: const IconThemeData(color: Colors.black),
         leading: IconButton(
-          icon: Icon(context.locale.languageCode == 'ar' ? Icons.arrow_forward : Icons.arrow_back),
+          icon: Icon(
+            context.locale.languageCode == 'ar'
+                ? Icons.arrow_forward
+                : Icons.arrow_back,
+          ),
           onPressed: () {
             if (_currentStep > 0) {
               setState(() {
@@ -109,18 +115,19 @@ class _IdentityVerificationStepperScreenState extends State<IdentityVerification
   Widget _buildStepIndicator(int stepIndex, String title) {
     final bool isActive = _currentStep == stepIndex;
     final bool isCompleted = _currentStep > stepIndex;
-    final Color color = isActive || isCompleted ? const Color(0xFF4CA440) : Colors.grey.shade300;
-    final Color textColor = isActive || isCompleted ? const Color(0xFF4CA440) : Colors.grey.shade500;
+    final Color color = isActive || isCompleted
+        ? const Color(0xFF4CA440)
+        : Colors.grey.shade300;
+    final Color textColor = isActive || isCompleted
+        ? const Color(0xFF4CA440)
+        : Colors.grey.shade500;
 
     return Column(
       children: [
         Container(
           width: 28,
           height: 28,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           child: Center(
             child: isCompleted
                 ? const Icon(Icons.check, color: Colors.white, size: 18)
@@ -198,7 +205,10 @@ class _IdentityVerificationStepperScreenState extends State<IdentityVerification
               borderRadius: BorderRadius.circular(16),
               borderSide: const BorderSide(color: Color(0xFF4CA440), width: 2),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
           ),
           keyboardType: TextInputType.number,
         ),
@@ -217,10 +227,7 @@ class _IdentityVerificationStepperScreenState extends State<IdentityVerification
         Text(
           'make_sure_image_clear'.tr(),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Colors.black54,
-          ),
+          style: const TextStyle(fontSize: 14, color: Colors.black54),
         ),
       ],
     );
@@ -245,10 +252,7 @@ class _IdentityVerificationStepperScreenState extends State<IdentityVerification
               color: Colors.black87,
             ),
           ),
-          const Icon(
-            Icons.file_upload_outlined,
-            color: Colors.black45,
-          ),
+          const Icon(Icons.file_upload_outlined, color: Colors.black45),
         ],
       ),
     );
@@ -280,10 +284,7 @@ class _IdentityVerificationStepperScreenState extends State<IdentityVerification
         Text(
           'take_clear_selfie'.tr(),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Colors.black54,
-          ),
+          style: const TextStyle(fontSize: 14, color: Colors.black54),
         ),
       ],
     );

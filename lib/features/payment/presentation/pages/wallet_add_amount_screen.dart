@@ -51,7 +51,7 @@ class _WalletAddAmountScreenState extends State<WalletAddAmountScreen> {
       });
       return;
     }
-    
+
     // Simulate passing data to PaymentStatusScreen
     final result = PaymentResult(
       status: PaymentResultStatus.success, // Mock success
@@ -60,7 +60,7 @@ class _WalletAddAmountScreenState extends State<WalletAddAmountScreen> {
       recipientName: 'Wallet Top Up',
       referenceId: 'REF-84920184',
     );
-    
+
     context.push(AppRouterName.walletPaymentStatus, extra: result);
   }
 
@@ -166,7 +166,10 @@ class _WalletAddAmountScreenState extends State<WalletAddAmountScreen> {
                       ),
                     const SizedBox(height: 32),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
@@ -182,8 +185,16 @@ class _WalletAddAmountScreenState extends State<WalletAddAmountScreen> {
                             ),
                             // Fallback if logo is missing
                             child: method.logoAsset != null
-                                ? Image.asset(method.logoAsset!, width: 24, height: 24)
-                                : const Icon(Icons.account_balance_wallet, color: Color(0xFF1A1A1A), size: 24),
+                                ? Image.asset(
+                                    method.logoAsset!,
+                                    width: 24,
+                                    height: 24,
+                                  )
+                                : const Icon(
+                                    Icons.account_balance_wallet,
+                                    color: Color(0xFF1A1A1A),
+                                    size: 24,
+                                  ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -212,7 +223,9 @@ class _WalletAddAmountScreenState extends State<WalletAddAmountScreen> {
                           TextButton(
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Change payment method tapped')),
+                                const SnackBar(
+                                  content: Text('Change payment method tapped'),
+                                ),
                               );
                             },
                             child: Text(

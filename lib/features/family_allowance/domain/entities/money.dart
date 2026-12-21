@@ -12,10 +12,26 @@ class Money extends Equatable implements Comparable<Money> {
   static final RegExp _pattern = RegExp(r'^\d{1,7}(\.\d{1,2})?$');
 
   static const Map<String, String> _digitMap = {
-    '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
-    '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
-    '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
-    '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+    '٠': '0',
+    '١': '1',
+    '٢': '2',
+    '٣': '3',
+    '٤': '4',
+    '٥': '5',
+    '٦': '6',
+    '٧': '7',
+    '٨': '8',
+    '٩': '9',
+    '۰': '0',
+    '۱': '1',
+    '۲': '2',
+    '۳': '3',
+    '۴': '4',
+    '۵': '5',
+    '۶': '6',
+    '۷': '7',
+    '۸': '8',
+    '۹': '9',
     '٫': '.',
   };
 
@@ -31,7 +47,9 @@ class Money extends Equatable implements Comparable<Money> {
     if (!_pattern.hasMatch(normalized)) return null;
     final parts = normalized.split('.');
     final whole = int.parse(parts[0]);
-    final fraction = parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0;
+    final fraction = parts.length == 2
+        ? int.parse(parts[1].padRight(2, '0'))
+        : 0;
     return Money(whole * 100 + fraction);
   }
 

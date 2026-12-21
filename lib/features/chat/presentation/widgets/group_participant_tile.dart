@@ -24,12 +24,17 @@ class GroupParticipantTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 4.resH),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 16.resW,
+        vertical: 4.resH,
+      ),
       leading: CircleAvatar(
         radius: 24.resR,
         backgroundColor: AppColors.primary.withOpacity(0.1),
         child: Text(
-          phoneNumber.isNotEmpty ? phoneNumber.substring(phoneNumber.length - 1).toUpperCase() : '?',
+          phoneNumber.isNotEmpty
+              ? phoneNumber.substring(phoneNumber.length - 1).toUpperCase()
+              : '?',
           style: AppTypography.subtitle1.copyWith(
             color: AppColors.primary,
             fontWeight: FontWeight.bold,
@@ -50,7 +55,7 @@ class GroupParticipantTile extends StatelessWidget {
           );
         },
       ),
-      subtitle: isAdmin 
+      subtitle: isAdmin
           ? Text(
               'Admin',
               style: AppTypography.caption.copyWith(

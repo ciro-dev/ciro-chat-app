@@ -59,17 +59,18 @@ void main() {
   FilledButton continueButton(WidgetTester tester) =>
       tester.widget<FilledButton>(find.byKey(const ValueKey('continue')));
 
-  testWidgets('with the step-1 level saved, no gauge shows and Continue works', (
-    tester,
-  ) async {
-    await pump(tester, locked(), askTankLevel: false);
-    for (final p in GaugePosition.values) {
-      expect(find.byKey(ValueKey('gauge-${p.name}')), findsNothing);
-    }
-    expect(continueButton(tester).onPressed, isNotNull);
-    await tester.tap(find.byKey(const ValueKey('continue')));
-    verify(() => cubit.submit()).called(1);
-  });
+  testWidgets(
+    'with the step-1 level saved, no gauge shows and Continue works',
+    (tester) async {
+      await pump(tester, locked(), askTankLevel: false);
+      for (final p in GaugePosition.values) {
+        expect(find.byKey(ValueKey('gauge-${p.name}')), findsNothing);
+      }
+      expect(continueButton(tester).onPressed, isNotNull);
+      await tester.tap(find.byKey(const ValueKey('continue')));
+      verify(() => cubit.submit()).called(1);
+    },
+  );
 
   testWidgets('no gauge is preselected and Continue stays disabled', (
     tester,
@@ -153,7 +154,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('rescan')), findsNothing);
       expect(find.byKey(const ValueKey('gauge-half')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('continue')));
+      await tester.tap(find.byKey(const ValueKey('finish')));
       verify(() => cubit.submit()).called(1);
     },
   );

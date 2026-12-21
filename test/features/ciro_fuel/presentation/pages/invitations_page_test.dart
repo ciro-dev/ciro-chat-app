@@ -47,7 +47,9 @@ void main() {
     );
   }
 
-  final pending = invitation(counterpart: const Person(id: 'o1', name: 'Layla'));
+  final pending = invitation(
+    counterpart: const Person(id: 'o1', name: 'Layla'),
+  );
 
   for (final locale in kLocales) {
     testWidgets('pending card in ${locale.languageCode}', (tester) async {
@@ -79,18 +81,24 @@ void main() {
     verify(() => cubit.reject('i1')).called(1);
   });
 
-  testWidgets('while one is being answered both buttons are off', (tester) async {
+  testWidgets('while one is being answered both buttons are off', (
+    tester,
+  ) async {
     await pump(
       tester,
       InvitationsState(received: [pending], loaded: true, busyId: 'i1'),
     );
     expect(
-      tester.widget<OutlinedButton>(find.byKey(const ValueKey('reject-i1'))).onPressed,
+      tester
+          .widget<OutlinedButton>(find.byKey(const ValueKey('reject-i1')))
+          .onPressed,
       isNull,
     );
   });
 
-  testWidgets('answered invitations show a status and no buttons', (tester) async {
+  testWidgets('answered invitations show a status and no buttons', (
+    tester,
+  ) async {
     await pump(
       tester,
       InvitationsState(

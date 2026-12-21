@@ -3,21 +3,23 @@ import 'dart:io' show Platform;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/services/system_settings_service.dart';
-import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
+import '../../../domain/entities/car.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/fuel_start_cubit.dart';
+import '../fuel_navigation.dart';
 import '../../widgets/flow_header.dart';
-import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_assets.dart';
 import '../../widgets/fuel_error_text.dart';
-import '../../widgets/check_row.dart';
+import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/icon_box.dart';
 import '../../widgets/low_balance_hint.dart';
-import '../../widgets/section_header.dart';
 import '../../widgets/vehicle_hero_card.dart';
 
 /// Before step 1: the four steps, then tap the car tag or scan the car QR
@@ -81,14 +83,25 @@ class _FuelStartPageState extends State<FuelStartPage>
                 FlowHeader(
                   title: 'fuel.start.title'.tr(),
                   stepLabel: 'fuel.start.subtitle'.tr(),
-                  onBack: () => context.pop(),
+                  onBack: () => FuelNavigation.leave(context),
                 ),
                 Expanded(
                   child: BlocBuilder<FuelStartCubit, FuelStartState>(
-                    builder: (context, state) => SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                      child: _content(context, state),
-                    ),
+                    builder: (context, state) {
+                      final bar = _bottomBar(context, state);
+                      return Column(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: FuelSizes.page,
+                              child: _content(context, state),
+                            ),
+                          ),
+                          if (bar != null)
+                            Padding(padding: FuelSizes.bottomBar, child: bar),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -109,8 +122,8 @@ class _FuelStartPageState extends State<FuelStartPage>
             child: CircularProgressIndicator(),
           ),
         );
-      case StartReady(:final availability):
-        return _ready(context, cubit, availability);
+      case StartReady(:final availability, :final assignedCar):
+        return _ready(availability, assignedCar);
       case StartReadingTag():
         return _busy(
           'fuel.start.tap_waiting'.tr(),
@@ -145,14 +158,12 @@ class _FuelStartPageState extends State<FuelStartPage>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SizedBox(height: 8),
             VehicleHeroCard(car: started.car),
-            const SizedBox(height: 22),
-            Text(
-              'fuel.start.started_title'.tr(),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
+            const SizedBox(height: 26),
+            Text('fuel.start.started_title'.tr(), style: FuelText.sectionTitle),
             if (station != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               StationCard(station: station),
             ],
             if (hint != null) ...[
@@ -162,137 +173,100 @@ class _FuelStartPageState extends State<FuelStartPage>
                 onTopUp: () => context.push(AppRouterName.fuelTopUp),
               ),
             ],
-            const SizedBox(height: 24),
-            FilledButton(
-              key: const ValueKey('continue'),
-              onPressed: () =>
-                  context.go(AppRouterName.fuelSessionPath(started.session.id)),
-              child: Text('fuel.start.begin'.tr()),
-            ),
+            const SizedBox(height: 16),
           ],
         );
     }
   }
 
-  Widget _ready(BuildContext context, FuelStartCubit cubit, TagAvailability a) {
-    // design/screens.md §8, R-2: four numbered steps; the tag tap that opens
-    // the session is not one of them.
+  /// The full-width main button under the page (PU-010): **Start** before the
+  /// tap, then **Start** into the session once the server opened it.
+  Widget? _bottomBar(BuildContext context, FuelStartState state) {
+    final cubit = context.read<FuelStartCubit>();
+    switch (state) {
+      case StartReady(:final availability):
+        final nfc = availability == TagAvailability.enabled;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _MainButton(
+              // No NFC: Start scans the car QR code instead (PU-012, R-1).
+              key: ValueKey(nfc ? 'tap' : 'scan-qr'),
+              label: 'fuel.start.begin'.tr(),
+              onPressed: nfc ? cubit.startWithTag : _scanQr,
+            ),
+            if (nfc) ...[
+              const SizedBox(height: 4),
+              TextButton.icon(
+                key: const ValueKey('scan-qr'),
+                onPressed: _scanQr,
+                icon: SvgPicture.asset(
+                  FuelAssets.qr,
+                  width: 18,
+                  height: 18,
+                  colorFilter: const ColorFilter.mode(
+                    FuelColors.primary,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                label: Text('fuel.start.scan_qr'.tr()),
+              ),
+            ],
+          ],
+        );
+      case StartStarted(:final started):
+        return _MainButton(
+          key: const ValueKey('continue'),
+          label: 'fuel.start.begin'.tr(),
+          onPressed: () =>
+              FuelNavigation.openSession(context, started.session.id),
+        );
+      default:
+        return null;
+    }
+  }
+
+  /// PU-010, PU-011: the vehicle card, the four steps and the reminder.
+  Widget _ready(TagAvailability a, Car? assignedCar) {
+    // R-2: four numbered steps; the tag tap that opens the session is not one
+    // of them.
     final steps = [
-      (Icons.speed_rounded, 'fuel.start.s1'.tr(), 'fuel.start.s1_sub'.tr()),
-      (
-        Icons.local_gas_station_outlined,
-        'fuel.start.s2'.tr(),
-        'fuel.start.s2_sub'.tr(),
-      ),
-      (Icons.crop_free_rounded, 'fuel.start.s3'.tr(), 'fuel.start.s3_sub'.tr()),
-      (
-        Icons.account_balance_wallet_outlined,
-        'fuel.start.s4'.tr(),
-        'fuel.start.s4_sub'.tr(),
-      ),
+      (FuelAssets.qr, 'fuel.start.s1'.tr(), 'fuel.start.s1_sub'.tr()),
+      (FuelAssets.greenFuel, 'fuel.start.s2'.tr(), 'fuel.start.s2_sub'.tr()),
+      (FuelAssets.car, 'fuel.start.s3'.tr(), 'fuel.start.s3_sub'.tr()),
+      (FuelAssets.credit, 'fuel.start.s4'.tr(), 'fuel.start.s4_sub'.tr()),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: 'fuel.start.steps_title'.tr()),
-        const SizedBox(height: 12),
-        RowsCard(
-          children: [
-            for (var i = 0; i < steps.length; i++)
-              Padding(
-                key: ValueKey('step-${i + 1}'),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Row(
-                  children: [
-                    IconBox(steps[i].$1, size: 52),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${i + 1}. ${steps[i].$2}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            steps[i].$3,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: FuelColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+        const SizedBox(height: 8),
+        VehicleHeroCard(car: assignedCar),
+        const SizedBox(height: 26),
+        Text('fuel.start.steps_title'.tr(), style: FuelText.sectionTitle),
+        const SizedBox(height: 14),
+        _ProcessStepsCard(steps: steps),
+        const SizedBox(height: 20),
+        _NoteRow(
+          key: const ValueKey('reminder'),
+          leading: SvgPicture.asset(FuelAssets.pin, width: 16, height: 16),
+          text: 'fuel.start.partner_reminder'.tr(),
         ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.location_on_outlined,
+        const SizedBox(height: 10),
+        if (a == TagAvailability.enabled)
+          _NoteRow(
+            key: const ValueKey('tap-prompt'),
+            leading: const Icon(
+              Icons.nfc_rounded,
+              size: 16,
               color: FuelColors.textSecondary,
-              size: 20,
             ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                'fuel.start.partner_reminder'.tr(),
-                key: const ValueKey('reminder'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: FuelColors.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        if (a == TagAvailability.enabled) ...[
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: fuelCardDecoration(),
-            child: Column(
-              children: [
-                const IconBox(Icons.nfc_rounded, size: 64, radius: 20),
-                const SizedBox(height: 12),
-                Text(
-                  'fuel.start.tap_prompt'.tr(),
-                  key: const ValueKey('tap-prompt'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'fuel.start.tap_hint'.tr(),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: FuelColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            key: const ValueKey('tap'),
-            onPressed: cubit.startWithTag,
-            icon: const Icon(Icons.nfc_rounded),
-            label: Text('fuel.start.tap_prompt'.tr()),
-          ),
-        ] else
+            text: 'fuel.start.tap_hint'.tr(),
+          )
+        else ...[
           Container(
             key: const ValueKey('nfc-note'),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: FuelColors.warningLight,
               borderRadius: BorderRadius.circular(FuelRadius.iconBox),
@@ -304,19 +278,14 @@ class _FuelStartPageState extends State<FuelStartPage>
               style: const TextStyle(height: 1.5),
             ),
           ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const ValueKey('scan-qr'),
-          onPressed: _scanQr,
-          icon: const Icon(Icons.qr_code_scanner_rounded),
-          label: Text('fuel.start.scan_qr'.tr()),
-        ),
-        if (a == TagAvailability.disabled && _android)
-          TextButton(
-            key: const ValueKey('nfc-settings'),
-            onPressed: _settings.openNfcSettings,
-            child: Text('fuel.start.open_nfc_settings'.tr()),
-          ),
+          if (a == TagAvailability.disabled && _android)
+            TextButton(
+              key: const ValueKey('nfc-settings'),
+              onPressed: _settings.openNfcSettings,
+              child: Text('fuel.start.open_nfc_settings'.tr()),
+            ),
+        ],
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -450,4 +419,118 @@ class _WalletBalanceBridge extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// The prototype's 56 px primary button (radius 18).
+class _MainButton extends StatelessWidget {
+  const _MainButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: FuelSizes.button,
+    child: FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: FuelColors.primary,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(FuelSizes.button),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(FuelRadius.button),
+        ),
+        textStyle: FuelText.button,
+      ),
+      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+  );
+}
+
+/// The white card of process steps (PU-011): a light green icon badge, a
+/// title and a line, with hairlines between.
+class _ProcessStepsCard extends StatelessWidget {
+  const _ProcessStepsCard({required this.steps});
+
+  final List<(String, String, String)> steps;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    decoration: BoxDecoration(
+      color: FuelColors.surface,
+      borderRadius: BorderRadius.circular(FuelRadius.card),
+      boxShadow: FuelColors.cardShadow,
+    ),
+    child: Column(
+      children: [
+        for (var i = 0; i < steps.length; i++) ...[
+          if (i > 0)
+            const Divider(height: 20, thickness: 1, color: FuelColors.divider),
+          Padding(
+            key: ValueKey('step-${i + 1}'),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                IconBox.svg(steps[i].$1, size: 46, radius: 14),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        steps[i].$2,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: FuelColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        steps[i].$3,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: FuelColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// A small centered note with an icon, like the station reminder.
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({super.key, required this.leading, required this.text});
+
+  final Widget leading;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      leading,
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: FuelColors.textSecondary,
+            height: 1.4,
+          ),
+        ),
+      ),
+    ],
+  );
 }

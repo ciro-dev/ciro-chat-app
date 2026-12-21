@@ -65,17 +65,20 @@ class MapLocationService {
   /// or the heartbeat interval, whichever first (FR-006) — and keeps doing
   /// so while the app is backgrounded (not killed), via a foreground service
   /// on Android and background location updates on iOS.
-  Future<void> start(void Function(double longitude, double latitude) onPosition) async {
+  Future<void> start(
+    void Function(double longitude, double latitude) onPosition,
+  ) async {
     if (!await hasPermission()) return;
     _onPosition = onPosition;
     await stop();
 
-    _positionSub = Geolocator.getPositionStream(
-      locationSettings: _backgroundCapableSettings(),
-    ).listen((position) {
-      _lastPosition = position;
-      _onPosition?.call(position.longitude, position.latitude);
-    });
+    _positionSub =
+        Geolocator.getPositionStream(
+          locationSettings: _backgroundCapableSettings(),
+        ).listen((position) {
+          _lastPosition = position;
+          _onPosition?.call(position.longitude, position.latitude);
+        });
 
     _heartbeatTimer = Timer.periodic(_heartbeatInterval, (_) {
       final position = _lastPosition;
@@ -96,7 +99,10 @@ class MapLocationService {
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'Sharing your location',
           notificationText: 'Ciro is sharing your live location with contacts.',
-          notificationIcon: AndroidResource(name: 'ic_launcher', defType: 'mipmap'),
+          notificationIcon: AndroidResource(
+            name: 'ic_launcher',
+            defType: 'mipmap',
+          ),
           setOngoing: true,
           enableWakeLock: true,
         ),

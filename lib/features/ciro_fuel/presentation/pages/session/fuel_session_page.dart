@@ -1,11 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../../core/di/injection.dart';
-import '../../../../../core/routing/app_router.dart';
-import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/fuel_failure.dart';
 import '../../bloc/dashboard_capture_cubit.dart';
 import '../../bloc/fuel_result_cubit.dart';
@@ -14,9 +11,11 @@ import '../../bloc/fuel_to_ask_cubit.dart';
 import '../../bloc/pump_capture_cubit.dart';
 import '../../widgets/close_session_dialog.dart';
 import '../../widgets/flow_header.dart';
-import '../../widgets/fuel_page_text.dart';
 import '../../widgets/fuel_error_text.dart';
+import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/step_progress.dart';
+import '../fuel_navigation.dart';
 import 'dashboard_capture_view.dart';
 import 'finishing_view.dart';
 import 'fuel_result_view.dart';
@@ -47,14 +46,14 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
       case CloseChoice.keepGoing:
         return;
       case CloseChoice.close:
-        context.go(AppRouterName.fuelHome);
+        FuelNavigation.leave(context);
       case CloseChoice.cancelSession:
         final cubit = context.read<FuelSessionCubit>();
         final messenger = ScaffoldMessenger.of(context);
         final canceled = await cubit.cancel();
         if (!mounted) return;
         if (canceled) {
-          context.go(AppRouterName.fuelHome);
+          FuelNavigation.leave(context);
         } else {
           messenger.showSnackBar(
             SnackBar(
@@ -71,13 +70,19 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
     return BlocConsumer<FuelSessionCubit, FuelSessionState>(
       listenWhen: (a, b) => a.phase != b.phase,
       listener: (context, s) {
-        if (s.phase == SessionPhase.gone) context.go(AppRouterName.fuelHome);
+        if (s.phase == SessionPhase.gone) FuelNavigation.leave(context);
       },
       builder: (context, state) {
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) _confirmClose();
+            if (didPop) return;
+            // The session is over on the result: Back goes home (PU-083).
+            if (state.phase == SessionPhase.result) {
+              FuelNavigation.leave(context);
+            } else {
+              _confirmClose();
+            }
           },
           child: _scaffold(context, state),
         );
@@ -152,9 +157,16 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
         return _plain(
           state,
           BlocProvider<FuelToAskCubit>(
-            create: (_) => getIt<FuelToAskCubit>()..load(fuel),
+            create: (_) => getIt<FuelToAskCubit>()
+              ..load(
+                fuel,
+                capacityMl: _capacity(state),
+                levelBeforeMl: state.started?.tankLevelBeforeMl,
+              ),
             child: FuelToAskView(
               fuelType: fuel,
+              capacityMl: _capacity(state),
+              levelBeforeMl: state.started?.tankLevelBeforeMl,
               onContinue: cubit.continueToPump,
             ),
           ),
@@ -168,18 +180,19 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
             key: const ValueKey('result'),
             create: (_) => getIt<FuelResultCubit>()..open(widget.sessionId),
             child: _ResultHost(
-              onStartAgain: () => context.go(AppRouterName.fuelStart),
-              onHome: () => context.go(AppRouterName.fuelHome),
+              onStartAgain: () => FuelNavigation.startAgain(context),
+              onHome: () => FuelNavigation.leave(context),
             ),
           ),
-          title: 'fuel.result.header'.tr(),
+          // The receipt has its own header, whose Close goes home (PU-083).
+          header: false,
         );
       case SessionPhase.expired:
         return _plain(
           state,
           SessionExpiredView(
-            onStartAgain: () => context.go(AppRouterName.fuelStart),
-            onHome: () => context.go(AppRouterName.fuelHome),
+            onStartAgain: () => FuelNavigation.startAgain(context),
+            onHome: () => FuelNavigation.leave(context),
           ),
         );
       case SessionPhase.unavailable:
@@ -213,6 +226,8 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
           askTankLevel: state.started?.tankLevelBeforeMl == null,
           car: state.started?.car,
           station: state.started?.station,
+          session: state.session,
+          tankLevelBeforeMl: state.started?.tankLevelBeforeMl,
         ),
       );
 
@@ -222,12 +237,14 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
 
   /// A light page: header, progress for a numbered step (design/screens.md
   /// §8, R-2), offline note. With no [step] there is no step label and no
-  /// progress (loading, result, expired).
+  /// progress (loading, result, expired). With no [header] the body draws
+  /// its own (the result).
   Widget _plain(
     FuelSessionState state,
     Widget body, {
     int? step,
     String? title,
+    bool header = true,
   }) {
     return Scaffold(
       backgroundColor: FuelColors.background,
@@ -235,13 +252,14 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
         child: SafeArea(
           child: Column(
             children: [
-              FlowHeader(
-                title: title ?? 'fuel.start.title'.tr(),
-                stepLabel: step == null
-                    ? null
-                    : 'fuel.capture.step_label'.tr(namedArgs: {'n': '$step'}),
-                onClose: _confirmClose,
-              ),
+              if (header)
+                FlowHeader(
+                  title: title ?? 'fuel.start.title'.tr(),
+                  stepLabel: step == null
+                      ? null
+                      : 'fuel.capture.step_label'.tr(namedArgs: {'n': '$step'}),
+                  onClose: _confirmClose,
+                ),
               if (step != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),

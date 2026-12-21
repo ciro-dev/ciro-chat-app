@@ -47,27 +47,27 @@ class CallHistoryRecordModel extends CallHistoryRecord {
       );
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'contact_user_id': contactUserId,
-        'contact_name': contactName,
-        'avatar_url': avatarUrl,
-        'avatar_color_seed': avatarColorSeed,
-        'direction': direction.name,
-        'outcome': outcome.name,
-        'call_type': callType.name,
-        'is_group': isGroup ? 1 : 0,
-        'started_at': startedAt,
-        'duration_seconds': durationSeconds,
-      };
+    'id': id,
+    'contact_user_id': contactUserId,
+    'contact_name': contactName,
+    'avatar_url': avatarUrl,
+    'avatar_color_seed': avatarColorSeed,
+    'direction': direction.name,
+    'outcome': outcome.name,
+    'call_type': callType.name,
+    'is_group': isGroup ? 1 : 0,
+    'started_at': startedAt,
+    'duration_seconds': durationSeconds,
+  };
 
   static CallDirection _directionFrom(String? v) =>
       v == 'outgoing' ? CallDirection.outgoing : CallDirection.incoming;
 
   static CallOutcome _outcomeFrom(String? v) => switch (v) {
-        'answered' => CallOutcome.answered,
-        'declined' => CallOutcome.declined,
-        _ => CallOutcome.missed,
-      };
+    'answered' => CallOutcome.answered,
+    'declined' => CallOutcome.declined,
+    _ => CallOutcome.missed,
+  };
 
   static CallType _typeFrom(String? v) =>
       v == 'video' ? CallType.video : CallType.voice;

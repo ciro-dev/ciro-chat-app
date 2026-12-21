@@ -38,13 +38,11 @@ class AddNewCardScreen extends StatelessWidget {
               prefixIcon: Icons.credit_card,
             ),
             const SizedBox(height: 20),
-            
+
             _buildLabel('cardholder_name'.tr()),
-            _buildTextField(
-              hint: 'name_on_card'.tr(),
-            ),
+            _buildTextField(hint: 'name_on_card'.tr()),
             const SizedBox(height: 20),
-            
+
             Row(
               children: [
                 Expanded(
@@ -72,7 +70,7 @@ class AddNewCardScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 32),
-            
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -93,7 +91,7 @@ class AddNewCardScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
-            
+
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
@@ -102,21 +100,22 @@ class AddNewCardScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.lock_outline, size: 16, color: Colors.grey.shade600),
+                  Icon(
+                    Icons.lock_outline,
+                    size: 16,
+                    color: Colors.grey.shade600,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'card_secure_msg'.tr(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                   ),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 120), // Spacing before the bottom button
-            
+
             ElevatedButton(
               onPressed: () {},
               style: ElevatedButton.styleFrom(
@@ -156,13 +155,21 @@ class AddNewCardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTextField({required String hint, IconData? prefixIcon, IconData? suffixIcon}) {
+  Widget _buildTextField({
+    required String hint,
+    IconData? prefixIcon,
+    IconData? suffixIcon,
+  }) {
     return TextField(
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
-        prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: Colors.grey.shade600) : null,
-        suffixIcon: suffixIcon != null ? Icon(suffixIcon, color: Colors.grey.shade500) : null,
+        prefixIcon: prefixIcon != null
+            ? Icon(prefixIcon, color: Colors.grey.shade600)
+            : null,
+        suffixIcon: suffixIcon != null
+            ? Icon(suffixIcon, color: Colors.grey.shade500)
+            : null,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFF4CA440), width: 1.5),
@@ -171,7 +178,10 @@ class AddNewCardScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFF4CA440), width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
       ),
     );
   }

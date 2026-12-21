@@ -71,7 +71,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  Widget _buildToggleItem(String title, bool value, ValueChanged<bool> onChanged) {
+  Widget _buildToggleItem(
+    String title,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
@@ -81,10 +85,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
           border: Border.all(color: Colors.grey.withOpacity(0.15), width: 1),
         ),
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
           title: Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: Colors.black87),
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 15,
+              color: Colors.black87,
+            ),
           ),
           trailing: Switch(
             value: value,

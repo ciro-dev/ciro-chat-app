@@ -11,20 +11,34 @@ import '../../../../core/theme/app_typography.dart';
 
 int getCountryMaxLength(String countryCode) {
   switch (countryCode.toUpperCase()) {
-    case 'EG': return 10;
-    case 'US': return 10;
-    case 'SA': return 9;
-    case 'AE': return 9;
-    case 'GB': return 10; // UK
-    case 'FR': return 9;
-    case 'DE': return 10;
-    case 'IN': return 10;
-    case 'PK': return 10;
-    case 'BD': return 10;
-    case 'NG': return 10;
-    case 'PH': return 10;
-    case 'ID': return 10;
-    default: return 10;
+    case 'EG':
+      return 10;
+    case 'US':
+      return 10;
+    case 'SA':
+      return 9;
+    case 'AE':
+      return 9;
+    case 'GB':
+      return 10; // UK
+    case 'FR':
+      return 9;
+    case 'DE':
+      return 10;
+    case 'IN':
+      return 10;
+    case 'PK':
+      return 10;
+    case 'BD':
+      return 10;
+    case 'NG':
+      return 10;
+    case 'PH':
+      return 10;
+    case 'ID':
+      return 10;
+    default:
+      return 10;
   }
 }
 
@@ -44,10 +58,10 @@ class _PhoneNumberFormatter extends TextInputFormatter {
   ) {
     // Strip everything except digits
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    
+
     // Truncate to max length
-    final truncatedDigits = digits.length > maxLength 
-        ? digits.substring(0, maxLength) 
+    final truncatedDigits = digits.length > maxLength
+        ? digits.substring(0, maxLength)
         : digits;
 
     // Apply the '### ### ###' mask
@@ -331,18 +345,18 @@ class _CiroPhoneFieldState extends State<CiroPhoneField> {
     setState(() {
       _country = newCountry;
       _maxLength = getCountryMaxLength(newCountry.countryCode);
-      
+
       // Truncate existing text if it exceeds the new country's limit
       final digits = _ctrl.text.replaceAll(RegExp(r'\D'), '');
       if (digits.length > _maxLength) {
         final truncatedDigits = digits.substring(0, _maxLength);
-        
+
         final buffer = StringBuffer();
         for (int i = 0; i < truncatedDigits.length; i++) {
           if (i > 0 && i % 3 == 0) buffer.write(' ');
           buffer.write(truncatedDigits[i]);
         }
-        
+
         _ctrl.text = buffer.toString();
         // Move cursor to the end
         _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
@@ -366,7 +380,8 @@ class _CiroPhoneFieldState extends State<CiroPhoneField> {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start, // align to top so counter sits below field
+      crossAxisAlignment:
+          CrossAxisAlignment.start, // align to top so counter sits below field
       children: [
         // ── Country Code Button ─────────────────────────────────────────────
         Material(
@@ -389,7 +404,10 @@ class _CiroPhoneFieldState extends State<CiroPhoneField> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_country.flagEmoji, style: TextStyle(fontSize: 22.resSp)),
+                  Text(
+                    _country.flagEmoji,
+                    style: TextStyle(fontSize: 22.resSp),
+                  ),
                   SizedBox(width: 6.resW),
                   Text(
                     '+${_country.phoneCode}',
@@ -421,23 +439,26 @@ class _CiroPhoneFieldState extends State<CiroPhoneField> {
             textInputAction: TextInputAction.done,
             inputFormatters: [_PhoneNumberFormatter(_maxLength)],
             // Custom counter: counts only digits, ignores the inserted spaces
-            buildCounter: (
-              context, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) {
-              final digitCount = _ctrl.text.replaceAll(RegExp(r'\D'), '').length;
-              return Text(
-                '$digitCount / $_maxLength',
-                style: AppTypography.caption.copyWith(
-                  color: digitCount == _maxLength
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
-                  fontSize: 11,
-                ),
-              );
-            },
+            buildCounter:
+                (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  maxLength,
+                }) {
+                  final digitCount = _ctrl.text
+                      .replaceAll(RegExp(r'\D'), '')
+                      .length;
+                  return Text(
+                    '$digitCount / $_maxLength',
+                    style: AppTypography.caption.copyWith(
+                      color: digitCount == _maxLength
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  );
+                },
             style: AppTypography.body1.copyWith(color: Colors.black87),
             cursorColor: AppColors.primary,
             validator: widget.validator,

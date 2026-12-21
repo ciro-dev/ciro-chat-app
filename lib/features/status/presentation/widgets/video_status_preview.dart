@@ -57,7 +57,9 @@ class _VideoStatusPreviewState extends State<VideoStatusPreview> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (!_isInitialized || controller == null) {
-      return const Center(child: CircularProgressIndicator(color: Colors.white));
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white),
+      );
     }
 
     return Center(
@@ -77,7 +79,11 @@ class _VideoStatusPreviewState extends State<VideoStatusPreview> {
                     color: Colors.black.withOpacity(0.5),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.play_arrow, color: Colors.white, size: 48),
+                  child: const Icon(
+                    Icons.play_arrow,
+                    color: Colors.white,
+                    size: 48,
+                  ),
                 ),
             ],
           ),

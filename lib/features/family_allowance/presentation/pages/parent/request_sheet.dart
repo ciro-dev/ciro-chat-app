@@ -37,14 +37,20 @@ class _RequestSheetState extends State<RequestSheet> {
     super.dispose();
   }
 
-  String _money(Money value) =>
-      formatMoney(value, context.locale.toString(), currency: 'allowance.currency'.tr());
+  String _money(Money value) => formatMoney(
+    value,
+    context.locale.toString(),
+    currency: 'allowance.currency'.tr(),
+  );
 
-  Future<void> _approveFull(AllowanceRequest r) => context.read<RequestsInboxCubit>().approve(
+  Future<void> _approveFull(AllowanceRequest r) =>
+      context.read<RequestsInboxCubit>().approve(
         r,
         r.amount,
         note: _note.text,
-        reason: 'allowance.sheet.confirmApprove'.tr(namedArgs: {'amount': _money(r.amount), 'name': r.childName}),
+        reason: 'allowance.sheet.confirmApprove'.tr(
+          namedArgs: {'amount': _money(r.amount), 'name': r.childName},
+        ),
       );
 
   Future<void> _approveOther(AllowanceRequest r) async {
@@ -55,17 +61,32 @@ class _RequestSheetState extends State<RequestSheet> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 20, 16, 16 + MediaQuery.of(sheetContext).viewInsets.bottom),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          20,
+          16,
+          16 + MediaQuery.of(sheetContext).viewInsets.bottom,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('allowance.sheet.otherTitle'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(
+                'allowance.sheet.otherTitle'.tr(),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 4),
               Text(
-                'allowance.sheet.otherHint'.tr(namedArgs: {'max': _money(upTo)}),
+                'allowance.sheet.otherHint'.tr(
+                  namedArgs: {'max': _money(upTo)},
+                ),
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: AppConstants.spacingMd),
@@ -84,14 +105,19 @@ class _RequestSheetState extends State<RequestSheet> {
       r,
       amount,
       note: _note.text,
-      reason: 'allowance.sheet.confirmApprove'.tr(namedArgs: {'amount': _money(amount), 'name': r.childName}),
+      reason: 'allowance.sheet.confirmApprove'.tr(
+        namedArgs: {'amount': _money(amount), 'name': r.childName},
+      ),
     );
   }
 
-  Future<void> _decline(AllowanceRequest r) => context.read<RequestsInboxCubit>().decline(
+  Future<void> _decline(AllowanceRequest r) =>
+      context.read<RequestsInboxCubit>().decline(
         r,
         note: _note.text,
-        reason: 'allowance.sheet.confirmDecline'.tr(namedArgs: {'name': r.childName}),
+        reason: 'allowance.sheet.confirmDecline'.tr(
+          namedArgs: {'name': r.childName},
+        ),
       );
 
   void _onAction(BuildContext context, RequestsInboxState state) {
@@ -101,12 +127,15 @@ class _RequestSheetState extends State<RequestSheet> {
         final key = state.action == RequestAction.approve
             ? 'allowance.sheet.approvedDone'
             : 'allowance.sheet.declinedDone';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(key.tr())));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(key.tr())));
         cubit.acknowledgeAction();
         if (context.canPop()) context.pop();
       case RequestActionStatus.failure:
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(allowanceErrorMessage(state.actionErrorCode))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(allowanceErrorMessage(state.actionErrorCode))),
+        );
         cubit.acknowledgeAction();
       case RequestActionStatus.cancelled:
         // Cancelling the unlock is not an error: nothing was sent.
@@ -129,7 +158,10 @@ class _RequestSheetState extends State<RequestSheet> {
           appBar: AppBar(
             title: Text('allowance.sheet.title'.tr()),
             bottom: state.working
-                ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
+                ? const PreferredSize(
+                    preferredSize: Size.fromHeight(2),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  )
                 : null,
           ),
           body: request == null
@@ -138,7 +170,10 @@ class _RequestSheetState extends State<RequestSheet> {
                       ? const CircularProgressIndicator()
                       : Padding(
                           padding: const EdgeInsets.all(AppConstants.spacingMd),
-                          child: AllowanceErrorText(state.errorCode, textAlign: TextAlign.center),
+                          child: AllowanceErrorText(
+                            state.errorCode,
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                 )
               : _Body(
@@ -148,7 +183,8 @@ class _RequestSheetState extends State<RequestSheet> {
                   onApproveFull: () => _approveFull(request),
                   onApproveOther: () => _approveOther(request),
                   onDecline: () => _decline(request),
-                  alreadyAnswered: state.actionErrorCode == 'REQUEST_ALREADY_RESOLVED' ||
+                  alreadyAnswered:
+                      state.actionErrorCode == 'REQUEST_ALREADY_RESOLVED' ||
                       request.status != RequestStatus.pending,
                 ),
         );
@@ -193,10 +229,18 @@ class _Body extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'allowance.sheet.asking'.tr(namedArgs: {'name': request.childName}),
+                    'allowance.sheet.asking'.tr(
+                      namedArgs: {'name': request.childName},
+                    ),
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
-                  MoneyText(request.amount, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                  MoneyText(
+                    request.amount,
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -220,11 +264,17 @@ class _Body extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 20),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppColors.warning,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'allowance.sheet.exceedsMax'.tr(namedArgs: {'name': request.childName}),
+                    'allowance.sheet.exceedsMax'.tr(
+                      namedArgs: {'name': request.childName},
+                    ),
                     style: const TextStyle(fontSize: 13),
                   ),
                 ),
@@ -254,9 +304,17 @@ class _Body extends StatelessWidget {
           const SizedBox(height: AppConstants.spacingSm),
           FilledButton(
             onPressed: working ? null : onApproveFull,
-            child: Text('allowance.sheet.approveFull'.tr(namedArgs: {
-              'amount': formatMoney(request.amount, locale, currency: 'allowance.currency'.tr()),
-            })),
+            child: Text(
+              'allowance.sheet.approveFull'.tr(
+                namedArgs: {
+                  'amount': formatMoney(
+                    request.amount,
+                    locale,
+                    currency: 'allowance.currency'.tr(),
+                  ),
+                },
+              ),
+            ),
           ),
           const SizedBox(height: AppConstants.spacingSm),
           OutlinedButton(

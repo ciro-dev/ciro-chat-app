@@ -73,7 +73,11 @@ class RecordingsRepositoryImpl implements RecordingsRepository {
     String? sharedMessageId,
   }) async {
     try {
-      await _dataSource.updateShareStatus(id, status, sharedMessageId: sharedMessageId);
+      await _dataSource.updateShareStatus(
+        id,
+        status,
+        sharedMessageId: sharedMessageId,
+      );
       return const Right(null);
     } catch (e) {
       return Left(ServerFailure(e.toString()));

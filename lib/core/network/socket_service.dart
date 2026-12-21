@@ -3,7 +3,8 @@ import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
-import 'package:ciro_chat_app/core/network/dio_client.dart' show globalOnUnauthorizedRedirect;
+import 'package:ciro_chat_app/core/network/dio_client.dart'
+    show globalOnUnauthorizedRedirect;
 import 'package:ciro_chat_app/core/network/socket_events.dart';
 import 'package:ciro_chat_app/core/error/revocation_exception.dart';
 import 'package:ciro_chat_app/core/services/token_refresh_service.dart';
@@ -23,42 +24,58 @@ class SocketService {
   /// MapCubit (live marker status) must independently receive every
   /// `userStatus` event — a single-assignment callback would let one
   /// feature silently clobber the other's listener.
-  final List<void Function(String userId, bool isOnline)>
-  _userStatusListeners = [];
+  final List<void Function(String userId, bool isOnline)> _userStatusListeners =
+      [];
 
-  void addUserStatusListener(void Function(String userId, bool isOnline) listener) {
+  void addUserStatusListener(
+    void Function(String userId, bool isOnline) listener,
+  ) {
     _userStatusListeners.add(listener);
   }
 
-  void removeUserStatusListener(void Function(String userId, bool isOnline) listener) {
+  void removeUserStatusListener(
+    void Function(String userId, bool isOnline) listener,
+  ) {
     _userStatusListeners.remove(listener);
   }
 
   // ── Kids allowance (026) — multicast, several Cubits listen at once ──────
-  final List<void Function(Map<String, dynamic> data)> _allowanceUpdatedListeners = [];
-  final List<void Function(Map<String, dynamic> data)> _allowanceRequestCreatedListeners = [];
-  final List<void Function(Map<String, dynamic> data)> _allowanceRequestResolvedListeners = [];
-  final List<void Function(Map<String, dynamic> data)> _familyLinkClaimedListeners = [];
+  final List<void Function(Map<String, dynamic> data)>
+  _allowanceUpdatedListeners = [];
+  final List<void Function(Map<String, dynamic> data)>
+  _allowanceRequestCreatedListeners = [];
+  final List<void Function(Map<String, dynamic> data)>
+  _allowanceRequestResolvedListeners = [];
+  final List<void Function(Map<String, dynamic> data)>
+  _familyLinkClaimedListeners = [];
 
-  void addAllowanceUpdatedListener(void Function(Map<String, dynamic> data) listener) =>
-      _allowanceUpdatedListeners.add(listener);
-  void removeAllowanceUpdatedListener(void Function(Map<String, dynamic> data) listener) =>
-      _allowanceUpdatedListeners.remove(listener);
+  void addAllowanceUpdatedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _allowanceUpdatedListeners.add(listener);
+  void removeAllowanceUpdatedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _allowanceUpdatedListeners.remove(listener);
 
-  void addAllowanceRequestCreatedListener(void Function(Map<String, dynamic> data) listener) =>
-      _allowanceRequestCreatedListeners.add(listener);
-  void removeAllowanceRequestCreatedListener(void Function(Map<String, dynamic> data) listener) =>
-      _allowanceRequestCreatedListeners.remove(listener);
+  void addAllowanceRequestCreatedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _allowanceRequestCreatedListeners.add(listener);
+  void removeAllowanceRequestCreatedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _allowanceRequestCreatedListeners.remove(listener);
 
-  void addAllowanceRequestResolvedListener(void Function(Map<String, dynamic> data) listener) =>
-      _allowanceRequestResolvedListeners.add(listener);
-  void removeAllowanceRequestResolvedListener(void Function(Map<String, dynamic> data) listener) =>
-      _allowanceRequestResolvedListeners.remove(listener);
+  void addAllowanceRequestResolvedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _allowanceRequestResolvedListeners.add(listener);
+  void removeAllowanceRequestResolvedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _allowanceRequestResolvedListeners.remove(listener);
 
-  void addFamilyLinkClaimedListener(void Function(Map<String, dynamic> data) listener) =>
-      _familyLinkClaimedListeners.add(listener);
-  void removeFamilyLinkClaimedListener(void Function(Map<String, dynamic> data) listener) =>
-      _familyLinkClaimedListeners.remove(listener);
+  void addFamilyLinkClaimedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _familyLinkClaimedListeners.add(listener);
+  void removeFamilyLinkClaimedListener(
+    void Function(Map<String, dynamic> data) listener,
+  ) => _familyLinkClaimedListeners.remove(listener);
 
   void _dispatch(
     List<void Function(Map<String, dynamic> data)> listeners,
@@ -83,7 +100,8 @@ class SocketService {
     List<String> clientMessageIds, {
     int? readByCount,
     int? participantCount,
-  })? onMessageRead;
+  })?
+  onMessageRead;
 
   /// Fired when WE receive a new message from another user.
   void Function(Map<String, dynamic> data)? onNewMessage;
@@ -138,9 +156,22 @@ class SocketService {
   void Function(Map<String, dynamic> data)? onGroupCallEnded;
 
   // ── Screen share callbacks (set by CallCubit) ────────────────────────────
-  void Function(String chatRoomId, String userId, String userName, bool isSharing, bool withAudio)? onScreenShareStateChanged;
+  void Function(
+    String chatRoomId,
+    String userId,
+    String userName,
+    bool isSharing,
+    bool withAudio,
+  )?
+  onScreenShareStateChanged;
   void Function(String chatRoomId)? onScreenShareAccepted;
-  void Function(String chatRoomId, String activeSharerUserId, String activeSharerName, String reason)? onScreenShareRejected;
+  void Function(
+    String chatRoomId,
+    String activeSharerUserId,
+    String activeSharerName,
+    String reason,
+  )?
+  onScreenShareRejected;
 
   // ── Status updates callbacks ──────────────────────────────────────────────
   void Function(Map<String, dynamic> data)? onStatusReceived;
@@ -261,7 +292,9 @@ class SocketService {
       final map = Map<String, dynamic>.from(data);
       final id = map['clientMessageId']?.toString();
       final createdAtStr = map['createdAt']?.toString();
-      final createdAt = createdAtStr != null ? DateTime.tryParse(createdAtStr) : null;
+      final createdAt = createdAtStr != null
+          ? DateTime.tryParse(createdAtStr)
+          : null;
       if (id != null && id.isNotEmpty) onMessageSent?.call(id, createdAt);
     });
 
@@ -271,7 +304,8 @@ class SocketService {
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final ids = map['clientMessageIds'] as List<dynamic>?;
-      if (ids != null) onMessageDelivered?.call(ids.map((e) => e.toString()).toList());
+      if (ids != null)
+        onMessageDelivered?.call(ids.map((e) => e.toString()).toList());
     });
 
     // RECIPIENT read the message: delivered → read (2 blue ticks)
@@ -333,7 +367,9 @@ class SocketService {
 
     _socket?.on('callEnded', (data) {
       debugPrint('[CALL] callEnded: $data');
-      onCallEnded?.call(data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{});
+      onCallEnded?.call(
+        data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{},
+      );
     });
 
     _socket?.on('callHandledElsewhere', (data) {
@@ -482,7 +518,13 @@ class SocketService {
       final isSharing = map['isSharing'] == true;
       final withAudio = map['withAudio'] == true;
       if (chatRoomId.isEmpty || userId.isEmpty) return;
-      onScreenShareStateChanged?.call(chatRoomId, userId, userName, isSharing, withAudio);
+      onScreenShareStateChanged?.call(
+        chatRoomId,
+        userId,
+        userName,
+        isSharing,
+        withAudio,
+      );
     });
 
     _socket?.on('screenShareAccepted', (data) {
@@ -503,18 +545,31 @@ class SocketService {
       final activeSharerName = map['activeSharerName']?.toString() ?? '';
       final reason = map['reason']?.toString() ?? '';
       if (chatRoomId.isEmpty) return;
-      onScreenShareRejected?.call(chatRoomId, activeSharerUserId, activeSharerName, reason);
+      onScreenShareRejected?.call(
+        chatRoomId,
+        activeSharerUserId,
+        activeSharerName,
+        reason,
+      );
     });
 
     // ── Kids allowance events (026, contracts/socket-events.md) ───────────
-    _socket?.on(SocketEvents.allowanceUpdated,
-        (data) => _dispatch(_allowanceUpdatedListeners, data));
-    _socket?.on(SocketEvents.allowanceRequestCreated,
-        (data) => _dispatch(_allowanceRequestCreatedListeners, data));
-    _socket?.on(SocketEvents.allowanceRequestResolved,
-        (data) => _dispatch(_allowanceRequestResolvedListeners, data));
-    _socket?.on(SocketEvents.familyLinkClaimed,
-        (data) => _dispatch(_familyLinkClaimedListeners, data));
+    _socket?.on(
+      SocketEvents.allowanceUpdated,
+      (data) => _dispatch(_allowanceUpdatedListeners, data),
+    );
+    _socket?.on(
+      SocketEvents.allowanceRequestCreated,
+      (data) => _dispatch(_allowanceRequestCreatedListeners, data),
+    );
+    _socket?.on(
+      SocketEvents.allowanceRequestResolved,
+      (data) => _dispatch(_allowanceRequestResolvedListeners, data),
+    );
+    _socket?.on(
+      SocketEvents.familyLinkClaimed,
+      (data) => _dispatch(_familyLinkClaimedListeners, data),
+    );
 
     // ── Translation events ────────────────────────────────────────────────
     _socket?.on(SocketEvents.translationSubscribed, (data) {
@@ -527,7 +582,11 @@ class SocketService {
           ? map['remainingSeconds'] as int
           : 0;
       if (speakerId.isEmpty) return;
-      onTranslationSubscribed?.call(speakerId, targetLanguage, remainingSeconds);
+      onTranslationSubscribed?.call(
+        speakerId,
+        targetLanguage,
+        remainingSeconds,
+      );
     });
 
     _socket?.on(SocketEvents.translationUnsubscribed, (data) {
@@ -654,7 +713,10 @@ class SocketService {
 
   /// Caller initiates a group call — backend fans out `incomingGroupCall` to room members.
   void requestGroupCall({required String chatRoomId, required bool isVideo}) {
-    _socket?.emit('requestGroupCall', {'chatRoomId': chatRoomId, 'isVideo': isVideo});
+    _socket?.emit('requestGroupCall', {
+      'chatRoomId': chatRoomId,
+      'isVideo': isVideo,
+    });
   }
 
   /// Invited member accepts the group call — backend issues a LiveKit token.

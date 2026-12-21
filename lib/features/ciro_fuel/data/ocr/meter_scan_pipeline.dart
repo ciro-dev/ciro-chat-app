@@ -6,7 +6,9 @@ import 'package:camera/camera.dart' show CameraImage;
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/services/scan_camera.dart';
+import '../../../../core/theme/app_constants.dart';
 import '../../domain/entities/fuel_enums.dart';
+import '../../domain/entities/value_mark.dart';
 import '../../domain/services/guide_box.dart';
 import 'frame_cropper.dart';
 import 'frame_gate.dart';
@@ -14,8 +16,12 @@ import 'guide_box_mapper.dart';
 import 'input_image_factory.dart';
 import 'ocr_engine.dart';
 import 'ocr_snapshot.dart';
+import 'photo_check.dart';
+import 'pixel_source.dart';
 import 'raw_frame.dart';
 import 'reading_stabilizer.dart';
+import 'text_size.dart';
+import 'value_mark_mapper.dart';
 
 /// Three recognizer errors in a row end the scan (smart-camera §3 step 8).
 class OcrUnavailable implements Exception {
@@ -43,10 +49,26 @@ class PipelineUpdate<C> {
     this.ocrRaw,
     this.evidence,
     this.snapshot,
+    this.marks = const [],
+    this.photoCheck = PhotoCheckResult.none,
+    this.textTooSmall = false,
   });
 
   final Map<ScanField, ScanFieldState> fields;
   final C? locked;
+
+  /// Even the tallest number in the box is too small to read well: the
+  /// driver should move closer (R51).
+  final bool textTooSmall;
+
+  /// With [locked]: the photo check of the locked frame (R47).
+  final PhotoCheckResult photoCheck;
+
+  /// The locked frame looks like a photo of a screen (FR-090).
+  bool get photoSuspected => photoCheck.suspected;
+
+  /// With [locked]: where each value was read on the evidence photo (R39).
+  final List<ValueMark> marks;
 
   /// The locked frame's recognised text, at most 4,000 characters.
   final String? ocrRaw;
@@ -83,6 +105,20 @@ typedef EvidenceWriter =
       String step,
     );
 
+/// Checks a locked frame for a photo of a screen; [crop] is the guide box in
+/// the frame's buffer pixels (R47).
+typedef PhotoCheckRunner =
+    Future<PhotoCheckResult> Function(RawFrame full, IntRect crop);
+
+/// Adds what the text alone can't give to a frame's candidate, from the
+/// crop's pixels in the text's coordinates: the fuel gauge (R48).
+typedef CandidateEnricher<C> =
+    C Function(C candidate, OcrSnapshot snapshot, PixelSource pixels);
+
+/// The photo check the readers use: [PhotoCheck.run] unless switched off.
+PhotoCheckRunner? get defaultPhotoCheck =>
+    AppConstants.kFuelPhotoCheck ? PhotoCheck.run : null;
+
 /// camera frames → gate → crop (+ full-frame copy) → recognizer → box filter →
 /// parser → stabilizer → [PipelineUpdate] (contracts/smart-camera.md §3).
 class MeterScanPipeline<C> {
@@ -92,6 +128,9 @@ class MeterScanPipeline<C> {
     required C? Function(OcrSnapshot) parse,
     required ReadingStabilizer<C> stabilizer,
     required EvidenceWriter writeEvidence,
+    Map<MarkedValue, IntRect> Function(C locked)? boxesOf,
+    CandidateEnricher<C>? enrich,
+    PhotoCheckRunner? photoCheck,
     FrameGate? gate,
     bool preRotateCrops = false,
     this.maxConsecutiveErrors = 3,
@@ -101,6 +140,9 @@ class MeterScanPipeline<C> {
        _parse = parse,
        _stabilizer = stabilizer,
        _writeEvidence = writeEvidence,
+       _boxesOf = boxesOf,
+       _enrich = enrich,
+       _photoCheck = photoCheck,
        _gate = gate ?? FrameGate(),
        _preRotate = preRotateCrops,
        _now = clock ?? DateTime.now;
@@ -110,12 +152,25 @@ class MeterScanPipeline<C> {
   final C? Function(OcrSnapshot) _parse;
   final ReadingStabilizer<C> _stabilizer;
   final EvidenceWriter _writeEvidence;
+
+  /// The locked candidate's boxes, in the upright crop's pixels.
+  final Map<MarkedValue, IntRect> Function(C locked)? _boxesOf;
+
+  /// Runs on each frame the parser found a candidate in; `null`: none.
+  final CandidateEnricher<C>? _enrich;
+
+  /// `null`: no photo check (switched off, or a reader that has none).
+  final PhotoCheckRunner? _photoCheck;
   final FrameGate _gate;
   final bool _preRotate;
   final int maxConsecutiveErrors;
   final DateTime Function() _now;
 
   final _stats = StreamController<FrameStats>.broadcast();
+  final _sizeHint = TextSizeHint();
+
+  /// The last text logged in a debug build, so each new one prints once.
+  String? _lastOcrLog;
 
   StreamController<PipelineUpdate<C>>? _out;
   StreamSubscription<CameraImage>? _sub;
@@ -129,11 +184,18 @@ class MeterScanPipeline<C> {
   Stream<FrameStats> get stats => _stats.stream;
 
   /// Starts one scan. The stream ends after the lock (or with an error).
+  ///
+  /// [box] is in the portrait preview's fractions. [turnDegrees] is the
+  /// further clockwise turn that makes the text upright once the picture is
+  /// portrait: 270 when the phone is held on its side with its top to the
+  /// left (R53). The recognizer, the gauge reader, the evidence photo and
+  /// its marks all see the picture turned that way.
   Stream<PipelineUpdate<C>> start({
     required GuideBox box,
     required Size previewSize,
     required String sessionId,
     required String step,
+    int turnDegrees = 0,
   }) {
     _teardownSync();
     _finished = false;
@@ -142,11 +204,14 @@ class MeterScanPipeline<C> {
     _dropped = 0;
     _stabilizer.reset();
     _gate.reset();
+    _sizeHint.reset();
+    _lastOcrLog = null;
     _engine = _engineFactory();
     final out = StreamController<PipelineUpdate<C>>(onCancel: stop);
     _out = out;
     _sub = _source.frames().listen(
-      (image) => _onFrame(image, box, previewSize, sessionId, step),
+      (image) =>
+          _onFrame(image, box, previewSize, turnDegrees, sessionId, step),
       onError: (Object e, StackTrace st) => _fail(e, st),
     );
     return out.stream;
@@ -161,6 +226,7 @@ class MeterScanPipeline<C> {
     CameraImage image,
     GuideBox box,
     Size previewSize,
+    int turnDegrees,
     String sessionId,
     String step,
   ) {
@@ -173,14 +239,18 @@ class MeterScanPipeline<C> {
     final RawFrame full;
     RawFrame crop;
     final int rotation;
+    final IntRect rect;
     try {
       final raw = RawFrame.fromCameraImage(image);
-      rotation = _rotationFor(raw);
-      final rect = GuideBoxMapper.toBuffer(
+      // The box maps through the turn the preview shows; the text needs the
+      // driver's turn on top of it.
+      final portrait = _rotationFor(raw);
+      rotation = (portrait + turnDegrees) % 360;
+      rect = GuideBoxMapper.toBuffer(
         guide: box.toRect(previewSize),
         previewSize: previewSize,
         bufferSize: Size(raw.width.toDouble(), raw.height.toDouble()),
-        rotationDegrees: rotation,
+        rotationDegrees: portrait,
       );
       crop = FrameCropper.crop(raw, rect);
       // The plugin reuses its buffers after this callback returns, so the
@@ -196,12 +266,13 @@ class MeterScanPipeline<C> {
       return;
     }
     final uiMicros = sw.elapsedMicroseconds;
-    unawaited(_process(crop, full, rotation, uiMicros, sessionId, step));
+    unawaited(_process(crop, full, rect, rotation, uiMicros, sessionId, step));
   }
 
   Future<void> _process(
     RawFrame crop,
     RawFrame full,
+    IntRect cropRect,
     int rotation,
     int uiMicros,
     String sessionId,
@@ -237,8 +308,25 @@ class MeterScanPipeline<C> {
     final w = turned ? crop.height : crop.width;
     final h = turned ? crop.width : crop.height;
     final inside = snapshot.within(IntRect(0, 0, w, h));
+    final wasSmall = _sizeHint.on;
+    final small = _sizeHint.add(inside);
 
-    final step0 = _stabilizer.add(_parse(inside));
+    var candidate = _parse(inside);
+    final enrich = _enrich;
+    if (candidate != null && enrich != null) {
+      try {
+        // The crop's pixels, seen the way the recognizer saw them.
+        candidate = enrich(
+          candidate,
+          inside,
+          UprightCrop(crop, _preRotate ? 0 : rotation),
+        );
+      } catch (e) {
+        debugPrint('[MeterScanPipeline] enrich failed: $e');
+      }
+    }
+    if (kDebugMode) _logOcr(inside, candidate);
+    final step0 = _stabilizer.add(candidate);
     _processed++;
     _stats.add(
       FrameStats(
@@ -251,11 +339,37 @@ class MeterScanPipeline<C> {
 
     final locked = step0.locked;
     if (locked != null) {
-      await _onLock(step0, locked, inside, full, rotation, sessionId, step);
-    } else if (step0.changed) {
-      _out?.add(PipelineUpdate<C>(fields: step0.fields));
+      await _onLock(
+        step0,
+        locked,
+        inside,
+        full,
+        cropRect,
+        rotation,
+        sessionId,
+        step,
+      );
+    } else if (step0.changed || small != wasSmall) {
+      _out?.add(PipelineUpdate<C>(fields: step0.fields, textTooSmall: small));
     }
     _gate.release();
+  }
+
+  /// Debug builds print each new text the recognizer returns, with where
+  /// each line sits and how tall it is, and what the parser made of it, so a
+  /// field test shows why a value was or wasn't read (2026-12-19).
+  void _logOcr(OcrSnapshot inside, C? candidate) {
+    final lines = [
+      for (final l in inside.lines)
+        '"${l.text}" @${l.box.left},${l.box.top} h${l.box.height}',
+    ];
+    final text = lines.isEmpty ? '(no text)' : lines.join(' | ');
+    final small = TextSize.tooSmall(inside) == true ? ' · text too small' : '';
+    var msg = 'ocr $text → ${candidate ?? 'no reading'}$small';
+    if (msg == _lastOcrLog) return;
+    _lastOcrLog = msg;
+    if (msg.length > 1500) msg = '${msg.substring(0, 1500)}…';
+    debugPrint('[MeterScanPipeline] $msg');
   }
 
   Future<void> _onLock(
@@ -263,17 +377,31 @@ class MeterScanPipeline<C> {
     C locked,
     OcrSnapshot snapshot,
     RawFrame full,
+    IntRect cropRect,
     int rotation,
     String sessionId,
     String stepName,
   ) async {
     final out = _out;
     if (out == null) return;
+    if (kDebugMode) debugPrint('[MeterScanPipeline] locked: $locked');
     // 1. Stop the camera stream. Later frames are dropped by `_finished`.
     _finished = true;
     await _sub?.cancel();
     _sub = null;
-    // 2. The evidence photo is the frame that completed the lock: the third
+    // 2. The photo check, on the raw frame: the JPEG loses the fine pattern
+    //    it looks for (R47). A failed check is no evidence.
+    var check = PhotoCheckResult.none;
+    final runCheck = _photoCheck;
+    if (runCheck != null) {
+      try {
+        check = await runCheck(full, cropRect);
+      } catch (e) {
+        debugPrint('[MeterScanPipeline] photo check failed: $e');
+      }
+      if (check.suspected) debugPrint('[MeterScanPipeline] $check');
+    }
+    // 3. The evidence photo is the frame that completed the lock: the third
     //    equal frame. The gate keeps one frame in flight, so no newer frame
     //    can overtake it.
     try {
@@ -287,12 +415,37 @@ class MeterScanPipeline<C> {
           ocrRaw: ocrRaw,
           evidence: PipelineEvidence(file, _now()),
           snapshot: snapshot,
+          marks: _marksOf(locked, full, cropRect, rotation),
+          photoCheck: check,
         ),
       );
     } catch (e, st) {
       out.addError(e, st);
     }
     await _closeOut();
+  }
+
+  /// The locked values' boxes as marks on the evidence photo: the whole
+  /// [full] frame turned upright by [rotation] (R39).
+  List<ValueMark> _marksOf(
+    C locked,
+    RawFrame full,
+    IntRect crop,
+    int rotation,
+  ) {
+    final boxes = _boxesOf?.call(locked);
+    if (boxes == null) return const [];
+    return [
+      for (final e in boxes.entries)
+        ?ValueMarkMapper.toPhoto(
+          e.key,
+          e.value,
+          crop: crop,
+          bufferWidth: full.width,
+          bufferHeight: full.height,
+          rotationDegrees: rotation,
+        ),
+    ];
   }
 
   void _countError(Object e, StackTrace st) {

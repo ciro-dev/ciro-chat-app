@@ -15,7 +15,11 @@ class NotificationAction extends Equatable {
   final String requestId;
   final String childId;
 
-  const NotificationAction({required this.actionId, required this.requestId, required this.childId});
+  const NotificationAction({
+    required this.actionId,
+    required this.requestId,
+    required this.childId,
+  });
 
   static const String approveFull = 'APPROVE_FULL';
   static const String decline = 'DECLINE';
@@ -26,7 +30,8 @@ class NotificationAction extends Equatable {
     final map = Map<String, dynamic>.from(value);
     final actionId = map['actionId']?.toString() ?? '';
     final requestId = map['requestId']?.toString() ?? '';
-    if (requestId.isEmpty || (actionId != approveFull && actionId != decline)) return null;
+    if (requestId.isEmpty || (actionId != approveFull && actionId != decline))
+      return null;
     return NotificationAction(
       actionId: actionId,
       requestId: requestId,
@@ -114,7 +119,10 @@ class NotificationActionService {
         return;
       }
       final result = action.actionId == NotificationAction.approveFull
-          ? (await _requests.approve(action.requestId, request.amount)).map((_) => true)
+          ? (await _requests.approve(
+              action.requestId,
+              request.amount,
+            )).map((_) => true)
           : (await _requests.decline(action.requestId)).map((_) => true);
       // A 409 (answered elsewhere), insufficient funds or any other failure:
       // show the real state in the sheet.

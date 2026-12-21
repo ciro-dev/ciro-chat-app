@@ -31,11 +31,16 @@ class MapAvatarMarker extends StatelessWidget {
               Container(
                 // Outer status ring (WhatsApp/Instagram "active story"
                 // convention) — same accent color used in marker_icon_factory.
-                padding: user.hasActiveStatus ? const EdgeInsets.all(3) : EdgeInsets.zero,
+                padding: user.hasActiveStatus
+                    ? const EdgeInsets.all(3)
+                    : EdgeInsets.zero,
                 decoration: user.hasActiveStatus
                     ? BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFFF9800), width: 3),
+                        border: Border.all(
+                          color: const Color(0xFFFF9800),
+                          width: 3,
+                        ),
                       )
                     : null,
                 child: Container(

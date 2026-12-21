@@ -84,6 +84,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _roomDisconnected = true;
     _room?.disconnect();
   }
+
   // Live translation (reuses the group-call subsystem for the 1:1 remote party).
   late final TranslationCubit _translationCubit = getIt<TranslationCubit>();
   // Screen share
@@ -154,12 +155,12 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       final user =
           (authState.userData?['user'] as Map<String, dynamic>?) ??
           authState.userData;
-      _localUserId =
-          (user?['_id'] ?? user?['id'])?.toString() ?? '';
+      _localUserId = (user?['_id'] ?? user?['id'])?.toString() ?? '';
       _localUserName = user?['phoneNumber']?.toString() ?? '';
     }
 
-    if (widget.livekitToken.trim().isEmpty || widget.livekitUrl.trim().isEmpty) {
+    if (widget.livekitToken.trim().isEmpty ||
+        widget.livekitUrl.trim().isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) Navigator.of(context).pop();
       });
@@ -172,19 +173,25 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       _sideEventSub = cubit.sideEvents.listen((event) {
         if (!mounted) return;
         if (event is CallScreenShareConflict) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('${event.activeSharerName} is already sharing. Ask them to stop first.'),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${event.activeSharerName} is already sharing. Ask them to stop first.',
+              ),
+            ),
+          );
         } else if (event is CallScreenShareDenied) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: const Text(
-              'Permission required to share your screen. Enable it in device settings.',
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Permission required to share your screen. Enable it in device settings.',
+              ),
+              action: SnackBarAction(
+                label: 'Settings',
+                onPressed: openAppSettings,
+              ),
             ),
-            action: SnackBarAction(
-              label: 'Settings',
-              onPressed: openAppSettings,
-            ),
-          ));
+          );
         } else if (event is CallMuteRequested) {
           // C1 — native CallKit mute toggle reflected onto the LiveKit track.
           _room?.localParticipant?.setMicrophoneEnabled(!event.muted);
@@ -198,12 +205,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       _callStateSub = cubit.stream.listen((state) {
         if (!mounted) return;
         final newId = state is CallActive ? state.activeSharerUserId : '';
-        if (newId.isNotEmpty && newId != _localUserId && _prevSharerUserId.isEmpty) {
+        if (newId.isNotEmpty &&
+            newId != _localUserId &&
+            _prevSharerUserId.isEmpty) {
           final name = state is CallActive ? state.activeSharerName : '';
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('$name started sharing their screen'),
-            duration: const Duration(seconds: 2),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$name started sharing their screen'),
+              duration: const Duration(seconds: 2),
+            ),
+          );
         }
         _prevSharerUserId = newId;
       });
@@ -216,7 +227,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     final cubit = ctx.read<CallCubit>();
     final s = cubit.state;
     if (s is CallActive && s.isLocallySharingScreen) {
-      await cubit.stopScreenShare(localUserId: _localUserId, localUserName: _localUserName);
+      await cubit.stopScreenShare(
+        localUserId: _localUserId,
+        localUserName: _localUserName,
+      );
       return;
     }
     // Only one participant may share at a time.
@@ -242,8 +256,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   void _showMoreOptions() {
     final s = context.read<CallCubit>().state;
     final isSharing = s is CallActive && s.isLocallySharingScreen;
-    final isTranslating = _translationCubit.state.subscriptions.values
-        .any((x) => x.status != TranslationStatus.off);
+    final isTranslating = _translationCubit.state.subscriptions.values.any(
+      (x) => x.status != TranslationStatus.off,
+    );
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -296,10 +311,15 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     switch (result) {
       case TranslationToggleOn(targetLanguage: final lang):
         if (!isEnabled) {
-          _translationCubit.subscribe(speakerId: speakerId, targetLanguage: lang);
+          _translationCubit.subscribe(
+            speakerId: speakerId,
+            targetLanguage: lang,
+          );
         } else if (sub.targetLanguage != lang) {
           _translationCubit.changeLanguage(
-              speakerId: speakerId, targetLanguage: lang);
+            speakerId: speakerId,
+            targetLanguage: lang,
+          );
         }
       case TranslationToggleOff():
         if (isEnabled) _translationCubit.unsubscribe(speakerId);
@@ -407,7 +427,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       if (mounted) {
         setState(() => _isConnecting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to connect: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Failed to connect: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -420,13 +443,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         _hasRemoteParticipantJoined = true;
       }
 
-      final isDisconnected = _room?.connectionState == ConnectionState.disconnected;
+      final isDisconnected =
+          _room?.connectionState == ConnectionState.disconnected;
 
       if (_room != null && !_isConnecting) {
         // Disconnect and pop ONLY if:
         // 1. The remote participant was here and left (isEmpty + joined flag) OR
         // 2. The entire room connection itself dropped.
-        if ((_room!.remoteParticipants.isEmpty && _hasRemoteParticipantJoined) || isDisconnected) {
+        if ((_room!.remoteParticipants.isEmpty &&
+                _hasRemoteParticipantJoined) ||
+            isDisconnected) {
           _disconnectRoom();
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
@@ -495,7 +521,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
             children: [
               const CircularProgressIndicator(color: Colors.white),
               const SizedBox(height: 20),
-              Text('Connecting to ${widget.contactName}...', style: const TextStyle(color: Colors.white, fontSize: 16)),
+              Text(
+                'Connecting to ${widget.contactName}...',
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+              ),
             ],
           ),
         ),
@@ -517,7 +546,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         backgroundColor: const Color(0xFF000000),
         body: BlocBuilder<CallCubit, CallState>(
           builder: (context, callState) {
-            final isSharing = callState is CallActive && callState.isLocallySharingScreen;
+            final isSharing =
+                callState is CallActive && callState.isLocallySharingScreen;
 
             String remoteSharerUserId = '';
             String remoteSharerName = '';
@@ -533,15 +563,19 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                   remoteSharerName = p.name.isNotEmpty ? p.name : p.identity;
                   final t = videoPub.track;
                   if (t is VideoTrack) remoteShareTrack = t;
-                  remoteSharerHasAudio = p.audioTrackPublications
-                      .any((a) => a.source == TrackSource.screenShareAudio);
+                  remoteSharerHasAudio = p.audioTrackPublications.any(
+                    (a) => a.source == TrackSource.screenShareAudio,
+                  );
                   break;
                 }
               }
             }
             final showRemoteTile = remoteSharerUserId.isNotEmpty;
-            final isMutedLocally = callState is CallActive &&
-                callState.mutedScreenAudioBySharerId.contains(remoteSharerUserId);
+            final isMutedLocally =
+                callState is CallActive &&
+                callState.mutedScreenAudioBySharerId.contains(
+                  remoteSharerUserId,
+                );
 
             VideoTrack? localShareTrack;
             if (isSharing) {
@@ -564,16 +598,18 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                 Positioned.fill(
                   child: showRemoteTile
                       ? (remoteShareTrack != null
-                          ? VideoTrackRenderer(
-                              remoteShareTrack,
-                              fit: VideoViewFit.cover,
-                            )
-                          : Container(
-                              color: Colors.black,
-                              child: const Center(
-                                child: CircularProgressIndicator(color: Colors.white54),
-                              ),
-                            ))
+                            ? VideoTrackRenderer(
+                                remoteShareTrack,
+                                fit: VideoViewFit.cover,
+                              )
+                            : Container(
+                                color: Colors.black,
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white54,
+                                  ),
+                                ),
+                              ))
                       : _ParticipantVideoView(
                           participant: remoteParticipant,
                           name: widget.contactName,
@@ -583,371 +619,488 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                 SafeArea(
                   child: LayoutBuilder(
                     builder: (context, constraints) => Stack(
-                    children: [
-                      // Tap empty space to toggle immersive controls (child
-                      // buttons/PIP claim their own taps).
-                      Positioned.fill(
-                        child: GestureDetector(
-                          onTap: _toggleControls,
-                          behavior: HitTestBehavior.opaque,
-                        ),
-                      ),
-                      // Top Bar
-                      Positioned(
-                        top: 16.resH,
-                        left: 16.resW,
-                        right: 16.resW,
-                        child: IgnorePointer(
-                          ignoring: !_controlsVisible,
-                          child: AnimatedOpacity(
-                            opacity: _controlsVisible ? 1 : 0,
-                            duration: const Duration(milliseconds: 220),
-                            child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 12.resW, vertical: 12.resH),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(24),
+                      children: [
+                        // Tap empty space to toggle immersive controls (child
+                        // buttons/PIP claim their own taps).
+                        Positioned.fill(
+                          child: GestureDetector(
+                            onTap: _toggleControls,
+                            behavior: HitTestBehavior.opaque,
                           ),
-                          child: Row(
-                            children: [
-                              GestureDetector(
-                                // Minimize the call into the floating window.
-                                onTap: _minimizeCall,
-                                child: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 28),
-                              ),
-                              SizedBox(width: 8.resW),
-                              
-                              // Avatar
-                              CircleAvatar(
-                                radius: 20.resW,
-                                backgroundColor: Colors.white.withOpacity(0.2),
-                                child: Text(
-                                  widget.contactName.isNotEmpty ? widget.contactName[0].toUpperCase() : '?', 
-                                  style: const TextStyle(color: Colors.white)
+                        ),
+                        // Top Bar
+                        Positioned(
+                          top: 16.resH,
+                          left: 16.resW,
+                          right: 16.resW,
+                          child: IgnorePointer(
+                            ignoring: !_controlsVisible,
+                            child: AnimatedOpacity(
+                              opacity: _controlsVisible ? 1 : 0,
+                              duration: const Duration(milliseconds: 220),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12.resW,
+                                  vertical: 12.resH,
                                 ),
-                              ),
-                              
-                              SizedBox(width: 12.resW),
-                              
-                              // Name & Timer
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                                child: Row(
                                   children: [
-                                    Text(
-                                      widget.contactName,
-                                      style: TextStyle(
+                                    GestureDetector(
+                                      // Minimize the call into the floating window.
+                                      onTap: _minimizeCall,
+                                      child: const Icon(
+                                        Icons.keyboard_arrow_down,
                                         color: Colors.white,
-                                        fontSize: 16.resSp,
-                                        fontWeight: FontWeight.bold,
+                                        size: 28,
                                       ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    Text(
-                                      _elapsedLabel, 
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 13.resSp,
+                                    SizedBox(width: 8.resW),
+
+                                    // Avatar
+                                    CircleAvatar(
+                                      radius: 20.resW,
+                                      backgroundColor: Colors.white.withOpacity(
+                                        0.2,
+                                      ),
+                                      child: Text(
+                                        widget.contactName.isNotEmpty
+                                            ? widget.contactName[0]
+                                                  .toUpperCase()
+                                            : '?',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+
+                                    SizedBox(width: 12.resW),
+
+                                    // Name & Timer
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            widget.contactName,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 16.resSp,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          Text(
+                                            _elapsedLabel,
+                                            style: TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 13.resSp,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    // Speaker Button
+                                    GestureDetector(
+                                      onTap: () =>
+                                          AudioRoutePickerSheet.show(context),
+                                      child: Container(
+                                        width: 44.resW,
+                                        height: 44.resW,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.2),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          _routeState.activeRoute ==
+                                                  AudioOutputRoute.speaker
+                                              ? Icons.volume_up
+                                              : Icons.volume_down,
+                                          color: Colors.white,
+                                          size: 22.resW,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.resW),
+
+                                    // End Call Button
+                                    GestureDetector(
+                                      onTap: () async {
+                                        await context
+                                            .read<CallCubit>()
+                                            .endCall();
+                                        _disconnectRoom();
+                                        if (context.mounted)
+                                          context.go(AppRouterName.home);
+                                      },
+                                      child: Container(
+                                        width: 44.resW,
+                                        height: 44.resW,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFE53935),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.call_end,
+                                          color: Colors.white,
+                                          size: 22.resW,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              
-                              // Speaker Button
-                              GestureDetector(
-                                onTap: () => AudioRoutePickerSheet.show(context),
-                                child: Container(
-                                  width: 44.resW,
-                                  height: 44.resW,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    _routeState.activeRoute == AudioOutputRoute.speaker ? Icons.volume_up : Icons.volume_down,
-                                    color: Colors.white,
-                                    size: 22.resW,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 8.resW),
-                              
-                              // End Call Button
-                              GestureDetector(
-                                onTap: () async {
-                                  await context.read<CallCubit>().endCall();
-                                  _disconnectRoom();
-                                  if (context.mounted) context.go(AppRouterName.home);
-                                },
-                                child: Container(
-                                  width: 44.resW,
-                                  height: 44.resW,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFE53935),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.call_end,
-                                    color: Colors.white,
-                                    size: 22.resW,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                          ),
-                        ),
-                      ),
-
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOut,
-                        left: _pipOffset.dx,
-                        top: _pipOffset.dy,
-                        child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanEnd: (_) => _snapPipToCorner(constraints),
-                  onPanUpdate: (details) {
-                    setState(() {
-                      double newX = _pipOffset.dx + details.delta.dx;
-                      double newY = _pipOffset.dy + details.delta.dy;
-
-                      final maxX = (constraints.maxWidth - _pipW.resR) > 0.0
-                          ? (constraints.maxWidth - _pipW.resR)
-                          : 0.0;
-                      final maxY = (constraints.maxHeight - _pipH.resR) > 0.0
-                          ? (constraints.maxHeight - _pipH.resR)
-                          : 0.0;
-
-                      newX = newX.clamp(0.0, maxX);
-                      newY = newY.clamp(0.0, maxY);
-
-                      _pipOffset = Offset(newX, newY);
-                    });
-                  },
-                  child: AbsorbPointer(
-                    child: Container(
-                              width: 100.resR,
-                              height: 170.resR,
-                              decoration: BoxDecoration(
-                                color: Colors.transparent, 
-                                borderRadius: BorderRadius.circular(24.resR),
-                              ),
-                              alignment: Alignment.center,
-                              clipBehavior: Clip.antiAlias,
-                              child: isSharing
-                                ? (localShareTrack != null
-                                    ? VideoTrackRenderer(localShareTrack)
-                                    : Container(
-                                        color: Colors.black87,
-                                        child: const Center(
-                                          child: Icon(Icons.screen_share, color: Colors.white),
-                                        ),
-                                      ))
-                                : _ParticipantVideoView(
-                                  participant: localParticipant,
-                                  isLocal: true,
-                                  name: 'Me',
-                                ),
                             ),
-                  ),
-                        ),
-                      ),
-
-                      // Live translation captions (subscribed via ≡ → Translate)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 130.resH,
-                        child: IgnorePointer(
-                          child: SubtitleOverlayWidget(
-                            transcript: _translationCubit.transcriptList,
-                            participants:
-                                _room?.remoteParticipants.values.toList() ??
-                                    const [],
                           ),
                         ),
-                      ),
 
-                      // Bottom Controls & Filters
-                      Positioned(
-                        bottom: 24.resH,
-                        left: 16.resW,
-                        right: 16.resW,
-                        child: IgnorePointer(
-                          ignoring: !_controlsVisible,
-                          child: AnimatedOpacity(
-                            opacity: _controlsVisible ? 1 : 0,
-                            duration: const Duration(milliseconds: 220),
-                            child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Horizontal Filter Selection List
-                            if (_isEmojiOpen)
-                              Container(
-                                height: 90.resR,
-                                margin: EdgeInsets.only(bottom: 16.resH),
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    PageView.builder(
-                                      controller: _filterPageController,
-                                      onPageChanged: (index) {
-                                        setState(() {
-                                          _selectedFilterIndex = index;
-                                        });
-                                      },
-                                      itemCount: 10,
-                                      itemBuilder: (context, index) {
-                                        final isSelected = _selectedFilterIndex == index;
-                                        // The image fits inside the ring
-                                        final size = isSelected ? 65.resR : 55.resR;
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                          left: _pipOffset.dx,
+                          top: _pipOffset.dy,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanEnd: (_) => _snapPipToCorner(constraints),
+                            onPanUpdate: (details) {
+                              setState(() {
+                                double newX = _pipOffset.dx + details.delta.dx;
+                                double newY = _pipOffset.dy + details.delta.dy;
 
-                                        if (index == 0) {
-                                          // Empty state (no filter)
-                                          return const SizedBox();
-                                        }
+                                final maxX =
+                                    (constraints.maxWidth - _pipW.resR) > 0.0
+                                    ? (constraints.maxWidth - _pipW.resR)
+                                    : 0.0;
+                                final maxY =
+                                    (constraints.maxHeight - _pipH.resR) > 0.0
+                                    ? (constraints.maxHeight - _pipH.resR)
+                                    : 0.0;
 
-                                        return Center(
-                                          child: AnimatedContainer(
-                                            duration: const Duration(milliseconds: 200),
-                                            width: size,
-                                            height: size,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              image: DecorationImage(
-                                                image: NetworkImage('https://picsum.photos/seed/${index + 40}/100/100'),
-                                                fit: BoxFit.cover,
+                                newX = newX.clamp(0.0, maxX);
+                                newY = newY.clamp(0.0, maxY);
+
+                                _pipOffset = Offset(newX, newY);
+                              });
+                            },
+                            child: AbsorbPointer(
+                              child: Container(
+                                width: 100.resR,
+                                height: 170.resR,
+                                decoration: BoxDecoration(
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(24.resR),
+                                ),
+                                alignment: Alignment.center,
+                                clipBehavior: Clip.antiAlias,
+                                child: isSharing
+                                    ? (localShareTrack != null
+                                          ? VideoTrackRenderer(localShareTrack)
+                                          : Container(
+                                              color: Colors.black87,
+                                              child: const Center(
+                                                child: Icon(
+                                                  Icons.screen_share,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ))
+                                    : _ParticipantVideoView(
+                                        participant: localParticipant,
+                                        isLocal: true,
+                                        name: 'Me',
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // Live translation captions (subscribed via ≡ → Translate)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 130.resH,
+                          child: IgnorePointer(
+                            child: SubtitleOverlayWidget(
+                              transcript: _translationCubit.transcriptList,
+                              participants:
+                                  _room?.remoteParticipants.values.toList() ??
+                                  const [],
+                            ),
+                          ),
+                        ),
+
+                        // Bottom Controls & Filters
+                        Positioned(
+                          bottom: 24.resH,
+                          left: 16.resW,
+                          right: 16.resW,
+                          child: IgnorePointer(
+                            ignoring: !_controlsVisible,
+                            child: AnimatedOpacity(
+                              opacity: _controlsVisible ? 1 : 0,
+                              duration: const Duration(milliseconds: 220),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Horizontal Filter Selection List
+                                  if (_isEmojiOpen)
+                                    Container(
+                                      height: 90.resR,
+                                      margin: EdgeInsets.only(bottom: 16.resH),
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          PageView.builder(
+                                            controller: _filterPageController,
+                                            onPageChanged: (index) {
+                                              setState(() {
+                                                _selectedFilterIndex = index;
+                                              });
+                                            },
+                                            itemCount: 10,
+                                            itemBuilder: (context, index) {
+                                              final isSelected =
+                                                  _selectedFilterIndex == index;
+                                              // The image fits inside the ring
+                                              final size = isSelected
+                                                  ? 65.resR
+                                                  : 55.resR;
+
+                                              if (index == 0) {
+                                                // Empty state (no filter)
+                                                return const SizedBox();
+                                              }
+
+                                              return Center(
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(
+                                                    milliseconds: 200,
+                                                  ),
+                                                  width: size,
+                                                  height: size,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    image: DecorationImage(
+                                                      image: NetworkImage(
+                                                        'https://picsum.photos/seed/${index + 40}/100/100',
+                                                      ),
+                                                      fit: BoxFit.cover,
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+
+                                          // Fixed White Ring in the center
+                                          IgnorePointer(
+                                            child: Container(
+                                              width: 75.resR,
+                                              height: 75.resR,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: Colors.white,
+                                                  width: 4,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        );
-                                      },
+                                        ],
+                                      ),
                                     ),
-                                    
-                                    // Fixed White Ring in the center
-                                    IgnorePointer(
+
+                                  // Pre-join status text
+                                  Text(
+                                    'Friends can see you before joining',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13.resSp,
+                                    ),
+                                  ),
+                                  SizedBox(height: 16.resH),
+
+                                  // Bottom Glassmorphism Bar
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      40.resR,
+                                    ),
+                                    child: BackdropFilter(
+                                      filter: ui.ImageFilter.blur(
+                                        sigmaX: 15.0,
+                                        sigmaY: 15.0,
+                                      ),
                                       child: Container(
-                                        width: 75.resR,
-                                        height: 75.resR,
+                                        padding: EdgeInsets.symmetric(
+                                          vertical: 12.resH,
+                                          horizontal: 16.resW,
+                                        ),
                                         decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: Colors.white, 
-                                            width: 4,
-                                          ),
+                                          color: Colors.white.withOpacity(0.15),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            _buildIconBtn(
+                                              icon: _isCameraDisabled
+                                                  ? Icons.videocam_off
+                                                  : Icons.videocam_outlined,
+                                              isActive: _isCameraDisabled,
+                                              onTap: () async {
+                                                try {
+                                                  final targetDisabled =
+                                                      !_isCameraDisabled;
+                                                  // Enabling from a voice call: ensure camera permission,
+                                                  // then switch output to speaker (video default).
+                                                  if (!targetDisabled) {
+                                                    await [
+                                                      Permission.camera,
+                                                    ].request();
+                                                  }
+                                                  await _room!.localParticipant
+                                                      ?.setCameraEnabled(
+                                                        !targetDisabled,
+                                                      );
+                                                  await _audioRoute
+                                                      .applyDefaultForCall(
+                                                        isVideo:
+                                                            !targetDisabled,
+                                                      );
+                                                  setState(
+                                                    () => _isCameraDisabled =
+                                                        targetDisabled,
+                                                  );
+                                                } catch (e) {
+                                                  if (mounted)
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          'Failed: $e',
+                                                        ),
+                                                      ),
+                                                    );
+                                                }
+                                              },
+                                            ),
+                                            _buildIconBtn(
+                                              icon: Icons.cameraswitch_outlined,
+                                              isActive: false,
+                                              onTap: () async {
+                                                try {
+                                                  final track =
+                                                      _room!
+                                                              .localParticipant
+                                                              ?.videoTrackPublications
+                                                              .where(
+                                                                (p) =>
+                                                                    p.source ==
+                                                                    TrackSource
+                                                                        .camera,
+                                                              )
+                                                              .firstOrNull
+                                                              ?.track
+                                                          as LocalVideoTrack?;
+                                                  if (track != null) {
+                                                    await Helper.switchCamera(
+                                                      track.mediaStreamTrack,
+                                                    );
+                                                    setState(
+                                                      () => _isFrontCamera =
+                                                          !_isFrontCamera,
+                                                    );
+                                                  }
+                                                } catch (e) {
+                                                  if (mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          'Failed to switch camera: $e',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              },
+                                            ),
+                                            _buildIconBtn(
+                                              icon: _isMicMuted
+                                                  ? Icons.mic_off
+                                                  : Icons.mic_none,
+                                              isActive: _isMicMuted,
+                                              onTap: () async {
+                                                try {
+                                                  final targetMuted =
+                                                      !_isMicMuted;
+                                                  await _room!.localParticipant
+                                                      ?.setMicrophoneEnabled(
+                                                        !targetMuted,
+                                                      );
+                                                  if (!mounted) return;
+                                                  context
+                                                      .read<CallCubit>()
+                                                      .reportLocalMute(
+                                                        targetMuted,
+                                                      );
+                                                  setState(
+                                                    () => _isMicMuted =
+                                                        targetMuted,
+                                                  );
+                                                } catch (e) {
+                                                  if (mounted)
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          'Failed: $e',
+                                                        ),
+                                                      ),
+                                                    );
+                                                }
+                                              },
+                                            ),
+                                            _buildIconBtn(
+                                              icon:
+                                                  Icons.emoji_emotions_outlined,
+                                              isActive: _isEmojiOpen,
+                                              activeBgColor: Colors.white,
+                                              activeIconColor: Colors.black,
+                                              onTap: () {
+                                                setState(
+                                                  () => _isEmojiOpen =
+                                                      !_isEmojiOpen,
+                                                );
+                                              },
+                                            ),
+                                            _buildIconBtn(
+                                              icon: Icons.menu,
+                                              isActive: false,
+                                              onTap: _showMoreOptions,
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              
-                            // Pre-join status text
-                            Text(
-                              'Friends can see you before joining',
-                              style: TextStyle(color: Colors.white, fontSize: 13.resSp),
-                            ),
-                            SizedBox(height: 16.resH),
-
-                            // Bottom Glassmorphism Bar
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(40.resR),
-                              child: BackdropFilter(
-                                filter: ui.ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(vertical: 12.resH, horizontal: 16.resW),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.15),
                                   ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      _buildIconBtn(
-                                        icon: _isCameraDisabled ? Icons.videocam_off : Icons.videocam_outlined,
-                                        isActive: _isCameraDisabled,
-                                        onTap: () async {
-                                          try {
-                                            final targetDisabled = !_isCameraDisabled;
-                                            // Enabling from a voice call: ensure camera permission,
-                                            // then switch output to speaker (video default).
-                                            if (!targetDisabled) {
-                                              await [Permission.camera].request();
-                                            }
-                                            await _room!.localParticipant?.setCameraEnabled(!targetDisabled);
-                                            await _audioRoute.applyDefaultForCall(isVideo: !targetDisabled);
-                                            setState(() => _isCameraDisabled = targetDisabled);
-                                          } catch (e) {
-                                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
-                                          }
-                                        },
-                                      ),
-                                      _buildIconBtn(
-                                        icon: Icons.cameraswitch_outlined,
-                                        isActive: false,
-                                        onTap: () async {
-                                          try {
-                                            final track = _room!.localParticipant?.videoTrackPublications
-                                                .where((p) => p.source == TrackSource.camera)
-                                                .firstOrNull?.track as LocalVideoTrack?;
-                                            if (track != null) {
-                                              await Helper.switchCamera(track.mediaStreamTrack);
-                                              setState(() => _isFrontCamera = !_isFrontCamera);
-                                            }
-                                          } catch (e) {
-                                            if (mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                SnackBar(content: Text('Failed to switch camera: $e')),
-                                              );
-                                            }
-                                          }
-                                        },
-                                      ),
-                                      _buildIconBtn(
-                                        icon: _isMicMuted ? Icons.mic_off : Icons.mic_none,
-                                        isActive: _isMicMuted,
-                                        onTap: () async {
-                                          try {
-                                            final targetMuted = !_isMicMuted;
-                                            await _room!.localParticipant?.setMicrophoneEnabled(!targetMuted);
-                                            if (!mounted) return;
-                                            context.read<CallCubit>().reportLocalMute(targetMuted);
-                                            setState(() => _isMicMuted = targetMuted);
-                                          } catch (e) {
-                                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
-                                          }
-                                        },
-                                      ),
-                                      _buildIconBtn(
-                                        icon: Icons.emoji_emotions_outlined,
-                                        isActive: _isEmojiOpen,
-                                        activeBgColor: Colors.white,
-                                        activeIconColor: Colors.black,
-                                        onTap: () {
-                                          setState(() => _isEmojiOpen = !_isEmojiOpen);
-                                        },
-                                      ),
-                                      _buildIconBtn(
-                                        icon: Icons.menu,
-                                        isActive: false,
-                                        onTap: _showMoreOptions,
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -959,8 +1112,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   Widget _buildIconBtn({
-    required IconData icon, 
-    required VoidCallback onTap, 
+    required IconData icon,
+    required VoidCallback onTap,
     bool isActive = false,
     Color? activeBgColor,
     Color? activeIconColor,
@@ -971,14 +1124,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         width: 52.resR,
         height: 52.resR,
         decoration: BoxDecoration(
-          color: isActive 
-            ? (activeBgColor ?? Colors.white.withOpacity(0.4)) 
-            : Colors.white.withOpacity(0.15),
+          color: isActive
+              ? (activeBgColor ?? Colors.white.withOpacity(0.4))
+              : Colors.white.withOpacity(0.15),
           shape: BoxShape.circle,
         ),
         child: Icon(
-          icon, 
-          color: isActive ? (activeIconColor ?? Colors.white) : Colors.white, 
+          icon,
+          color: isActive ? (activeIconColor ?? Colors.white) : Colors.white,
           size: 26.resR,
         ),
       ),
@@ -994,7 +1147,7 @@ class _ParticipantVideoView extends StatelessWidget {
 
   const _ParticipantVideoView({
     super.key,
-    this.participant, 
+    this.participant,
     this.isLocal = false,
     required this.name,
     this.isFullScreen = false,
@@ -1015,7 +1168,9 @@ class _ParticipantVideoView extends StatelessWidget {
     }
 
     final videoTrack = participant!.videoTrackPublications
-        .where((pub) => pub.source == TrackSource.camera && pub.track is VideoTrack)
+        .where(
+          (pub) => pub.source == TrackSource.camera && pub.track is VideoTrack,
+        )
         .map((pub) => pub.track as VideoTrack)
         .firstOrNull;
 
@@ -1035,7 +1190,7 @@ class _ParticipantVideoView extends StatelessWidget {
           child: Text(
             name.isNotEmpty ? name[0].toUpperCase() : '?',
             style: TextStyle(
-              color: Colors.white, 
+              color: Colors.white,
               fontSize: isLocal ? 32 : (isFullScreen ? 80 : 64),
               fontWeight: FontWeight.w600,
             ),

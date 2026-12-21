@@ -31,10 +31,14 @@ void main() {
     );
   }
 
-  testWidgets('should show loading indicator when state is AuthLoading', (tester) async {
+  testWidgets('should show loading indicator when state is AuthLoading', (
+    tester,
+  ) async {
     // arrange
     when(() => mockAuthCubit.state).thenReturn(const AuthLoading());
-    when(() => mockAuthCubit.stream).thenAnswer((_) => Stream.value(const AuthLoading()));
+    when(
+      () => mockAuthCubit.stream,
+    ).thenAnswer((_) => Stream.value(const AuthLoading()));
 
     // act
     await tester.pumpWidget(createWidgetUnderTest());
@@ -42,7 +46,7 @@ void main() {
     // assert
     final primaryButton = find.byType(PrimaryButton);
     expect(primaryButton, findsOneWidget);
-    
+
     // Check if the CircularProgressIndicator is present inside PrimaryButton
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });

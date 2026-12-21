@@ -70,28 +70,34 @@ class _ChildSettingsPageState extends State<ChildSettingsPage> {
   void _save() {
     FocusScope.of(context).unfocus();
     context.read<ChildSettingsCubit>().save(
-          SettingsDraft(
-            monthly: _monthly.text,
-            dailyLimit: _daily.text,
-            perPurchaseMax: _perPurchase.text,
-            payoutDay: _payoutDay,
-            blockedCategories: _blocked,
-            purchaseNotifications: _notifications,
-          ),
-          reason: 'allowance.biometricReason'.tr(),
-        );
+      SettingsDraft(
+        monthly: _monthly.text,
+        dailyLimit: _daily.text,
+        perPurchaseMax: _perPurchase.text,
+        payoutDay: _payoutDay,
+        blockedCategories: _blocked,
+        purchaseNotifications: _notifications,
+      ),
+      reason: 'allowance.biometricReason'.tr(),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ChildSettingsCubit, ChildSettingsState>(
       listener: (context, state) {
-        if (!_filled && state.settings != null) setState(() => _fill(state.settings!));
+        if (!_filled && state.settings != null)
+          setState(() => _fill(state.settings!));
         if (state.status == ChildSettingsStatus.saved) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('allowance.settings.saved'.tr())));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('allowance.settings.saved'.tr())),
+          );
           context.pop();
-        } else if (state.status == ChildSettingsStatus.failure && state.settings != null) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(allowanceErrorMessage(state.errorCode))));
+        } else if (state.status == ChildSettingsStatus.failure &&
+            state.settings != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(allowanceErrorMessage(state.errorCode))),
+          );
         }
       },
       builder: (context, state) {
@@ -109,7 +115,11 @@ class _ChildSettingsPageState extends State<ChildSettingsPage> {
                       style: AppConstants.primaryButtonStyle,
                       onPressed: saving ? null : _save,
                       child: saving
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
                           : Text('allowance.settings.save'.tr()),
                     ),
                   ),
@@ -163,16 +173,26 @@ class _ChildSettingsPageState extends State<ChildSettingsPage> {
               for (var day = 1; day <= 31; day++)
                 DropdownMenuItem(
                   value: day,
-                  child: Text('allowance.settings.payoutDayValue'.tr(namedArgs: {'day': '$day'})),
+                  child: Text(
+                    'allowance.settings.payoutDayValue'.tr(
+                      namedArgs: {'day': '$day'},
+                    ),
+                  ),
                 ),
             ],
             onChanged: (day) => setState(() => _payoutDay = day ?? _payoutDay),
           ),
-          if (settings.nextPayoutDate != null && settings.monthlyAmount.isPositive) ...[
+          if (settings.nextPayoutDate != null &&
+              settings.monthlyAmount.isPositive) ...[
             const SizedBox(height: AppConstants.spacingXs),
             Text(
-              'allowance.settings.nextPayout'.tr(namedArgs: {'date': settings.nextPayoutDate!}),
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              'allowance.settings.nextPayout'.tr(
+                namedArgs: {'date': settings.nextPayoutDate!},
+              ),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
           const SizedBox(height: AppConstants.spacingMd),

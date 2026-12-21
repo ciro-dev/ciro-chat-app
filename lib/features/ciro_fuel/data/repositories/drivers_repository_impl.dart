@@ -63,28 +63,24 @@ class DriversRepositoryImpl implements DriversRepository {
 
   @override
   Future<Either<FuelFailure, Unit>> refreshInvitations() => _guard(() async {
-        final received = [
-          for (final j in await _remote.received())
-            DriverInvitationModel.fromJson(
-              j,
-              direction: InvitationDirection.received,
-            ),
-        ];
-        final sent = [
-          for (final j in await _remote.sent())
-            DriverInvitationModel.fromJson(
-              j,
-              direction: InvitationDirection.sent,
-            ),
-        ];
-        await _local.replace(
-          FuelTable.invitations,
-          [for (final i in [...received, ...sent]) DriverInvitationModel.toRow(i)],
-        );
-        await _storePeople([...received, ...sent]);
-        await _local.markSynced(syncKey);
-        return unit;
-      });
+    final received = [
+      for (final j in await _remote.received())
+        DriverInvitationModel.fromJson(
+          j,
+          direction: InvitationDirection.received,
+        ),
+    ];
+    final sent = [
+      for (final j in await _remote.sent())
+        DriverInvitationModel.fromJson(j, direction: InvitationDirection.sent),
+    ];
+    await _local.replace(FuelTable.invitations, [
+      for (final i in [...received, ...sent]) DriverInvitationModel.toRow(i),
+    ]);
+    await _storePeople([...received, ...sent]);
+    await _local.markSynced(syncKey);
+    return unit;
+  });
 
   Future<void> _storePeople(Iterable<DriverInvitation> list) async {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -109,19 +105,19 @@ class DriversRepositoryImpl implements DriversRepository {
     required String carId,
     required String driverId,
   }) => _guard(() async {
-        // The inviting owner is the caller (API.md §7): never sent.
-        final raw = await _remote.invite(driverId: driverId, carId: carId);
-        if (raw == null) throw const FuelFailure(FuelErrorCode.unknown);
-        final created = DriverInvitationModel.fromJson(
-          raw,
-          direction: InvitationDirection.sent,
-        );
-        await _local.upsert(FuelTable.invitations, [
-          DriverInvitationModel.toRow(created),
-        ]);
-        await _tryRefresh();
-        return created;
-      });
+    // The inviting owner is the caller (API.md §7): never sent.
+    final raw = await _remote.invite(driverId: driverId, carId: carId);
+    if (raw == null) throw const FuelFailure(FuelErrorCode.unknown);
+    final created = DriverInvitationModel.fromJson(
+      raw,
+      direction: InvitationDirection.sent,
+    );
+    await _local.upsert(FuelTable.invitations, [
+      DriverInvitationModel.toRow(created),
+    ]);
+    await _tryRefresh();
+    return created;
+  });
 
   @override
   Future<Either<FuelFailure, Unit>> accept(String invitationId) =>
@@ -135,17 +131,17 @@ class DriversRepositoryImpl implements DriversRepository {
     String id, {
     required bool accept,
   }) => _guard(() async {
-        try {
-          accept ? await _remote.accept(id) : await _remote.reject(id);
-        } on FuelFailure catch (f) {
-          // Someone answered first (another phone): show the real state.
-          if (f.code == FuelErrorCode.inviteAnswered) await _tryRefresh();
-          rethrow;
-        }
-        await _tryRefresh();
-        if (accept) await _cars.refreshDrivingCars();
-        return unit;
-      });
+    try {
+      accept ? await _remote.accept(id) : await _remote.reject(id);
+    } on FuelFailure catch (f) {
+      // Someone answered first (another phone): show the real state.
+      if (f.code == FuelErrorCode.inviteAnswered) await _tryRefresh();
+      rethrow;
+    }
+    await _tryRefresh();
+    if (accept) await _cars.refreshDrivingCars();
+    return unit;
+  });
 
   @override
   Future<Either<FuelFailure, Unit>> cancel(String invitationId) =>
@@ -164,30 +160,31 @@ class DriversRepositoryImpl implements DriversRepository {
     required String carId,
     required String driverId,
   }) => _guard(() async {
-        await _remote.removeDriver(carId, driverId);
-        final rows = await _local.read(
-          FuelTable.cars,
-          where: 'id = ?',
-          whereArgs: [carId],
-        );
-        if (rows.isNotEmpty) {
-          final car = CarModel.fromRow(rows.first);
-          await _local.upsert(FuelTable.cars, [
-            CarModel.toRow(
-              car.copyWith(
-                driverIds: [
-                  for (final d in car.driverIds)
-                    if (d != driverId) d,
-                ],
-              ),
-            ),
-          ]);
-        }
-        return unit;
-      });
+    await _remote.removeDriver(carId, driverId);
+    final rows = await _local.read(
+      FuelTable.cars,
+      where: 'id = ?',
+      whereArgs: [carId],
+    );
+    if (rows.isNotEmpty) {
+      final car = CarModel.fromRow(rows.first);
+      await _local.upsert(FuelTable.cars, [
+        CarModel.toRow(
+          car.copyWith(
+            driverIds: [
+              for (final d in car.driverIds)
+                if (d != driverId) d,
+            ],
+          ),
+        ),
+      ]);
+    }
+    return unit;
+  });
 
   @override
-  Future<Either<FuelFailure, List<String>>> ownerDriverIds() => _guard(() async {
+  Future<Either<FuelFailure, List<String>>> ownerDriverIds() =>
+      _guard(() async {
         // `GET /owner-drivers/me` answers `{ driverIds: [] }` when there are
         // none; a 404 from an older server means the same.
         try {

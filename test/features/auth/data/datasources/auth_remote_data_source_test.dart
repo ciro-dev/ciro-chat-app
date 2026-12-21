@@ -25,17 +25,17 @@ void main() {
 
     test('should perform a POST request to /auth/send-otp', () async {
       // arrange
-      when(() => mockDio.post(any(), data: any(named: 'data')))
-          .thenAnswer((_) async => MockResponse());
+      when(
+        () => mockDio.post(any(), data: any(named: 'data')),
+      ).thenAnswer((_) async => MockResponse());
 
       // act
       await dataSource.sendOtp(tPhone);
 
       // assert
-      verify(() => mockDio.post(
-            '/auth/send-otp',
-            data: {'phoneNumber': tPhone},
-          )).called(1);
+      verify(
+        () => mockDio.post('/auth/send-otp', data: {'phoneNumber': tPhone}),
+      ).called(1);
     });
   });
 
@@ -43,28 +43,31 @@ void main() {
     const tPhone = '1234567890';
     const tCode = '1234';
     final tResponse = {
-      'data': {
-        'accessToken': 'access_token',
-        'refreshToken': 'refresh_token',
-      }
+      'data': {'accessToken': 'access_token', 'refreshToken': 'refresh_token'},
     };
 
-    test('should perform a POST request to /auth/verify-otp and return data', () async {
-      // arrange
-      final response = MockResponse();
-      when(() => response.data).thenReturn(tResponse);
-      when(() => mockDio.post(any(), data: any(named: 'data')))
-          .thenAnswer((_) async => response);
+    test(
+      'should perform a POST request to /auth/verify-otp and return data',
+      () async {
+        // arrange
+        final response = MockResponse();
+        when(() => response.data).thenReturn(tResponse);
+        when(
+          () => mockDio.post(any(), data: any(named: 'data')),
+        ).thenAnswer((_) async => response);
 
-      // act
-      final result = await dataSource.verifyOtp(tPhone, tCode);
+        // act
+        final result = await dataSource.verifyOtp(tPhone, tCode);
 
-      // assert
-      verify(() => mockDio.post(
+        // assert
+        verify(
+          () => mockDio.post(
             '/auth/verify-otp',
             data: {'phoneNumber': tPhone, 'code': tCode},
-          )).called(1);
-      expect(result, equals(tResponse['data']));
-    });
+          ),
+        ).called(1);
+        expect(result, equals(tResponse['data']));
+      },
+    );
   });
 }

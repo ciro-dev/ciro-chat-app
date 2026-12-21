@@ -1,5 +1,1 @@
-enum StatusPrivacy {
-  public,
-  private,
-  showOnMap,
-}
+enum StatusPrivacy { public, private, showOnMap }

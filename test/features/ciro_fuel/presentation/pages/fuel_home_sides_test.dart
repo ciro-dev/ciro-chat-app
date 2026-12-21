@@ -4,6 +4,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/person.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/pages/fuel_home_page.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/fuel_assets.dart';
 import 'package:ciro_chat_app/features/family_allowance/domain/entities/family_role.dart';
 import 'package:ciro_chat_app/features/family_allowance/domain/entities/money.dart';
 import 'package:ciro_chat_app/features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
@@ -104,6 +105,8 @@ void main() {
     expect(find.byKey(drivingKey), findsNothing);
     expect(find.byKey(const ValueKey('invitations-entry')), findsNothing);
     expect(find.byKey(walletKey), findsOneWidget);
+    expect(find.byKey(const ValueKey('wallet-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-avatar')), findsOneWidget);
     await reveal(tester, find.byKey(carsKey));
     expect(
       find.text(tr(const Locale('en'), 'fuel.home.my_cars')),
@@ -122,6 +125,8 @@ void main() {
     );
     expect(find.byKey(switchKey), findsNothing);
     expect(find.byKey(walletKey), findsNothing);
+    expect(find.byKey(const ValueKey('wallet-card')), findsNothing);
+    expect(find.byKey(const ValueKey('home-avatar')), findsOneWidget);
     expect(find.byKey(carsKey), findsNothing);
     await reveal(tester, find.byKey(drivingKey));
     expect(find.byKey(drivingKey), findsOneWidget);
@@ -140,6 +145,13 @@ void main() {
           pendingInvitations: 1,
         ),
         locale: locale,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('side-owner')),
+          matching: findSvg(FuelAssets.car),
+        ),
+        findsOneWidget,
       );
       expect(find.byKey(switchKey), findsOneWidget);
       await reveal(tester, find.byKey(carsKey));

@@ -51,7 +51,10 @@ class AllowanceRealtimeSync {
     _socket.addAllowanceRequestResolvedListener(_onRequestResolvedEvent);
     _socket.addFamilyLinkClaimedListener(_onFamilyLinkClaimedEvent);
     _watchSession.attach().ignore();
-    _familyRepository.refresh().then((_) => _ensureWatchSessionIfChild()).ignore();
+    _familyRepository
+        .refresh()
+        .then((_) => _ensureWatchSessionIfChild())
+        .ignore();
   }
 
   void stop() {
@@ -120,7 +123,9 @@ class AllowanceRealtimeSync {
     }
     final transaction = readMap(data['transaction']);
     if (transaction != null) {
-      await _local.upsertTransactions([ActivityItemModel.fromJson(transaction, childId: childId)]);
+      await _local.upsertTransactions([
+        ActivityItemModel.fromJson(transaction, childId: childId),
+      ]);
     }
 
     switch (reason) {
@@ -188,7 +193,8 @@ class AllowanceRealtimeSync {
     // An approval is followed by allowanceUpdated{request_approved}, which
     // carries the new summary. Declines, expiry and cancels carry none, so
     // the pending / last-answered request is refreshed here.
-    if (request.status != RequestStatus.approved && request.status != RequestStatus.partiallyApproved) {
+    if (request.status != RequestStatus.approved &&
+        request.status != RequestStatus.partiallyApproved) {
       await _refreshSummaryFor(request);
     }
   }

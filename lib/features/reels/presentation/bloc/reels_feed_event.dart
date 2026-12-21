@@ -32,8 +32,13 @@ class ReelsFeedStarted extends ReelsFeedEvent {
   final String? listSourceUserId;
 
   @override
-  List<Object?> get props =>
-      [initialReelId, creatorId, hashtag, listSource, listSourceUserId];
+  List<Object?> get props => [
+    initialReelId,
+    creatorId,
+    hashtag,
+    listSource,
+    listSourceUserId,
+  ];
 }
 
 /// Fired by the PageView on every settled swipe (FR-005).

@@ -55,33 +55,32 @@ class ChildAllowanceState extends Equatable {
     List<ActivityItem>? transactions,
     bool? hasMoreTransactions,
     bool? loadingMore,
-  }) =>
-      ChildAllowanceState(
-        summary: summary ?? this.summary,
-        settings: settings ?? this.settings,
-        parent: parent ?? this.parent,
-        syncedAt: syncedAt ?? this.syncedAt,
-        loaded: loaded ?? this.loaded,
-        isOffline: isOffline ?? this.isOffline,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-        transactions: transactions ?? this.transactions,
-        hasMoreTransactions: hasMoreTransactions ?? this.hasMoreTransactions,
-        loadingMore: loadingMore ?? this.loadingMore,
-      );
+  }) => ChildAllowanceState(
+    summary: summary ?? this.summary,
+    settings: settings ?? this.settings,
+    parent: parent ?? this.parent,
+    syncedAt: syncedAt ?? this.syncedAt,
+    loaded: loaded ?? this.loaded,
+    isOffline: isOffline ?? this.isOffline,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+    transactions: transactions ?? this.transactions,
+    hasMoreTransactions: hasMoreTransactions ?? this.hasMoreTransactions,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
 
   @override
   List<Object?> get props => [
-        summary,
-        settings,
-        parent,
-        syncedAt,
-        loaded,
-        isOffline,
-        errorCode,
-        transactions,
-        hasMoreTransactions,
-        loadingMore,
-      ];
+    summary,
+    settings,
+    parent,
+    syncedAt,
+    loaded,
+    isOffline,
+    errorCode,
+    transactions,
+    hasMoreTransactions,
+    loadingMore,
+  ];
 }
 
 /// The child's own allowance home (FR-070/071): the three figures, the limits
@@ -91,7 +90,7 @@ class ChildAllowanceState extends Equatable {
 @injectable
 class ChildAllowanceCubit extends Cubit<ChildAllowanceState> {
   ChildAllowanceCubit(this._allowanceRepository, this._familyRepository)
-      : super(const ChildAllowanceState());
+    : super(const ChildAllowanceState());
 
   final AllowanceRepository _allowanceRepository;
   final FamilyRepository _familyRepository;
@@ -104,18 +103,20 @@ class ChildAllowanceCubit extends Cubit<ChildAllowanceState> {
 
   void start() {
     _selfSub ??= _allowanceRepository.watchChildSelf().listen((self) {
-      emit(ChildAllowanceState(
-        summary: self?.summary,
-        settings: self?.settings,
-        parent: state.parent,
-        syncedAt: self?.syncedAt,
-        loaded: true,
-        isOffline: state.isOffline,
-        errorCode: state.errorCode,
-        transactions: self == null ? const [] : state.transactions,
-        hasMoreTransactions: state.hasMoreTransactions,
-        loadingMore: state.loadingMore,
-      ));
+      emit(
+        ChildAllowanceState(
+          summary: self?.summary,
+          settings: self?.settings,
+          parent: state.parent,
+          syncedAt: self?.syncedAt,
+          loaded: true,
+          isOffline: state.isOffline,
+          errorCode: state.errorCode,
+          transactions: self == null ? const [] : state.transactions,
+          hasMoreTransactions: state.hasMoreTransactions,
+          loadingMore: state.loadingMore,
+        ),
+      );
       _followTransactions(self?.childUserId);
     });
     _familySub ??= _familyRepository.watchFamilyState().listen((family) {
@@ -132,7 +133,9 @@ class ChildAllowanceCubit extends Cubit<ChildAllowanceState> {
     _transactionsSub?.cancel();
     _transactionsSub = null;
     if (childId == null || childId.isEmpty) return;
-    _transactionsSub = _allowanceRepository.watchTransactions(childId).listen((items) {
+    _transactionsSub = _allowanceRepository.watchTransactions(childId).listen((
+      items,
+    ) {
       emit(state.copyWith(transactions: items));
     });
   }
@@ -148,14 +151,20 @@ class ChildAllowanceCubit extends Cubit<ChildAllowanceState> {
       _nextCursor = p.nextCursor;
       emit(state.copyWith(hasMoreTransactions: p.hasMore));
     });
-    final failure = summary.fold((f) => f, (_) => null) ??
+    final failure =
+        summary.fold((f) => f, (_) => null) ??
         settings.fold((f) => f, (_) => null) ??
         page.fold((f) => f, (_) => null);
     if (failure == null) {
       emit(state.copyWith(isOffline: false, clearError: true));
     } else {
       final code = allowanceErrorCodeOf(failure);
-      emit(state.copyWith(isOffline: code == 'OFFLINE', errorCode: code ?? 'generic'));
+      emit(
+        state.copyWith(
+          isOffline: code == 'OFFLINE',
+          errorCode: code ?? 'generic',
+        ),
+      );
     }
   }
 
@@ -168,14 +177,18 @@ class ChildAllowanceCubit extends Cubit<ChildAllowanceState> {
     final page = await _allowanceRepository.fetchMyTransactions(cursor: cursor);
     if (isClosed) return;
     page.fold(
-      (failure) => emit(state.copyWith(
-        loadingMore: false,
-        isOffline: allowanceErrorCodeOf(failure) == 'OFFLINE',
-        errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
-      )),
+      (failure) => emit(
+        state.copyWith(
+          loadingMore: false,
+          isOffline: allowanceErrorCodeOf(failure) == 'OFFLINE',
+          errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
+        ),
+      ),
       (p) {
         _nextCursor = p.nextCursor;
-        emit(state.copyWith(loadingMore: false, hasMoreTransactions: p.hasMore));
+        emit(
+          state.copyWith(loadingMore: false, hasMoreTransactions: p.hasMore),
+        );
       },
     );
   }

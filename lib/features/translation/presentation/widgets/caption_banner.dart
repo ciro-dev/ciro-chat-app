@@ -11,7 +11,11 @@ class CaptionBanner extends StatelessWidget {
   final ValueListenable<Caption?> caption;
   final List<RemoteParticipant> participants;
 
-  const CaptionBanner({super.key, required this.caption, required this.participants});
+  const CaptionBanner({
+    super.key,
+    required this.caption,
+    required this.participants,
+  });
 
   @override
   Widget build(BuildContext context) {

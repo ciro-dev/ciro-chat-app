@@ -13,16 +13,21 @@ import 'package:ciro_chat_app/features/reels/presentation/bloc/search_cubit.dart
 class MockReelsRepository extends Mock implements ReelsRepository {}
 
 Reel _reel(String id) => Reel(
-      id: id,
-      videoUrl: 'https://example.com/$id.mp4',
-      thumbnailUrl: 'https://example.com/$id.jpg',
-      createdAt: DateTime(2026, 1, 1),
-      creator: const ReelCreator(id: 'c1', name: 'C', avatarUrl: '', viewerFollowing: false),
-      likesCount: 0,
-      commentsCount: 0,
-      sharesCount: 0,
-      viewerLiked: false,
-    );
+  id: id,
+  videoUrl: 'https://example.com/$id.mp4',
+  thumbnailUrl: 'https://example.com/$id.jpg',
+  createdAt: DateTime(2026, 1, 1),
+  creator: const ReelCreator(
+    id: 'c1',
+    name: 'C',
+    avatarUrl: '',
+    viewerFollowing: false,
+  ),
+  likesCount: 0,
+  commentsCount: 0,
+  sharesCount: 0,
+  viewerLiked: false,
+);
 
 const _user = SearchUser(
   id: 'u1',
@@ -65,7 +70,11 @@ void main() {
       act: (cubit) => cubit.search('trav'),
       wait: const Duration(milliseconds: 400),
       expect: () => [
-        isA<SearchState>().having((s) => s.status, 'status', SearchStatus.loading),
+        isA<SearchState>().having(
+          (s) => s.status,
+          'status',
+          SearchStatus.loading,
+        ),
         isA<SearchState>()
             .having((s) => s.status, 'status', SearchStatus.ready)
             .having((s) => s.videos.map((r) => r.id), 'videos', ['r1'])
@@ -80,14 +89,16 @@ void main() {
           (_) async =>
               Right(ReelsPage(items: [_reel('stale')], nextCursor: null)),
         );
-        when(() => repository.searchUsers('a'))
-            .thenAnswer((_) async => const Right((items: [], nextCursor: null)));
+        when(
+          () => repository.searchUsers('a'),
+        ).thenAnswer((_) async => const Right((items: [], nextCursor: null)));
         when(() => repository.searchReels('ab')).thenAnswer(
           (_) async =>
               Right(ReelsPage(items: [_reel('fresh')], nextCursor: null)),
         );
-        when(() => repository.searchUsers('ab'))
-            .thenAnswer((_) async => const Right((items: [], nextCursor: null)));
+        when(
+          () => repository.searchUsers('ab'),
+        ).thenAnswer((_) async => const Right((items: [], nextCursor: null)));
       },
       build: () => SearchCubit(repository),
       act: (cubit) async {
@@ -104,17 +115,27 @@ void main() {
     blocTest<SearchCubit, SearchState>(
       'both searches failing surfaces an error state',
       setUp: () {
-        when(() => repository.searchReels('x'))
-            .thenAnswer((_) async => Left(ServerFailure('offline')));
-        when(() => repository.searchUsers('x'))
-            .thenAnswer((_) async => Left(ServerFailure('offline')));
+        when(
+          () => repository.searchReels('x'),
+        ).thenAnswer((_) async => Left(ServerFailure('offline')));
+        when(
+          () => repository.searchUsers('x'),
+        ).thenAnswer((_) async => Left(ServerFailure('offline')));
       },
       build: () => SearchCubit(repository),
       act: (cubit) => cubit.search('x'),
       wait: const Duration(milliseconds: 400),
       expect: () => [
-        isA<SearchState>().having((s) => s.status, 'status', SearchStatus.loading),
-        isA<SearchState>().having((s) => s.status, 'status', SearchStatus.error),
+        isA<SearchState>().having(
+          (s) => s.status,
+          'status',
+          SearchStatus.loading,
+        ),
+        isA<SearchState>().having(
+          (s) => s.status,
+          'status',
+          SearchStatus.error,
+        ),
       ],
     );
   });

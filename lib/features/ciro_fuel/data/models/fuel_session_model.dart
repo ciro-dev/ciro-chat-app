@@ -6,6 +6,7 @@ import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../../domain/entities/fuel_transaction.dart';
+import '../../domain/entities/owner_review.dart';
 import '../../domain/entities/readings.dart';
 import '../../domain/entities/station.dart';
 import 'car_model.dart';
@@ -84,9 +85,26 @@ class FuelSessionModel {
         if (readStringOrNull(json['carDashboardImageAfter']) != null)
           CaptureStep.dashboardAfter,
       },
+      ownerReview: _review(readMap(json['manualReview'])),
       createdAt: readDate(json['createdAt']) ?? _epoch,
       updatedAt: readDate(json['updatedAt']) ?? _epoch,
       completedAt: readDate(json['completedAt']),
+    );
+  }
+
+  /// `manualReview` (API.md §9.3); `null` without `requestedAt`.
+  static OwnerReview? _review(Map<String, dynamic>? m) {
+    if (m == null) return null;
+    final requested = readDate(m['requestedAt']);
+    if (requested == null) return null;
+    final liters = readNum(m['approvedLiters']);
+    return OwnerReview(
+      requestedAt: requested,
+      reason: readStringOrNull(m['reason']),
+      expiresAt: readDate(m['expiresAt']),
+      decidedAt: readDate(m['decidedAt']),
+      approvedLitersMl: liters == null ? null : FuelUnits.mlFromLiters(liters),
+      note: readStringOrNull(m['note']),
     );
   }
 
@@ -207,6 +225,7 @@ class FuelSessionModel {
     required Station? station,
     required bool startedByOwner,
     int? tankLevelBeforeMl,
+    String? beforeReadingJson,
     DateTime? savedAt,
   }) => {
     'id': session.id,
@@ -222,13 +241,69 @@ class FuelSessionModel {
     'started_by_owner': startedByOwner ? 1 : 0,
     'saved_at': (savedAt ?? DateTime.now()).millisecondsSinceEpoch,
     'tank_level_before_ml': tankLevelBeforeMl,
+    'before_reading_json': beforeReadingJson,
   };
+
+  /// The step 1 values this phone sent, for `before_reading_json` (R40):
+  /// whether a Ciro code was read and whether it matched, never the code
+  /// itself (G-38), and the gauge the camera read (FR-048, data-model §8).
+  static String encodeBeforeReading(DashboardReading r) => jsonEncode({
+    'odometerKm': r.odometerKm,
+    'dteKm': ?r.dteKm,
+    'gaugeEighths': ?r.gauge?.eighths,
+    'qrRead': r.ciroCodeRead,
+    'ciroCodeMatches': ?r.ciroCodeMatches,
+  });
+
+  static DashboardReading? _decodeBeforeReading(Object? raw) {
+    if (raw is! String) return null;
+    try {
+      final m = readMap(jsonDecode(raw));
+      final odo = readNum(m?['odometerKm']);
+      if (m == null || odo == null) return null;
+      final eighths = readNum(m['gaugeEighths'])?.toInt();
+      return DashboardReading(
+        odometerKm: odo.toInt(),
+        dteKm: readNum(m['dteKm'])?.toInt(),
+        gauge: eighths != null && eighths >= 0 && eighths <= 8
+            ? GaugeLevel(eighths)
+            : null,
+        qrRead: m['qrRead'] == true,
+        ciroCodeMatches: m['ciroCodeMatches'] is bool
+            ? m['ciroCodeMatches'] as bool
+            : null,
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// The server's step 1 reading, or this phone's when the server sent none.
+  static FuelSession _withSavedBefore(FuelSession s, Object? raw) {
+    final r = s.readings;
+    if (r.before != null) return s;
+    final saved = _decodeBeforeReading(raw);
+    if (saved == null) return s;
+    return s.copyWith(
+      readings: SessionReadings(
+        before: saved,
+        after: r.after,
+        beforeSkipped: r.beforeSkipped,
+        afterSkipped: r.afterSkipped,
+        pumpEnteredByOwner: r.pumpEnteredByOwner,
+        skippedBeforeAt: r.skippedBeforeAt,
+        skippedAfterAt: r.skippedAfterAt,
+        pumpEnteredAt: r.pumpEnteredAt,
+      ),
+    );
+  }
 
   static StartedSession? fromActiveRow(Map<String, Object?> row) {
     final raw = row['accepted_readings_json'];
     if (raw is! String) return null;
-    final session = fromJson(readMap(jsonDecode(raw)) ?? const {});
-    if (session == null) return null;
+    final parsed = fromJson(readMap(jsonDecode(raw)) ?? const {});
+    if (parsed == null) return null;
+    final session = _withSavedBefore(parsed, row['before_reading_json']);
     final carMap = readMap(jsonDecode(row['car_json']! as String));
     final stationMap = readMap(jsonDecode(row['station_json']! as String));
     return StartedSession(

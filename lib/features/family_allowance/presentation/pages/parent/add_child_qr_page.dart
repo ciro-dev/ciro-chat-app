@@ -20,7 +20,8 @@ class AddChildQrPage extends StatefulWidget {
   State<AddChildQrPage> createState() => _AddChildQrPageState();
 }
 
-class _AddChildQrPageState extends State<AddChildQrPage> with WidgetsBindingObserver {
+class _AddChildQrPageState extends State<AddChildQrPage>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -77,15 +78,25 @@ class _AddChildQrPageState extends State<AddChildQrPage> with WidgetsBindingObse
             Text(
               'allowance.addChild.instructions'.tr(),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 15,
+                color: AppColors.textSecondary,
+              ),
             ),
             const SizedBox(height: AppConstants.spacingLg),
-            QrCountdown(payload: state.code!.qrPayload, remaining: state.remaining),
+            QrCountdown(
+              payload: state.code!.qrPayload,
+              remaining: state.remaining,
+            ),
           ],
         );
       case LinkChildStatus.claimed:
       case LinkChildStatus.confirming:
-        return _ConfirmStep(state: state, onConfirm: cubit.confirm, onCancel: () => context.pop());
+        return _ConfirmStep(
+          state: state,
+          onConfirm: cubit.confirm,
+          onCancel: () => context.pop(),
+        );
       case LinkChildStatus.linked:
         final child = state.linkedChild!;
         return Column(
@@ -100,20 +111,35 @@ class _AddChildQrPageState extends State<AddChildQrPage> with WidgetsBindingObse
             const SizedBox(height: AppConstants.spacingLg),
             ElevatedButton(
               style: AppConstants.primaryButtonStyle,
-              onPressed: () => context.pushReplacement(AppRouterName.walletChildSettingsPath(child.childId)),
+              onPressed: () => context.pushReplacement(
+                AppRouterName.walletChildSettingsPath(child.childId),
+              ),
               child: Text('allowance.addChild.openSettings'.tr()),
             ),
             const SizedBox(height: AppConstants.spacingSm),
-            TextButton(onPressed: () => context.pop(), child: Text('allowance.done'.tr())),
+            TextButton(
+              onPressed: () => context.pop(),
+              child: Text('allowance.done'.tr()),
+            ),
           ],
         );
       case LinkChildStatus.expired:
-        return _Retry(message: 'allowance.addChild.expired'.tr(), onRetry: cubit.newCode);
+        return _Retry(
+          message: 'allowance.addChild.expired'.tr(),
+          onRetry: cubit.newCode,
+        );
       case LinkChildStatus.failure:
         if (state.child != null && state.errorCode == 'OFFLINE') {
-          return _ConfirmStep(state: state, onConfirm: cubit.confirm, onCancel: () => context.pop());
+          return _ConfirmStep(
+            state: state,
+            onConfirm: cubit.confirm,
+            onCancel: () => context.pop(),
+          );
         }
-        return _Retry(message: allowanceErrorMessage(state.errorCode), onRetry: cubit.newCode);
+        return _Retry(
+          message: allowanceErrorMessage(state.errorCode),
+          onRetry: cubit.newCode,
+        );
     }
   }
 }
@@ -123,7 +149,11 @@ class _ConfirmStep extends StatelessWidget {
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
 
-  const _ConfirmStep({required this.state, required this.onConfirm, required this.onCancel});
+  const _ConfirmStep({
+    required this.state,
+    required this.onConfirm,
+    required this.onCancel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -144,15 +174,23 @@ class _ConfirmStep extends StatelessWidget {
         const SizedBox(height: AppConstants.spacingLg),
         ChildAvatar(name: child.name, avatarUrl: child.avatarUrl, radius: 36),
         const SizedBox(height: AppConstants.spacingSm),
-        Text(child.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(
+          child.name,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
         if (child.phone != null)
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Text(child.phone!, style: const TextStyle(color: AppColors.textSecondary)),
+            child: Text(
+              child.phone!,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
           ),
         const SizedBox(height: AppConstants.spacingMd),
         Text(
-          'allowance.addChild.expiresIn'.tr(namedArgs: {'time': formatCountdown(state.remaining)}),
+          'allowance.addChild.expiresIn'.tr(
+            namedArgs: {'time': formatCountdown(state.remaining)},
+          ),
           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
         if (state.errorCode != null) ...[
@@ -164,11 +202,18 @@ class _ConfirmStep extends StatelessWidget {
           style: AppConstants.primaryButtonStyle,
           onPressed: busy ? null : onConfirm,
           child: busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : Text('allowance.addChild.confirm'.tr()),
         ),
         const SizedBox(height: AppConstants.spacingSm),
-        TextButton(onPressed: busy ? null : onCancel, child: Text('allowance.cancel'.tr())),
+        TextButton(
+          onPressed: busy ? null : onCancel,
+          child: Text('allowance.cancel'.tr()),
+        ),
       ],
     );
   }
@@ -185,9 +230,17 @@ class _Retry extends StatelessWidget {
     return Column(
       children: [
         const SizedBox(height: 60),
-        const Icon(Icons.timer_off_outlined, size: 64, color: AppColors.textSecondary),
+        const Icon(
+          Icons.timer_off_outlined,
+          size: 64,
+          color: AppColors.textSecondary,
+        ),
         const SizedBox(height: AppConstants.spacingMd),
-        Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16),
+        ),
         const SizedBox(height: AppConstants.spacingLg),
         ElevatedButton(
           style: AppConstants.primaryButtonStyle,

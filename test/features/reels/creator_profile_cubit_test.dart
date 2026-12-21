@@ -38,13 +38,18 @@ void main() {
   blocTest<CreatorProfileCubit, CreatorProfileState>(
     'load() emits loading then ready with the fetched profile, and seeds the follow entry (FR-030)',
     setUp: () {
-      when(() => repository.fetchProfile('creator-1'))
-          .thenAnswer((_) async => const Right(_profile));
+      when(
+        () => repository.fetchProfile('creator-1'),
+      ).thenAnswer((_) async => const Right(_profile));
     },
     build: () => CreatorProfileCubit(repository, interactionCubit),
     act: (cubit) => cubit.load('creator-1'),
     expect: () => [
-      isA<CreatorProfileState>().having((s) => s.status, 'status', CreatorProfileStatus.loading),
+      isA<CreatorProfileState>().having(
+        (s) => s.status,
+        'status',
+        CreatorProfileStatus.loading,
+      ),
       isA<CreatorProfileState>()
           .having((s) => s.status, 'status', CreatorProfileStatus.ready)
           .having((s) => s.profile, 'profile', _profile),
@@ -82,8 +87,9 @@ void main() {
           viewerLiked: false,
         ),
       ]);
-      when(() => repository.fetchProfile('creator-1'))
-          .thenAnswer((_) async => const Right(_profile));
+      when(
+        () => repository.fetchProfile('creator-1'),
+      ).thenAnswer((_) async => const Right(_profile));
     },
     build: () => CreatorProfileCubit(repository, interactionCubit),
     act: (cubit) => cubit.load('creator-1'),
@@ -99,14 +105,23 @@ void main() {
   blocTest<CreatorProfileCubit, CreatorProfileState>(
     'load() emits an error state on repository failure',
     setUp: () {
-      when(() => repository.fetchProfile('creator-1'))
-          .thenAnswer((_) async => Left(ServerFailure('offline')));
+      when(
+        () => repository.fetchProfile('creator-1'),
+      ).thenAnswer((_) async => Left(ServerFailure('offline')));
     },
     build: () => CreatorProfileCubit(repository, interactionCubit),
     act: (cubit) => cubit.load('creator-1'),
     expect: () => [
-      isA<CreatorProfileState>().having((s) => s.status, 'status', CreatorProfileStatus.loading),
-      isA<CreatorProfileState>().having((s) => s.status, 'status', CreatorProfileStatus.error),
+      isA<CreatorProfileState>().having(
+        (s) => s.status,
+        'status',
+        CreatorProfileStatus.loading,
+      ),
+      isA<CreatorProfileState>().having(
+        (s) => s.status,
+        'status',
+        CreatorProfileStatus.error,
+      ),
     ],
   );
 
@@ -114,10 +129,12 @@ void main() {
   blocTest<CreatorProfileCubit, CreatorProfileState>(
     'loadRepostedTab() targets the VIEWED profile id (public) and fills the reposted tab',
     setUp: () {
-      when(() => repository.fetchProfile('creator-1'))
-          .thenAnswer((_) async => const Right(_profile));
-      when(() => repository.fetchReposted(userId: 'creator-1'))
-          .thenAnswer((_) async => Right(ReelsPage(items: [_repostedReel], nextCursor: null)));
+      when(
+        () => repository.fetchProfile('creator-1'),
+      ).thenAnswer((_) async => const Right(_profile));
+      when(() => repository.fetchReposted(userId: 'creator-1')).thenAnswer(
+        (_) async => Right(ReelsPage(items: [_repostedReel], nextCursor: null)),
+      );
     },
     build: () => CreatorProfileCubit(repository, interactionCubit),
     act: (cubit) async {
@@ -137,7 +154,12 @@ final Reel _repostedReel = Reel(
   videoUrl: 'v',
   thumbnailUrl: 't',
   createdAt: DateTime(2026, 1, 1),
-  creator: const ReelCreator(id: 'other', name: 'O', avatarUrl: '', viewerFollowing: false),
+  creator: const ReelCreator(
+    id: 'other',
+    name: 'O',
+    avatarUrl: '',
+    viewerFollowing: false,
+  ),
   likesCount: 0,
   commentsCount: 0,
   sharesCount: 0,

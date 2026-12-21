@@ -26,7 +26,9 @@ class ReelsPrefetchService {
         videoUrl,
         options: Options(
           responseType: ResponseType.bytes,
-          headers: {'Range': 'bytes=0-${ReelsConstants.prefetchRangeBytes - 1}'},
+          headers: {
+            'Range': 'bytes=0-${ReelsConstants.prefetchRangeBytes - 1}',
+          },
           validateStatus: (status) => status != null && status < 500,
         ),
       );

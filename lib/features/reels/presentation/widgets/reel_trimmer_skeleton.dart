@@ -31,7 +31,12 @@ class ReelTrimmerSkeleton extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: SkeletonBox(width: double.infinity, height: 48, borderRadius: 4, color: _base),
+            child: SkeletonBox(
+              width: double.infinity,
+              height: 48,
+              borderRadius: 4,
+              color: _base,
+            ),
           ),
           const SizedBox(height: 16),
         ],

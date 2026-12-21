@@ -43,10 +43,16 @@ class RequestMoneyState extends Equatable {
     this.maxRequest,
   });
 
-  bool get isBusy => status == RequestMoneyStatus.sending || status == RequestMoneyStatus.cancelling;
+  bool get isBusy =>
+      status == RequestMoneyStatus.sending ||
+      status == RequestMoneyStatus.cancelling;
 
   bool get canSend =>
-      !isBusy && pending == null && amount != null && amount!.isPositive && reason != null;
+      !isBusy &&
+      pending == null &&
+      amount != null &&
+      amount!.isPositive &&
+      reason != null;
 
   RequestMoneyState copyWith({
     Money? amount,
@@ -58,19 +64,26 @@ class RequestMoneyState extends Equatable {
     bool clearPending = false,
     AllowanceRequest? lastResolved,
     Money? maxRequest,
-  }) =>
-      RequestMoneyState(
-        amount: amount ?? this.amount,
-        reason: reason ?? this.reason,
-        status: status ?? this.status,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-        pending: clearPending ? null : (pending ?? this.pending),
-        lastResolved: lastResolved ?? this.lastResolved,
-        maxRequest: maxRequest ?? this.maxRequest,
-      );
+  }) => RequestMoneyState(
+    amount: amount ?? this.amount,
+    reason: reason ?? this.reason,
+    status: status ?? this.status,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+    pending: clearPending ? null : (pending ?? this.pending),
+    lastResolved: lastResolved ?? this.lastResolved,
+    maxRequest: maxRequest ?? this.maxRequest,
+  );
 
   @override
-  List<Object?> get props => [amount, reason, status, errorCode, pending, lastResolved, maxRequest];
+  List<Object?> get props => [
+    amount,
+    reason,
+    status,
+    errorCode,
+    pending,
+    lastResolved,
+    maxRequest,
+  ];
 }
 
 /// The child asks for more money (FR-050–052).
@@ -80,7 +93,8 @@ class RequestMoneyState extends Equatable {
 /// at a time: a conflict shows the pending request instead (US5-2).
 @injectable
 class RequestMoneyCubit extends Cubit<RequestMoneyState> {
-  RequestMoneyCubit(this._requests, this._allowance) : super(const RequestMoneyState());
+  RequestMoneyCubit(this._requests, this._allowance)
+    : super(const RequestMoneyState());
 
   final AllowanceRequestsRepository _requests;
   final AllowanceRepository _allowance;
@@ -96,15 +110,23 @@ class RequestMoneyCubit extends Cubit<RequestMoneyState> {
           break;
         }
       }
-      emit(pending == null ? state.copyWith(clearPending: true) : state.copyWith(pending: pending));
+      emit(
+        pending == null
+            ? state.copyWith(clearPending: true)
+            : state.copyWith(pending: pending),
+      );
     });
     _selfSub ??= _allowance.watchChildSelf().listen((self) {
       final summary = self?.summary;
       if (summary == null) return;
-      emit(state.copyWith(
-        maxRequest: summary.limits.maxRequest.isPositive ? summary.limits.maxRequest : null,
-        lastResolved: summary.lastResolvedRequest,
-      ));
+      emit(
+        state.copyWith(
+          maxRequest: summary.limits.maxRequest.isPositive
+              ? summary.limits.maxRequest
+              : null,
+          lastResolved: summary.lastResolvedRequest,
+        ),
+      );
     });
     refresh();
   }
@@ -116,11 +138,21 @@ class RequestMoneyCubit extends Cubit<RequestMoneyState> {
     await _allowance.refreshMySummary();
   }
 
-  void selectAmount(Money amount) =>
-      emit(state.copyWith(amount: amount, clearError: true, status: RequestMoneyStatus.idle));
+  void selectAmount(Money amount) => emit(
+    state.copyWith(
+      amount: amount,
+      clearError: true,
+      status: RequestMoneyStatus.idle,
+    ),
+  );
 
-  void selectReason(RequestReason reason) =>
-      emit(state.copyWith(reason: reason, clearError: true, status: RequestMoneyStatus.idle));
+  void selectReason(RequestReason reason) => emit(
+    state.copyWith(
+      reason: reason,
+      clearError: true,
+      status: RequestMoneyStatus.idle,
+    ),
+  );
 
   Future<void> send() async {
     final amount = state.amount;
@@ -138,26 +170,35 @@ class RequestMoneyCubit extends Cubit<RequestMoneyState> {
     emit(state.copyWith(status: RequestMoneyStatus.sending, clearError: true));
     final result = await _requests.create(amount, reason, RequestSource.phone);
     if (isClosed) return;
-    await result.fold(
-      (failure) async => _onCreateFailure(failure),
-      (request) async {
-        emit(state.copyWith(status: RequestMoneyStatus.sent, pending: request, clearError: true));
-        // The home figures show the new pending request after this refresh.
-        await _allowance.refreshMySummary();
-      },
-    );
+    await result.fold((failure) async => _onCreateFailure(failure), (
+      request,
+    ) async {
+      emit(
+        state.copyWith(
+          status: RequestMoneyStatus.sent,
+          pending: request,
+          clearError: true,
+        ),
+      );
+      // The home figures show the new pending request after this refresh.
+      await _allowance.refreshMySummary();
+    });
   }
 
   void _onCreateFailure(Failure failure) {
     final code = allowanceErrorCodeOf(failure);
-    final pending = failure is ServerFailure ? requestFromFailureData(failure.data, 'pending') : null;
+    final pending = failure is ServerFailure
+        ? requestFromFailureData(failure.data, 'pending')
+        : null;
     if (code == 'REQUEST_ALREADY_PENDING' && pending != null) {
       // US5-2: show the request that is already waiting; nothing was sent.
-      emit(state.copyWith(
-        status: RequestMoneyStatus.idle,
-        pending: pending,
-        errorCode: code,
-      ));
+      emit(
+        state.copyWith(
+          status: RequestMoneyStatus.idle,
+          pending: pending,
+          errorCode: code,
+        ),
+      );
       return;
     }
     // OFFLINE included: never queued, the user is told it needs a connection.
@@ -167,7 +208,9 @@ class RequestMoneyCubit extends Cubit<RequestMoneyState> {
   Future<void> cancelPending() async {
     final pending = state.pending;
     if (pending == null || state.isBusy) return;
-    emit(state.copyWith(status: RequestMoneyStatus.cancelling, clearError: true));
+    emit(
+      state.copyWith(status: RequestMoneyStatus.cancelling, clearError: true),
+    );
     final result = await _requests.cancel(pending.id);
     if (isClosed) return;
     await result.fold(
@@ -177,13 +220,19 @@ class RequestMoneyCubit extends Cubit<RequestMoneyState> {
         await _requests.refreshMine();
       },
       (_) async {
-        emit(state.copyWith(status: RequestMoneyStatus.cancelled, clearPending: true));
+        emit(
+          state.copyWith(
+            status: RequestMoneyStatus.cancelled,
+            clearPending: true,
+          ),
+        );
         await _allowance.refreshMySummary();
       },
     );
   }
 
-  void acknowledge() => emit(state.copyWith(status: RequestMoneyStatus.idle, clearError: true));
+  void acknowledge() =>
+      emit(state.copyWith(status: RequestMoneyStatus.idle, clearError: true));
 
   void _fail(String code) =>
       emit(state.copyWith(status: RequestMoneyStatus.failure, errorCode: code));

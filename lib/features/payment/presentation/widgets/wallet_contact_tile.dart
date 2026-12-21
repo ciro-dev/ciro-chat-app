@@ -71,11 +71,7 @@ class WalletContactTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right,
-              color: Color(0xFF4A4A4A),
-              size: 24,
-            ),
+            const Icon(Icons.chevron_right, color: Color(0xFF4A4A4A), size: 24),
           ],
         ),
       ),

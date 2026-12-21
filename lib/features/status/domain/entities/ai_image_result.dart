@@ -14,10 +14,5 @@ class AIImageResult extends Equatable {
   });
 
   @override
-  List<Object?> get props => [
-        generationId,
-        prompt,
-        imageUrl,
-        createdAt,
-      ];
+  List<Object?> get props => [generationId, prompt, imageUrl, createdAt];
 }

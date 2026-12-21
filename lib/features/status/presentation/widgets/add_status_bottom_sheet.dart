@@ -57,7 +57,8 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
 
   void _onScroll() {
     if (!_hasMore || _loadingMore || _loading) return;
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 400) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 400) {
       _loadMoreAssets();
     }
   }
@@ -84,7 +85,10 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
     }
 
     _assetPath = paths.first;
-    final assets = await _assetPath!.getAssetListPaged(page: 0, size: _pageSize);
+    final assets = await _assetPath!.getAssetListPaged(
+      page: 0,
+      size: _pageSize,
+    );
 
     if (!mounted) return;
     setState(() {
@@ -99,7 +103,10 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
     if (_assetPath == null) return;
     _loadingMore = true;
     final nextPage = _page + 1;
-    final assets = await _assetPath!.getAssetListPaged(page: nextPage, size: _pageSize);
+    final assets = await _assetPath!.getAssetListPaged(
+      page: nextPage,
+      size: _pageSize,
+    );
 
     if (!mounted) return;
     setState(() {
@@ -138,16 +145,21 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
           Container(
             width: 50.w,
             height: 4.h,
-            margin: EdgeInsets.only(top: AppConstants.spacingSm, bottom: AppConstants.spacingMd),
+            margin: EdgeInsets.only(
+              top: AppConstants.spacingSm,
+              bottom: AppConstants.spacingMd,
+            ),
             decoration: BoxDecoration(
               color: Colors.grey.withOpacity(0.3),
               borderRadius: BorderRadius.circular(AppConstants.radiusPill),
             ),
           ),
-          
+
           // Title Row
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.spacingMd,
+            ),
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -155,7 +167,9 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
                   alignment: Alignment.center,
                   child: Text(
                     'Add Status', // Using literal string to match mockup exactly
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 Align(
@@ -168,17 +182,20 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
               ],
             ),
           ),
-          
+
           SizedBox(height: AppConstants.spacingMd),
-          
+
           // Category Chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.spacingMd,
+            ),
             child: Row(
               children: [
                 _buildCategoryChip(
-                  icon: Icons.edit_outlined, // Text is a pencil icon in the mockup
+                  icon: Icons
+                      .edit_outlined, // Text is a pencil icon in the mockup
                   iconColor: Colors.green,
                   label: 'Text',
                   onTap: () => widget.onCategoryTap(StatusContentType.text),
@@ -207,12 +224,14 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
               ],
             ),
           ),
-          
+
           SizedBox(height: AppConstants.spacingLg),
-          
+
           // Recently Used Label
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.spacingMd,
+            ),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
@@ -224,9 +243,9 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
               ),
             ),
           ),
-          
+
           SizedBox(height: AppConstants.spacingMd),
-          
+
           // Gallery Grid / Camera Tile
           Expanded(
             child: GridView.builder(
@@ -237,7 +256,9 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
                 crossAxisSpacing: 2.0,
                 mainAxisSpacing: 2.0,
               ),
-              itemCount: _loading ? 13 : (_permissionDenied ? 2 : 1 + _assets.length),
+              itemCount: _loading
+                  ? 13
+                  : (_permissionDenied ? 2 : 1 + _assets.length),
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return InkWell(
@@ -246,16 +267,33 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         border: Border(
-                          right: BorderSide(color: Colors.grey.shade100, width: 2),
-                          bottom: BorderSide(color: Colors.grey.shade100, width: 2),
+                          right: BorderSide(
+                            color: Colors.grey.shade100,
+                            width: 2,
+                          ),
+                          bottom: BorderSide(
+                            color: Colors.grey.shade100,
+                            width: 2,
+                          ),
                         ),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.camera_alt_outlined, size: 28, color: Colors.green),
+                          const Icon(
+                            Icons.camera_alt_outlined,
+                            size: 28,
+                            color: Colors.green,
+                          ),
                           SizedBox(height: AppConstants.spacingXs),
-                          const Text('Camera', style: TextStyle(fontSize: 14, color: Colors.black87, fontWeight: FontWeight.w500)),
+                          const Text(
+                            'Camera',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.black87,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -267,7 +305,11 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
                     onTap: _permissionDenied ? _pickFromNativeGallery : null,
                     child: Container(
                       color: Colors.grey.shade200,
-                      child: Icon(Icons.image, color: Colors.grey.shade400, size: 32),
+                      child: Icon(
+                        Icons.image,
+                        color: Colors.grey.shade400,
+                        size: 32,
+                      ),
                     ),
                   );
                 }
@@ -279,16 +321,23 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
                     fit: StackFit.expand,
                     children: [
                       FutureBuilder<Uint8List?>(
-                        future: asset.thumbnailDataWithSize(const ThumbnailSize.square(200)),
+                        future: asset.thumbnailDataWithSize(
+                          const ThumbnailSize.square(200),
+                        ),
                         builder: (context, snapshot) {
-                          if (snapshot.connectionState != ConnectionState.done) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
                             return Container(color: Colors.grey.shade200);
                           }
                           final bytes = snapshot.data;
                           if (bytes == null) {
                             return Container(
                               color: Colors.grey.shade200,
-                              child: Icon(Icons.broken_image, color: Colors.grey.shade400, size: 32),
+                              child: Icon(
+                                Icons.broken_image,
+                                color: Colors.grey.shade400,
+                                size: 32,
+                              ),
                             );
                           }
                           return Image.memory(bytes, fit: BoxFit.cover);
@@ -298,7 +347,11 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
                         const Positioned(
                           bottom: 4,
                           right: 4,
-                          child: Icon(Icons.videocam, color: Colors.white, size: 18),
+                          child: Icon(
+                            Icons.videocam,
+                            color: Colors.white,
+                            size: 18,
+                          ),
                         ),
                     ],
                   ),
@@ -311,7 +364,12 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
     );
   }
 
-  Widget _buildCategoryChip({required IconData icon, required String label, required VoidCallback onTap, Color iconColor = AppColors.primary}) {
+  Widget _buildCategoryChip({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color iconColor = AppColors.primary,
+  }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -328,7 +386,14 @@ class _AddStatusBottomSheetState extends State<AddStatusBottomSheet> {
           children: [
             Icon(icon, size: 28, color: iconColor),
             SizedBox(height: AppConstants.spacingXs),
-            Text(label, style: const TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500)),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Colors.grey,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),

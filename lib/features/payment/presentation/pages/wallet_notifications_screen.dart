@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../wallet_mock_data.dart';
+
 class WalletNotificationsScreen extends StatelessWidget {
   const WalletNotificationsScreen({super.key});
   @override

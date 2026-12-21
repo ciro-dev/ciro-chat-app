@@ -43,7 +43,9 @@ void main() {
     id: 'c1',
     ownerId: 'o1',
     relation: relation,
-    owner: relation == CarRelation.driver ? const Person(id: 'o1', name: 'Sara') : null,
+    owner: relation == CarRelation.driver
+        ? const Person(id: 'o1', name: 'Sara')
+        : null,
     brand: 'Toyota',
     model: 'Camry',
     licensePlate: 'ABD1234',
@@ -68,9 +70,12 @@ void main() {
       const CarDetailPage(),
       providers: [BlocProvider<CarDetailCubit>.value(value: cubit)],
       extraRoutes: {
-        '/wallet/fuel/cars/c1/edit': (_) => const Scaffold(body: Text('EDIT PAGE')),
-        '/wallet/fuel/transactions': (_) => const Scaffold(body: Text('HISTORY PAGE')),
-        '/wallet/fuel/transactions/:id': (_) => const Scaffold(body: Text('ONE TX')),
+        '/wallet/fuel/cars/c1/edit': (_) =>
+            const Scaffold(body: Text('EDIT PAGE')),
+        '/wallet/fuel/transactions': (_) =>
+            const Scaffold(body: Text('HISTORY PAGE')),
+        '/wallet/fuel/transactions/:id': (_) =>
+            const Scaffold(body: Text('ONE TX')),
       },
       locale: locale,
       textScale: 2,
@@ -79,7 +84,8 @@ void main() {
     );
   }
 
-  CarDetailState owner({Car? c}) => CarDetailState(car: c ?? car(), loaded: true);
+  CarDetailState owner({Car? c}) =>
+      CarDetailState(car: c ?? car(), loaded: true);
 
   for (final locale in kLocales) {
     testWidgets('owner view in ${locale.languageCode}', (tester) async {
@@ -107,12 +113,20 @@ void main() {
   testWidgets('no tag: says the car can not be fueled yet', (tester) async {
     await pump(tester, owner(c: car(tag: false)));
     expect(find.byKey(const ValueKey('tag-missing')), findsOneWidget);
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.detail.no_tag')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.cars.detail.no_tag')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('a tag but no fuel type: asks to complete the car', (tester) async {
+  testWidgets('a tag but no fuel type: asks to complete the car', (
+    tester,
+  ) async {
     await pump(tester, owner(c: car(fuel: null)));
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.detail.incomplete')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.cars.detail.incomplete')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tag paired and complete', (tester) async {
@@ -120,7 +134,9 @@ void main() {
     expect(find.byKey(const ValueKey('tag-paired')), findsOneWidget);
   });
 
-  testWidgets('a driver sees it read-only, with no Edit or Delete', (tester) async {
+  testWidgets('a driver sees it read-only, with no Edit or Delete', (
+    tester,
+  ) async {
     await pump(tester, owner(c: car(relation: CarRelation.driver)));
     expect(find.byKey(const ValueKey('read-only')), findsOneWidget);
     expect(find.byKey(const ValueKey('car-edit')), findsNothing);
@@ -136,7 +152,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('car-delete')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.detail.delete_body')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.cars.detail.delete_body')),
+      findsOneWidget,
+    );
     expect(find.textContaining('lose access'), findsOneWidget);
     expect(find.textContaining('stay in your history'), findsOneWidget);
     verifyNever(() => cubit.delete());
@@ -177,32 +196,48 @@ void main() {
       tester,
       CarDetailState(car: car(), loaded: true, error: FuelErrorCode.carBusy),
     );
-    expect(find.text(tr(const Locale('en'), 'fuel.errors.carBusy')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.errors.carBusy')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('nothing cached and failed: the error with Retry', (tester) async {
-    await pump(tester, const CarDetailState(loaded: true, error: FuelErrorCode.notFound));
+  testWidgets('nothing cached and failed: the error with Retry', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const CarDetailState(loaded: true, error: FuelErrorCode.notFound),
+    );
     expect(find.byKey(const ValueKey('detail-retry')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('detail-retry')));
     verify(() => cubit.refresh()).called(1);
   });
 
-  testWidgets('a pending delete or change disables the buttons', (tester) async {
+  testWidgets('a pending delete or change disables the buttons', (
+    tester,
+  ) async {
     await pump(tester, CarDetailState(car: car(), loaded: true, busy: true));
     expect(
-      tester.widget<FilledButton>(find.byKey(const ValueKey('car-edit'))).onPressed,
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('car-edit')))
+          .onPressed,
       isNull,
     );
   });
 
   group('recent fuelings (FR-067)', () {
-    testWidgets('the owner sees the newest ones and Full history', (tester) async {
+    testWidgets('the owner sees the newest ones and Full history', (
+      tester,
+    ) async {
       await pump(
         tester,
         CarDetailState(
           car: car(),
           loaded: true,
-          recent: [for (final n in [1, 2, 3]) item(t: tx(id: 't$n'))],
+          recent: [
+            for (final n in [1, 2, 3]) item(t: tx(id: 't$n')),
+          ],
         ),
       );
       expect(find.byKey(const ValueKey('recent-section')), findsOneWidget);
@@ -234,10 +269,17 @@ void main() {
   });
 
   group('tag (FR-069)', () {
-    testWidgets('the owner sees the last 4 characters, Replace and Unpair', (tester) async {
+    testWidgets('the owner sees the last 4 characters, Replace and Unpair', (
+      tester,
+    ) async {
       await pump(tester, owner(c: car(suffix: 'E6F7')));
       expect(
-        find.text(tr(const Locale('en'), 'fuel.cars.tag.paired').replaceAll('{suffix}', 'E6F7')),
+        find.text(
+          tr(
+            const Locale('en'),
+            'fuel.cars.tag.paired',
+          ).replaceAll('{suffix}', 'E6F7'),
+        ),
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('tag-replace')), findsOneWidget);
@@ -245,18 +287,30 @@ void main() {
       expect(find.byKey(const ValueKey('tag-pair')), findsNothing);
     });
 
-    testWidgets('a driver never sees any part of the tag, nor its actions', (tester) async {
+    testWidgets('a driver never sees any part of the tag, nor its actions', (
+      tester,
+    ) async {
       // Even if a suffix reached the entity, the page does not show it.
-      await pump(tester, owner(c: car(relation: CarRelation.driver, suffix: 'E6F7')));
+      await pump(
+        tester,
+        owner(
+          c: car(relation: CarRelation.driver, suffix: 'E6F7'),
+        ),
+      );
       expect(find.textContaining('E6F7'), findsNothing);
       expect(find.byKey(const ValueKey('tag-replace')), findsNothing);
       expect(find.byKey(const ValueKey('tag-unpair')), findsNothing);
       expect(find.byKey(const ValueKey('tag-pair')), findsNothing);
     });
 
-    testWidgets('no tag: Pair tag opens the form, where the tag is scanned', (tester) async {
+    testWidgets('no tag: Pair tag opens the form, where the tag is scanned', (
+      tester,
+    ) async {
       await pump(tester, owner(c: car(tag: false)));
-      expect(find.text(tr(const Locale('en'), 'fuel.cars.detail.no_tag')), findsOneWidget);
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.cars.detail.no_tag')),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('tag-pair')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
@@ -268,7 +322,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tag-unpair')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text(tr(const Locale('en'), 'fuel.cars.tag.unpair_body')), findsOneWidget);
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.cars.tag.unpair_body')),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('unpair-cancel')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
@@ -283,8 +340,13 @@ void main() {
     });
 
     testWidgets('a pending change disables Unpair', (tester) async {
-      await pump(tester, CarDetailState(car: car(suffix: 'E6F7'), loaded: true, busy: true));
-      final unpair = tester.widget<TextButton>(find.byKey(const ValueKey('tag-unpair')));
+      await pump(
+        tester,
+        CarDetailState(car: car(suffix: 'E6F7'), loaded: true, busy: true),
+      );
+      final unpair = tester.widget<TextButton>(
+        find.byKey(const ValueKey('tag-unpair')),
+      );
       expect(unpair.onPressed, isNull);
     });
   });

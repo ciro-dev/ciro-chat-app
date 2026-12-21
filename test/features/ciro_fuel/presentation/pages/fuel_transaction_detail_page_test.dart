@@ -86,7 +86,9 @@ void main() {
   );
 
   for (final locale in kLocales) {
-    testWidgets('every field and three photos in ${locale.languageCode}', (tester) async {
+    testWidgets('every field and three photos in ${locale.languageCode}', (
+      tester,
+    ) async {
       await pump(tester, full(), locale: locale);
       expect(find.byKey(const ValueKey('detail-summary')), findsOneWidget);
       expect(find.textContaining('Toyota Camry'), findsOneWidget);
@@ -98,7 +100,11 @@ void main() {
       expect(find.textContaining('12000'), findsWidgets);
       expect(find.textContaining('520'), findsOneWidget);
       for (final s in ['dashboardBefore', 'pump', 'dashboardAfter']) {
-        expect(find.byKey(ValueKey('photo-open-$s')), findsOneWidget, reason: s);
+        expect(
+          find.byKey(ValueKey('photo-open-$s')),
+          findsOneWidget,
+          reason: s,
+        );
       }
       expect(find.byKey(const ValueKey('payment-completed')), findsOneWidget);
       expectNoRawFuelKeys(tester);
@@ -118,59 +124,81 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('photo-open-pump')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    final viewer = tester.widget<EvidenceViewerPage>(find.byType(EvidenceViewerPage));
+    final viewer = tester.widget<EvidenceViewerPage>(
+      find.byType(EvidenceViewerPage),
+    );
     expect(viewer.step, CaptureStep.pump);
     expect(viewer.verificationId, 'v-t1');
     expect(find.byKey(const ValueKey('evidence-zoom')), findsOneWidget);
     expect(find.byType(InteractiveViewer), findsOneWidget);
     // The photo is the server's `GET /payment-verification/:id/images/pump`.
     expect(
-      find.byKey(const ValueKey('evidence-url:http://localhost/payment-verification/v-t1/images/pump')),
+      find.byKey(
+        const ValueKey(
+          'evidence-url:http://localhost/payment-verification/v-t1/images/pump',
+        ),
+      ),
       findsOneWidget,
     );
   });
 
-  testWidgets('a skipped dashboard photo and an owner-entered pump reading are labelled', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      full(
-        evidence: const {CaptureStep.dashboardAfter},
-        readings: SessionReadings(
-          beforeSkipped: true,
-          pumpEnteredByOwner: true,
-          skippedBeforeAt: DateTime.utc(2026, 5, 10, 7),
-          pumpEnteredAt: DateTime.utc(2026, 5, 10, 8),
+  testWidgets(
+    'a skipped dashboard photo and an owner-entered pump reading are labelled',
+    (tester) async {
+      await pump(
+        tester,
+        full(
+          evidence: const {CaptureStep.dashboardAfter},
+          readings: SessionReadings(
+            beforeSkipped: true,
+            pumpEnteredByOwner: true,
+            skippedBeforeAt: DateTime.utc(2026, 5, 10, 7),
+            pumpEnteredAt: DateTime.utc(2026, 5, 10, 8),
+          ),
         ),
-      ),
-    );
-    expect(find.byKey(const ValueKey('photo-note-dashboardBefore')), findsOneWidget);
-    expect(find.textContaining('skipped'), findsOneWidget);
-    expect(find.byKey(const ValueKey('photo-note-pump')), findsOneWidget);
-    expect(find.textContaining('entered the pump reading yourself'), findsOneWidget);
-    expect(find.byKey(const ValueKey('photo-open-pump')), findsNothing);
-    expect(find.byKey(const ValueKey('photo-open-dashboardAfter')), findsOneWidget);
-  });
+      );
+      expect(
+        find.byKey(const ValueKey('photo-note-dashboardBefore')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('skipped'), findsOneWidget);
+      expect(find.byKey(const ValueKey('photo-note-pump')), findsOneWidget);
+      expect(
+        find.textContaining('entered the pump reading yourself'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('photo-open-pump')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('photo-open-dashboardAfter')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('a step with no photo says so', (tester) async {
     await pump(tester, full(evidence: const {CaptureStep.pump}));
-    expect(find.byKey(const ValueKey('photo-note-dashboardBefore')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('photo-note-dashboardBefore')),
+      findsOneWidget,
+    );
     expect(find.text('No photo for this step.'), findsNWidgets(2));
   });
 
-  testWidgets('without the server detail the photos say they need a connection', (tester) async {
-    await pump(
-      tester,
-      FuelTransactionDetailState(loaded: true, item: item()),
-    );
-    expect(find.byKey(const ValueKey('photos-unavailable')), findsOneWidget);
-    expect(find.byKey(const ValueKey('detail-summary')), findsOneWidget);
-    expect(find.byKey(const ValueKey('photo-open-pump')), findsNothing);
-    // The money and names still show.
-    expect(find.textContaining('104.20'), findsOneWidget);
-    expectNoOverflow(tester);
-  });
+  testWidgets(
+    'without the server detail the photos say they need a connection',
+    (tester) async {
+      await pump(
+        tester,
+        FuelTransactionDetailState(loaded: true, item: item()),
+      );
+      expect(find.byKey(const ValueKey('photos-unavailable')), findsOneWidget);
+      expect(find.byKey(const ValueKey('detail-summary')), findsOneWidget);
+      expect(find.byKey(const ValueKey('photo-open-pump')), findsNothing);
+      // The money and names still show.
+      expect(find.textContaining('104.20'), findsOneWidget);
+      expectNoOverflow(tester);
+    },
+  );
 
   testWidgets('a failed payment shows its plain reason', (tester) async {
     await pump(
@@ -205,7 +233,10 @@ void main() {
   testWidgets('an error with nothing cached shows Retry', (tester) async {
     await pump(
       tester,
-      const FuelTransactionDetailState(loaded: true, error: FuelErrorCode.forbidden),
+      const FuelTransactionDetailState(
+        loaded: true,
+        error: FuelErrorCode.forbidden,
+      ),
       textScale: 1,
     );
     expect(find.text('You do not have permission to do that.'), findsOneWidget);

@@ -188,3 +188,56 @@ Expected:
 - `ciro_fuel.db` tables are empty;
 - `tmp/fuel_evidence/` is gone;
 - the evidence image cache is empty (V-A step 8).
+
+## 8. Prototype UI (2026-12-17)
+
+Spec: [Prototype UI](spec.md#prototype-ui-2026-12-17) · Plan: [Prototype UI](plan.md#prototype-ui-2026-12-17). Use the seeded backend (§2.2), one car with a tag and a tank capacity, a release build, a mid-range Android phone and an iPhone. Run every check in Arabic and English.
+
+1. **Tests**: `flutter analyze` clean; `flutter test test/features/ciro_fuel` passes (en + ar at 2× text).
+2. **Image access (R40)**: as the driver, open a session, send step 1, then `GET /payment-verification/<id>/images/dashboard-before` with the driver's token → 200 with an image. If it's 403, stop and switch R40 to the fallback before building the step 4 recap.
+3. **Start (PU-010–PU-013)**: with exactly one fuelable car, the vehicle card names it before the tap; with two, it shows "Tap the car tag to identify the car". **Start** asks for the tag; the camera opens only after the session opens.
+4. **Cameras (PU-020–PU-024)**:
+   - there is no shutter, and the ring sits in its place;
+   - the chips are Ciro code, odometer and range (step 1), amount, liters and price per liter (pump), odometer and range (step 3), and there is no gauge chip;
+   - the zoom toggle shows 2× and the guide box still frames the same area on both phones;
+   - zoom is back to 1× when the next step's camera opens;
+   - the tips sheet has three tips and **Got it**.
+5. **Frame time (R36)**: on the Android phone, profile a pump scan with the frosted buttons on. If raster time pushes past SC-006, switch to the plain translucent buttons.
+6. **Step 1 review (PU-030–PU-032)**: green labels sit on the odometer digits and on the Ciro code; "matches" shows when the sticker belongs to the car; **Next** is disabled until a gauge position is picked; no "needs about N L".
+7. **Fueling (PU-041)**: with the gauge at ¼ on a 60 L tank, the card shows about 45 L and that times the published price; a car with no capacity hides both estimates.
+8. **Pump review (PU-052)**: a pump price that differs from the published price shows a warning row; **Next** sends the pump step (offline: nothing is sent, and the message says a connection is needed).
+9. **Step 4 review (PU-050–PU-053)**:
+   - the tabs and carousel stay in step;
+   - the before and pump photos load from the server;
+   - an odometer lower than before shows the drop warning (FR-046);
+   - **Retake** reopens only the odometer-after camera;
+   - **Confirm data** finishes the session.
+10. **Resume**: kill the app on the step 4 review and reopen. The recap is unchanged on the same phone. On a second phone signed in as the same driver, odometer-before shows "—" and the Ciro code row is hidden.
+11. **Receipt (PU-080–PU-083, data-model §7.4)**:
+    - the bank card shows the amount, masked holder and masked number;
+    - "Paid to the station" appears only after completion;
+    - rows say "Owner's card" and "Authorization amount";
+    - a failed payment hides the card;
+    - Close and **Back to home** both go to Fuel home.
+12. **Home (PU-090–PU-094)**:
+    - the logo image is centered and the avatar ring holds the person icon;
+    - the eye shows and hides the balance and both month figures together;
+    - **Top up** opens top-up;
+    - there are no bank marks on the home card;
+    - owner, driver and both sides behave as in §6.
+13. **Everything else (PU-100)**: walk every other Fuel screen and its loading, empty, offline and error states. They use the new tokens, with no clipped text at the largest size.
+14. **Side by side (SC-015, SC-016)**: screenshots of the 9 prototype screens in ar and en into `screenshots/phase-17/`. Compare with the prototype. The only differences are the ones SC-015 lists, and no sample value appears.
+
+## 9. Photo check, gauge and Ciro code (2026-12-18)
+
+Spec: Session 2026-12-18, FR-044, FR-048, FR-049, FR-090 to FR-095. Plan: Phase 18. Two phones (owner and driver), the backend with B-27, one test car with a needle fuel gauge marked E and F, its Ciro code on the dashboard, and a laptop showing a photo of that dashboard.
+
+1. **Odometer (FR-049, SC-022)**: on the real dashboard, step 1 reads the full odometer. Point it at a dashboard whose odometer is below the car's registered km: the review warns and suggests Rescan, and **Next** still works.
+2. **Gauge (FR-048)**: the step 1 gauge chip turns green and the gauge row shows the level in eighths, read-only, with its liters. Cover the gauge with a hand and rescan: the row asks for a pick, and **Next** waits for it.
+3. **Ciro code required (FR-044)**: as the owner, turn on **Require the Ciro code** for the car. As the driver, cover the code: step 1 doesn't lock and the chip says the code isn't found. Show another car's code: the chip says it isn't this car's. Uncover it: the step locks.
+4. **Photo of a screen (FR-090, FR-091)**: as the driver, point step 1 at the laptop. Each of the first 3 locks shows "This looks like a photo of a screen…" and reading restarts. The 4th locks; the review doesn't say "Data verified" or "Live camera photo", and the driver is told the owner must review. Finish the session normally.
+5. **Waiting (FR-093)**: the driver's result says it is waiting for the owner's review, with the time left.
+6. **Owner review (FR-094)**: the owner gets a push and sees the review at the top of Fuel home. The review shows the reason, the three photos and the read values. Approve with the liters filled in: the driver's result moves to the payment, and the history shows "Approved by the owner after review".
+7. **Reject and time out (FR-095)**: repeat 4–5 and reject with a note: the driver sees the note and "pay the station another way". Repeat once more and wait 10 minutes: the driver sees that the owner didn't answer in time.
+8. **Owner's own car (FR-091)**: as the owner, point step 1 at the laptop 4 times: the 4th is accepted and the session isn't marked.
+9. **Real screens (SC-018)**: a car with a digital dashboard and a pump with a color screen lock without any suspected-photo message.

@@ -17,8 +17,7 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen> {
   @override
   Widget build(BuildContext context) {
     final statuses = mockStatuses;
-    final currentStatus =
-        statuses.isNotEmpty ? statuses[_currentPage] : null;
+    final currentStatus = statuses.isNotEmpty ? statuses[_currentPage] : null;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -44,8 +43,11 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen> {
                   ),
                   errorWidget: (context, url, error) => Container(
                     color: const Color(0xFF1A1A1A),
-                    child: const Icon(Icons.broken_image,
-                        color: Colors.white38, size: 60),
+                    child: const Icon(
+                      Icons.broken_image,
+                      color: Colors.white38,
+                      size: 60,
+                    ),
                   ),
                 ),
               );
@@ -102,10 +104,7 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen> {
 // ── Top Bar ───────────────────────────────────────────────────────────────────
 
 class _ReelsTopBar extends StatelessWidget {
-  const _ReelsTopBar({
-    required this.isFollowing,
-    required this.onTabChanged,
-  });
+  const _ReelsTopBar({required this.isFollowing, required this.onTabChanged});
 
   final bool isFollowing;
   final ValueChanged<bool> onTabChanged;
@@ -181,8 +180,7 @@ class _TopPillTab extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
               ? Colors.white.withValues(alpha: 0.25)
@@ -193,8 +191,7 @@ class _TopPillTab extends StatelessWidget {
           label,
           style: TextStyle(
             color: isSelected ? Colors.white : Colors.white70,
-            fontWeight:
-                isSelected ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
             fontSize: 13,
           ),
         ),
@@ -247,15 +244,9 @@ class _ReelsActionColumnState extends State<_ReelsActionColumn> {
             onTap: () {},
           ),
           const SizedBox(height: 4),
-          _ReelActionItem(
-            icon: Icons.refresh,
-            onTap: () {},
-          ),
+          _ReelActionItem(icon: Icons.refresh, onTap: () {}),
           const SizedBox(height: 4),
-          _ReelActionItem(
-            icon: Icons.music_note_outlined,
-            onTap: () {},
-          ),
+          _ReelActionItem(icon: Icons.music_note_outlined, onTap: () {}),
         ],
       ),
     );
@@ -292,18 +283,20 @@ class _ReelActionItem extends StatelessWidget {
               Text(
                 '$count',
                 style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600),
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ] else if (label != null) ...[
               const SizedBox(height: 2),
               Text(
                 label!,
                 style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500),
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ],

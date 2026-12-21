@@ -55,7 +55,8 @@ class _ActivityListViewState extends State<ActivityListView> {
   }
 
   void _onScroll() {
-    if (!widget.hasMore || widget.loadingMore || !_controller.hasClients) return;
+    if (!widget.hasMore || widget.loadingMore || !_controller.hasClients)
+      return;
     if (_controller.position.extentAfter < 300) widget.onLoadMore();
   }
 
@@ -81,7 +82,9 @@ class _ActivityListViewState extends State<ActivityListView> {
             ),
           if (items.isEmpty && widget.errorCode == null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingXl),
+              padding: const EdgeInsets.symmetric(
+                vertical: AppConstants.spacingXl,
+              ),
               child: Center(
                 child: Text(
                   'allowance.activity.empty'.tr(),
@@ -89,7 +92,8 @@ class _ActivityListViewState extends State<ActivityListView> {
                 ),
               ),
             ),
-          for (final item in items) ActivityTile(key: ValueKey(item.id), item: item),
+          for (final item in items)
+            ActivityTile(key: ValueKey(item.id), item: item),
           if (widget.loadingMore)
             const Padding(
               padding: EdgeInsets.all(AppConstants.spacingMd),

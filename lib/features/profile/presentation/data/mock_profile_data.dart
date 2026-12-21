@@ -32,20 +32,14 @@ class ThemePreview {
   final String id;
   final String thumbnailPath;
 
-  const ThemePreview({
-    required this.id,
-    required this.thumbnailPath,
-  });
+  const ThemePreview({required this.id, required this.thumbnailPath});
 }
 
 class ChatColorOption {
   final String id;
   final Color color;
 
-  const ChatColorOption({
-    required this.id,
-    required this.color,
-  });
+  const ChatColorOption({required this.id, required this.color});
 }
 
 class BackgroundOption {
@@ -76,10 +70,22 @@ class MockProfileData {
   );
 
   static const List<ThemePreview> mockThemes = [
-    ThemePreview(id: 'theme1', thumbnailPath: 'assets/images_ui/mock_theme_1.png'),
-    ThemePreview(id: 'theme2', thumbnailPath: 'assets/images_ui/mock_theme_2.png'),
-    ThemePreview(id: 'theme3', thumbnailPath: 'assets/images_ui/mock_theme_3.png'),
-    ThemePreview(id: 'theme4', thumbnailPath: 'assets/images_ui/mock_theme_4.png'),
+    ThemePreview(
+      id: 'theme1',
+      thumbnailPath: 'assets/images_ui/mock_theme_1.png',
+    ),
+    ThemePreview(
+      id: 'theme2',
+      thumbnailPath: 'assets/images_ui/mock_theme_2.png',
+    ),
+    ThemePreview(
+      id: 'theme3',
+      thumbnailPath: 'assets/images_ui/mock_theme_3.png',
+    ),
+    ThemePreview(
+      id: 'theme4',
+      thumbnailPath: 'assets/images_ui/mock_theme_4.png',
+    ),
   ];
 
   static const List<ChatColorOption> mockColors = [

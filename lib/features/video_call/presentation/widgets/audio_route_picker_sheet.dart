@@ -10,13 +10,13 @@ class AudioRoutePickerSheet extends StatelessWidget {
   const AudioRoutePickerSheet({super.key});
 
   static Future<void> show(BuildContext context) => showModalBottomSheet(
-        context: context,
-        backgroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (_) => const AudioRoutePickerSheet(),
-      );
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (_) => const AudioRoutePickerSheet(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,10 @@ class AudioRoutePickerSheet extends StatelessWidget {
               ),
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('Audio output', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                child: Text(
+                  'Audio output',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
               ),
               for (final device in state.availableRoutes)
                 ListTile(
@@ -51,7 +54,10 @@ class AudioRoutePickerSheet extends StatelessWidget {
                       ? const Icon(Icons.check, color: Colors.green)
                       : null,
                   onTap: () async {
-                    await service.selectRoute(device.route, deviceId: device.id);
+                    await service.selectRoute(
+                      device.route,
+                      deviceId: device.id,
+                    );
                     if (context.mounted) Navigator.of(context).pop();
                   },
                 ),
@@ -64,16 +70,16 @@ class AudioRoutePickerSheet extends StatelessWidget {
   }
 
   static IconData _iconFor(AudioOutputRoute route) => switch (route) {
-        AudioOutputRoute.earpiece => Icons.phone_in_talk,
-        AudioOutputRoute.speaker => Icons.volume_up,
-        AudioOutputRoute.bluetooth => Icons.bluetooth_audio,
-      };
+    AudioOutputRoute.earpiece => Icons.phone_in_talk,
+    AudioOutputRoute.speaker => Icons.volume_up,
+    AudioOutputRoute.bluetooth => Icons.bluetooth_audio,
+  };
 }
 
 /// The speaker icon to show on the active-call control bar, reflecting the
 /// current route (FR-VoIP-08).
 IconData speakerIconForRoute(AudioOutputRoute route) => switch (route) {
-      AudioOutputRoute.earpiece => Icons.volume_up_outlined,
-      AudioOutputRoute.speaker => Icons.volume_up,
-      AudioOutputRoute.bluetooth => Icons.bluetooth_audio,
-    };
+  AudioOutputRoute.earpiece => Icons.volume_up_outlined,
+  AudioOutputRoute.speaker => Icons.volume_up,
+  AudioOutputRoute.bluetooth => Icons.bluetooth_audio,
+};

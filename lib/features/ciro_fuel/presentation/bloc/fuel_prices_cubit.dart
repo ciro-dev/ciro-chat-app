@@ -68,7 +68,8 @@ class FuelPricesCubit extends Cubit<FuelPricesState> {
     final synced = await _stations.lastSyncedAt('prices');
     if (isClosed) return;
     result.fold(
-      (f) => emit(state.copyWith(error: f.code, loaded: true, syncedAt: synced)),
+      (f) =>
+          emit(state.copyWith(error: f.code, loaded: true, syncedAt: synced)),
       (_) => emit(
         state.copyWith(clearError: true, loaded: true, syncedAt: synced),
       ),

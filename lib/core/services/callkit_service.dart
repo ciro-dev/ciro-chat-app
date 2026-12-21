@@ -87,11 +87,15 @@ class CallKitServiceImpl implements CallKitService {
     try {
       final info = await DeviceInfoPlugin().iosInfo;
       if (!info.isPhysicalDevice) {
-        debugPrint('[CallKitService] iOS Simulator detected — CallKit disabled, using in-app UI.');
+        debugPrint(
+          '[CallKitService] iOS Simulator detected — CallKit disabled, using in-app UI.',
+        );
       }
       return info.isPhysicalDevice;
     } catch (e) {
-      debugPrint('[CallKitService] device check failed, assuming CallKit supported: $e');
+      debugPrint(
+        '[CallKitService] device check failed, assuming CallKit supported: $e',
+      );
       return true;
     }
   }
@@ -104,31 +108,32 @@ class CallKitServiceImpl implements CallKitService {
   Stream<CallKitAction> get actions => _controller.stream;
 
   void _bindEvents() {
-    _eventSub = FlutterCallkitIncoming.onEvent.listen((event) {
-      debugPrint('[CallKitService] onEvent ${event.runtimeType}');
-      switch (event) {
-        case CallEventActionCallAccept(:final callKitParams):
-          _controller.add(CallKitAccept(callKitParams.id));
-          break;
-        case CallEventActionCallDecline(:final callKitParams):
-          _activeIncoming.remove(callKitParams.id);
-          _controller.add(CallKitDecline(callKitParams.id));
-          break;
-        case CallEventActionCallEnded(:final callKitParams):
-          _activeIncoming.remove(callKitParams.id);
-          _controller.add(CallKitEnd(callKitParams.id));
-          break;
-        case CallEventActionCallTimeout(:final id):
-          _activeIncoming.remove(id);
-          _controller.add(CallKitTimeout(id));
-          break;
-        case CallEventActionCallToggleMute(:final id, :final isMuted):
-          _controller.add(CallKitMute(id, isMuted));
-          break;
-        default:
-          break;
-      }
-    },
+    _eventSub = FlutterCallkitIncoming.onEvent.listen(
+      (event) {
+        debugPrint('[CallKitService] onEvent ${event.runtimeType}');
+        switch (event) {
+          case CallEventActionCallAccept(:final callKitParams):
+            _controller.add(CallKitAccept(callKitParams.id));
+            break;
+          case CallEventActionCallDecline(:final callKitParams):
+            _activeIncoming.remove(callKitParams.id);
+            _controller.add(CallKitDecline(callKitParams.id));
+            break;
+          case CallEventActionCallEnded(:final callKitParams):
+            _activeIncoming.remove(callKitParams.id);
+            _controller.add(CallKitEnd(callKitParams.id));
+            break;
+          case CallEventActionCallTimeout(:final id):
+            _activeIncoming.remove(id);
+            _controller.add(CallKitTimeout(id));
+            break;
+          case CallEventActionCallToggleMute(:final id, :final isMuted):
+            _controller.add(CallKitMute(id, isMuted));
+            break;
+          default:
+            break;
+        }
+      },
       // flutter_callkit_incoming 3.1.3 throws a FormatException while decoding
       // some native events (notably ACTION_CALL_TOGGLE_AUDIO_SESSION, whose
       // `isActive` arrives null on iOS — the package even mislabels it "id is
@@ -154,7 +159,12 @@ class CallKitServiceImpl implements CallKitService {
     _activeIncoming.add(callId);
     try {
       await FlutterCallkitIncoming.showCallkitIncoming(
-        buildCallKitParams(callId: callId, name: callerName, avatar: callerAvatarUrl, isVideo: isVideo),
+        buildCallKitParams(
+          callId: callId,
+          name: callerName,
+          avatar: callerAvatarUrl,
+          isVideo: isVideo,
+        ),
       );
     } catch (e) {
       _activeIncoming.remove(callId);
@@ -233,48 +243,47 @@ CallKitParams buildCallKitParams({
   required String name,
   String? avatar,
   required bool isVideo,
-}) =>
-    CallKitParams(
-      id: callId,
-      nameCaller: name,
-      appName: 'Ciro',
-      avatar: avatar,
-      handle: name,
-      type: isVideo ? 1 : 0,
-      missedCallNotification: const NotificationParams(
-        showNotification: true,
-        isShowCallback: false,
-        subtitle: 'Missed call',
-      ),
-      android: const AndroidParams(
-        isCustomNotification: true,
-        isShowLogo: false,
-        ringtonePath: 'system_ringtone_default',
-        backgroundColor: '#0955fa',
-        actionColor: '#4CAF50',
-        isShowCallID: false,
-        textAccept: 'Accept',
-        textDecline: 'Decline',
-      ),
-      ios: const IOSParams(
-        handleType: 'generic',
-        supportsVideo: true,
-        maximumCallGroups: 1,
-        maximumCallsPerCallGroup: 1,
-        audioSessionMode: 'voiceChat',
-        audioSessionActive: true,
-        supportsDTMF: false,
-        supportsHolding: true,
-        supportsGrouping: false,
-        supportsUngrouping: false,
-        // 1:1 calls also surface in the iOS Phone app's Recents (revises the
-        // original in-app-only Q2 decision). Android still does NOT write to
-        // the native call log — that requires the sensitive WRITE_CALL_LOG
-        // permission and Play Store justification (FR-VoIP-05 stays in-app
-        // on Android only).
-        includesCallsInRecents: true,
-      ),
-    );
+}) => CallKitParams(
+  id: callId,
+  nameCaller: name,
+  appName: 'Ciro',
+  avatar: avatar,
+  handle: name,
+  type: isVideo ? 1 : 0,
+  missedCallNotification: const NotificationParams(
+    showNotification: true,
+    isShowCallback: false,
+    subtitle: 'Missed call',
+  ),
+  android: const AndroidParams(
+    isCustomNotification: true,
+    isShowLogo: false,
+    ringtonePath: 'system_ringtone_default',
+    backgroundColor: '#0955fa',
+    actionColor: '#4CAF50',
+    isShowCallID: false,
+    textAccept: 'Accept',
+    textDecline: 'Decline',
+  ),
+  ios: const IOSParams(
+    handleType: 'generic',
+    supportsVideo: true,
+    maximumCallGroups: 1,
+    maximumCallsPerCallGroup: 1,
+    audioSessionMode: 'voiceChat',
+    audioSessionActive: true,
+    supportsDTMF: false,
+    supportsHolding: true,
+    supportsGrouping: false,
+    supportsUngrouping: false,
+    // 1:1 calls also surface in the iOS Phone app's Recents (revises the
+    // original in-app-only Q2 decision). Android still does NOT write to
+    // the native call log — that requires the sensitive WRITE_CALL_LOG
+    // permission and Play Store justification (FR-VoIP-05 stays in-app
+    // on Android only).
+    includesCallsInRecents: true,
+  ),
+);
 
 /// Shows the native incoming-call UI directly from FCM `call`-type data. Safe to
 /// call from the terminated/background isolate — uses no DI singletons (U1).
@@ -282,12 +291,14 @@ Future<void> showCallkitIncomingFromData(Map<String, dynamic> data) async {
   final callId = data['callId']?.toString();
   if (callId == null || callId.isEmpty) return;
   try {
-    await FlutterCallkitIncoming.showCallkitIncoming(buildCallKitParams(
-      callId: callId,
-      name: data['callerName']?.toString() ?? 'Unknown',
-      avatar: data['callerAvatarUrl']?.toString(),
-      isVideo: data['isVideo']?.toString() == 'true',
-    ));
+    await FlutterCallkitIncoming.showCallkitIncoming(
+      buildCallKitParams(
+        callId: callId,
+        name: data['callerName']?.toString() ?? 'Unknown',
+        avatar: data['callerAvatarUrl']?.toString(),
+        isVideo: data['isVideo']?.toString() == 'true',
+      ),
+    );
   } catch (e) {
     debugPrint('[CallKit] background showIncoming failed: $e');
   }

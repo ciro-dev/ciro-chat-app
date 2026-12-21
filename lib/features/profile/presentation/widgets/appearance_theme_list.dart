@@ -31,7 +31,9 @@ class AppearanceThemeList extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: isSelected ? const Color(0xFF4CA440) : Colors.transparent,
+                  color: isSelected
+                      ? const Color(0xFF4CA440)
+                      : Colors.transparent,
                   width: 2,
                 ),
               ),
@@ -40,7 +42,8 @@ class AppearanceThemeList extends StatelessWidget {
                 child: Image.asset(
                   theme.thumbnailPath,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(color: Colors.grey[200]),
+                  errorBuilder: (context, error, stackTrace) =>
+                      Container(color: Colors.grey[200]),
                 ),
               ),
             ),

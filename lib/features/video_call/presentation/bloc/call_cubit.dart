@@ -113,7 +113,7 @@ class CallActive extends CallState {
   // Screen share fields (T010)
   final bool isLocallySharingScreen;
   final bool localShareIncludesAudio;
-  final String activeSharerUserId;    // empty = no one sharing
+  final String activeSharerUserId; // empty = no one sharing
   final String activeSharerName;
   final bool activeSharerHasAudio;
   final Set<String> mutedScreenAudioBySharerId; // local-only, never broadcast
@@ -160,12 +160,15 @@ class CallActive extends CallState {
       chatRoomId: chatRoomId ?? this.chatRoomId,
       participants: participants ?? this.participants,
       recordingState: recordingState ?? this.recordingState,
-      isLocallySharingScreen: isLocallySharingScreen ?? this.isLocallySharingScreen,
-      localShareIncludesAudio: localShareIncludesAudio ?? this.localShareIncludesAudio,
+      isLocallySharingScreen:
+          isLocallySharingScreen ?? this.isLocallySharingScreen,
+      localShareIncludesAudio:
+          localShareIncludesAudio ?? this.localShareIncludesAudio,
       activeSharerUserId: activeSharerUserId ?? this.activeSharerUserId,
       activeSharerName: activeSharerName ?? this.activeSharerName,
       activeSharerHasAudio: activeSharerHasAudio ?? this.activeSharerHasAudio,
-      mutedScreenAudioBySharerId: mutedScreenAudioBySharerId ?? this.mutedScreenAudioBySharerId,
+      mutedScreenAudioBySharerId:
+          mutedScreenAudioBySharerId ?? this.mutedScreenAudioBySharerId,
     );
   }
 
@@ -266,29 +269,33 @@ class CallCubit extends Cubit<CallState> {
     );
   }
 
-  void _markConnected() => _ctx?.connectedAt = DateTime.now().millisecondsSinceEpoch;
+  void _markConnected() =>
+      _ctx?.connectedAt = DateTime.now().millisecondsSinceEpoch;
 
   /// Writes the history row exactly once for the current call, then clears ctx.
   Future<void> _recordHistory(CallOutcome outcome) async {
     final ctx = _ctx;
     if (ctx == null || ctx.recorded) return;
     ctx.recorded = true;
-    final durationSeconds = (outcome == CallOutcome.answered && ctx.connectedAt != null)
+    final durationSeconds =
+        (outcome == CallOutcome.answered && ctx.connectedAt != null)
         ? ((DateTime.now().millisecondsSinceEpoch - ctx.connectedAt!) ~/ 1000)
         : 0;
-    await _historyRepo.add(CallHistoryRecord(
-      id: ctx.callId,
-      contactUserId: ctx.contactUserId,
-      contactName: ctx.contactName,
-      avatarUrl: ctx.avatarUrl,
-      avatarColorSeed: ctx.contactName.hashCode,
-      direction: ctx.direction,
-      outcome: outcome,
-      callType: ctx.callType,
-      isGroup: ctx.isGroup,
-      startedAt: ctx.startedAt,
-      durationSeconds: durationSeconds,
-    ));
+    await _historyRepo.add(
+      CallHistoryRecord(
+        id: ctx.callId,
+        contactUserId: ctx.contactUserId,
+        contactName: ctx.contactName,
+        avatarUrl: ctx.avatarUrl,
+        avatarColorSeed: ctx.contactName.hashCode,
+        direction: ctx.direction,
+        outcome: outcome,
+        callType: ctx.callType,
+        isGroup: ctx.isGroup,
+        startedAt: ctx.startedAt,
+        durationSeconds: durationSeconds,
+      ),
+    );
     _ctx = null;
   }
 
@@ -299,7 +306,9 @@ class CallCubit extends Cubit<CallState> {
   /// wrong socket event (e.g. `rejectCall` instead of `declineGroupCall`).
   void _bindCallKitActions() {
     _callKitSub = _callKit.actions.listen((action) {
-      debugPrint('[CallCubit] CallKit action ${action.runtimeType} while state=${state.runtimeType}');
+      debugPrint(
+        '[CallCubit] CallKit action ${action.runtimeType} while state=${state.runtimeType}',
+      );
       switch (action) {
         case CallKitAccept():
           final s = state;
@@ -411,28 +420,42 @@ class CallCubit extends Cubit<CallState> {
         final incoming = s is CallIncoming ? s : null;
         final outgoing = s is CallOutgoing ? s : null;
         final connecting = s is CallConnecting ? s : null;
-        final rawParticipants = data['currentParticipants'] as List<dynamic>? ?? [];
+        final rawParticipants =
+            data['currentParticipants'] as List<dynamic>? ?? [];
         final participants = rawParticipants
-            .map((id) => CallParticipant(userId: id.toString(), phoneNumber: '', joinedAt: DateTime.now()))
+            .map(
+              (id) => CallParticipant(
+                userId: id.toString(),
+                phoneNumber: '',
+                joinedAt: DateTime.now(),
+              ),
+            )
             .toList();
-        emit(CallActive(
-          livekitToken: data['livekitToken'] as String? ?? '',
-          livekitUrl: data['livekitUrl'] as String? ?? AppConstants.liveKitWsUrl,
-          contactName: incoming != null && incoming.groupName.isNotEmpty
-              ? incoming.groupName
-              : (outgoing?.targetName ?? connecting?.contactName ?? 'Group Call'),
-          isVideo: s is CallIncoming
-              ? s.isVideo
-              : s is CallOutgoing
-                  ? s.isVideo
-                  : (s as CallConnecting).isVideo,
-          isGroupCall: true,
-          chatRoomId: incoming?.chatRoomId ??
-              outgoing?.chatRoomId ??
-              connecting?.chatRoomId ??
-              data['chatRoomId'] as String? ?? '',
-          participants: participants,
-        ));
+        emit(
+          CallActive(
+            livekitToken: data['livekitToken'] as String? ?? '',
+            livekitUrl:
+                data['livekitUrl'] as String? ?? AppConstants.liveKitWsUrl,
+            contactName: incoming != null && incoming.groupName.isNotEmpty
+                ? incoming.groupName
+                : (outgoing?.targetName ??
+                      connecting?.contactName ??
+                      'Group Call'),
+            isVideo: s is CallIncoming
+                ? s.isVideo
+                : s is CallOutgoing
+                ? s.isVideo
+                : (s as CallConnecting).isVideo,
+            isGroupCall: true,
+            chatRoomId:
+                incoming?.chatRoomId ??
+                outgoing?.chatRoomId ??
+                connecting?.chatRoomId ??
+                data['chatRoomId'] as String? ??
+                '',
+            participants: participants,
+          ),
+        );
         _markConnected();
         if (_ctx != null) _callKit.setConnected(_ctx!.callId);
         return;
@@ -451,16 +474,19 @@ class CallCubit extends Cubit<CallState> {
         contactName = s.callerName;
         isVideo = s.isVideo;
       }
-      emit(CallActive(
-        livekitToken: data['livekitToken'] as String? ?? '',
-        livekitUrl: data['livekitUrl'] as String? ?? AppConstants.liveKitWsUrl,
-        contactName: contactName,
-        isVideo: isVideo,
-        // Carry the LiveKit room name so 1:1 screens have a room id for live
-        // translation / screen-share signaling (empty for group here — group
-        // sets its own chatRoomId in the branch above).
-        chatRoomId: data['roomName'] as String? ?? '',
-      ));
+      emit(
+        CallActive(
+          livekitToken: data['livekitToken'] as String? ?? '',
+          livekitUrl:
+              data['livekitUrl'] as String? ?? AppConstants.liveKitWsUrl,
+          contactName: contactName,
+          isVideo: isVideo,
+          // Carry the LiveKit room name so 1:1 screens have a room id for live
+          // translation / screen-share signaling (empty for group here — group
+          // sets its own chatRoomId in the branch above).
+          chatRoomId: data['roomName'] as String? ?? '',
+        ),
+      );
       // 1:1 connected → start the system call session so audio survives
       // backgrounding (FR-VoIP-03) and Recents duration begins (US2).
       _markConnected();
@@ -512,16 +538,23 @@ class CallCubit extends Cubit<CallState> {
       // Recents list. CallKit always shows its own native ring UI for an
       // incoming call (Apple platform constraint) — no in-app ringtone here
       // to avoid a double ring.
-      _callKit.showIncoming(callId: callId, callerName: displayName, isVideo: isVideo);
-      emit(CallIncoming(
-        callerId: data['callerUserId'] as String? ?? '',
-        callerName: data['callerName'] as String? ?? 'Unknown',
+      _callKit.showIncoming(
+        callId: callId,
+        callerName: displayName,
         isVideo: isVideo,
-        isGroupCall: true,
-        chatRoomId: chatRoomId,
-        groupName: groupName,
-        currentParticipantCount: (data['currentParticipantCount'] as int?) ?? 1,
-      ));
+      );
+      emit(
+        CallIncoming(
+          callerId: data['callerUserId'] as String? ?? '',
+          callerName: data['callerName'] as String? ?? 'Unknown',
+          isVideo: isVideo,
+          isGroupCall: true,
+          chatRoomId: chatRoomId,
+          groupName: groupName,
+          currentParticipantCount:
+              (data['currentParticipantCount'] as int?) ?? 1,
+        ),
+      );
     };
 
     _socketService.onGroupCallParticipantJoined = (data) {
@@ -529,8 +562,16 @@ class CallCubit extends Cubit<CallState> {
       if (s is! CallActive || !s.isGroupCall) return;
       final userId = data['userId'] as String? ?? '';
       final phone = data['phoneNumber'] as String? ?? '';
-      if (userId.isEmpty || s.participants.any((p) => p.userId == userId)) return;
-      final updated = [...s.participants, CallParticipant(userId: userId, phoneNumber: phone, joinedAt: DateTime.now())];
+      if (userId.isEmpty || s.participants.any((p) => p.userId == userId))
+        return;
+      final updated = [
+        ...s.participants,
+        CallParticipant(
+          userId: userId,
+          phoneNumber: phone,
+          joinedAt: DateTime.now(),
+        ),
+      ];
       emit(s.copyWith(participants: updated));
     };
 
@@ -545,44 +586,52 @@ class CallCubit extends Cubit<CallState> {
     _socketService.onGroupCallRecordingStateChanged = (data) {
       final s = state;
       if (s is! CallActive || !s.isGroupCall) return;
-      emit(s.copyWith(
-        recordingState: RecordingState(
-          isRecording: data['isRecording'] == true,
-          recorderId: data['recorderId'] as String?,
+      emit(
+        s.copyWith(
+          recordingState: RecordingState(
+            isRecording: data['isRecording'] == true,
+            recorderId: data['recorderId'] as String?,
+          ),
         ),
-      ));
+      );
     };
 
     // ── Screen share socket listeners (T017, T022) ────────────────────────────
 
     // T017: Backend rejected our share attempt — another user holds the lock.
-    _socketService.onScreenShareRejected = (chatRoomId, activeSharerUserId, activeSharerName, reason) {
-      _sideEventController.add(CallScreenShareConflict(activeSharerName));
-    };
+    _socketService.onScreenShareRejected =
+        (chatRoomId, activeSharerUserId, activeSharerName, reason) {
+          _sideEventController.add(CallScreenShareConflict(activeSharerName));
+        };
 
     // T022: A remote participant started or stopped sharing.
-    _socketService.onScreenShareStateChanged = (chatRoomId, userId, userName, isSharing, withAudio) {
-      final s = state;
-      if (s is! CallActive || s.chatRoomId != chatRoomId) return;
-      // Ignore events about ourselves — our own state is already updated locally.
-      // We compare against the local sharer in the state (set during startScreenShare).
-      if (isSharing) {
-        emit(s.copyWith(
-          activeSharerUserId: userId,
-          activeSharerName: userName,
-          activeSharerHasAudio: withAudio,
-        ));
-      } else if (s.activeSharerUserId == userId) {
-        emit(s.copyWith(
-          activeSharerUserId: '',
-          activeSharerName: '',
-          activeSharerHasAudio: false,
-          mutedScreenAudioBySharerId: Set.from(
-            s.mutedScreenAudioBySharerId.where((id) => id != userId),
-          ),
-        ));
-      }
-    };
+    _socketService.onScreenShareStateChanged =
+        (chatRoomId, userId, userName, isSharing, withAudio) {
+          final s = state;
+          if (s is! CallActive || s.chatRoomId != chatRoomId) return;
+          // Ignore events about ourselves — our own state is already updated locally.
+          // We compare against the local sharer in the state (set during startScreenShare).
+          if (isSharing) {
+            emit(
+              s.copyWith(
+                activeSharerUserId: userId,
+                activeSharerName: userName,
+                activeSharerHasAudio: withAudio,
+              ),
+            );
+          } else if (s.activeSharerUserId == userId) {
+            emit(
+              s.copyWith(
+                activeSharerUserId: '',
+                activeSharerName: '',
+                activeSharerHasAudio: false,
+                mutedScreenAudioBySharerId: Set.from(
+                  s.mutedScreenAudioBySharerId.where((id) => id != userId),
+                ),
+              ),
+            );
+          }
+        };
   }
 
   // ── Public actions ────────────────────────────────────────────────────────
@@ -604,7 +653,11 @@ class CallCubit extends Cubit<CallState> {
       callType: isVideo ? CallType.video : CallType.voice,
       isGroup: false,
     );
-    _callKit.startOutgoing(callId: callId, calleeName: targetName, isVideo: isVideo);
+    _callKit.startOutgoing(
+      callId: callId,
+      calleeName: targetName,
+      isVideo: isVideo,
+    );
 
     _socketService.requestCall(targetUserId: targetUserId, isVideo: isVideo);
     emit(
@@ -655,10 +708,14 @@ class CallCubit extends Cubit<CallState> {
   Future<void> _tearDownLocalScreenShare() async {
     final s = state;
     if (s is! CallActive || !s.isLocallySharingScreen) return;
-    await _repo.setScreenShareEnabled(false).then(
-      (_) {},
-      onError: (e) => debugPrint('[CallCubit] teardown screen-share error (ignored): $e'),
-    );
+    await _repo
+        .setScreenShareEnabled(false)
+        .then(
+          (_) {},
+          onError: (e) => debugPrint(
+            '[CallCubit] teardown screen-share error (ignored): $e',
+          ),
+        );
     _socketService.emitScreenShareStateChanged(
       chatRoomId: s.chatRoomId,
       userId: s.activeSharerUserId,
@@ -713,15 +770,21 @@ class CallCubit extends Cubit<CallState> {
     );
     // Outgoing CallKit registration is silent (no native UI takeover) — it
     // only logs the call to Recents.
-    _callKit.startOutgoing(callId: callId, calleeName: 'Group Call', isVideo: isVideo);
-    _socketService.requestGroupCall(chatRoomId: chatRoomId, isVideo: isVideo);
-    emit(CallOutgoing(
-      targetUserId: chatRoomId,
-      targetName: 'Group Call',
+    _callKit.startOutgoing(
+      callId: callId,
+      calleeName: 'Group Call',
       isVideo: isVideo,
-      isGroupCall: true,
-      chatRoomId: chatRoomId,
-    ));
+    );
+    _socketService.requestGroupCall(chatRoomId: chatRoomId, isVideo: isVideo);
+    emit(
+      CallOutgoing(
+        targetUserId: chatRoomId,
+        targetName: 'Group Call',
+        isVideo: isVideo,
+        isGroupCall: true,
+        chatRoomId: chatRoomId,
+      ),
+    );
     Future.delayed(Duration.zero, () {
       _audioPlayer.play(
         android: AndroidSounds.ringtone,
@@ -738,11 +801,13 @@ class CallCubit extends Cubit<CallState> {
     if (s is! CallIncoming || !s.isGroupCall) return;
     _stopRinging();
     _socketService.acceptGroupCall(chatRoomId: s.chatRoomId);
-    emit(CallConnecting(
-      contactName: s.groupName.isNotEmpty ? s.groupName : 'Group Call',
-      isVideo: s.isVideo,
-      chatRoomId: s.chatRoomId,
-    ));
+    emit(
+      CallConnecting(
+        contactName: s.groupName.isNotEmpty ? s.groupName : 'Group Call',
+        isVideo: s.isVideo,
+        chatRoomId: s.chatRoomId,
+      ),
+    );
   }
 
   /// Declines an incoming group call.
@@ -774,18 +839,23 @@ class CallCubit extends Cubit<CallState> {
   /// waiting for the LiveKit token from the server's [callAccepted] response.
   void joinActiveGroupCall({required String roomId, required bool isVideo}) {
     _socketService.acceptGroupCall(chatRoomId: roomId);
-    emit(CallConnecting(
-      contactName: 'Group Call',
-      isVideo: isVideo,
-      chatRoomId: roomId,
-    ));
+    emit(
+      CallConnecting(
+        contactName: 'Group Call',
+        isVideo: isVideo,
+        chatRoomId: roomId,
+      ),
+    );
   }
 
   // ── Screen share actions (T015–T017, T022–T023) ──────────────────────────
 
   /// T012a — Binds the repo callback so OS-level stops (iOS banner / Android STOP)
   /// are handled the same as an explicit in-app stop.
-  void _bindRepoListeners({String localUserId = '', String localUserName = ''}) {
+  void _bindRepoListeners({
+    String localUserId = '',
+    String localUserName = '',
+  }) {
     _repo.onLocalScreenShareEndedExternally = () {
       _handleExternalScreenShareStop(localUserId, localUserName);
     };
@@ -793,7 +863,10 @@ class CallCubit extends Cubit<CallState> {
 
   /// Called when the OS tears down the broadcast without an explicit in-app tap.
   /// Mirrors stopScreenShare but skips the redundant setScreenShareEnabled(false).
-  void _handleExternalScreenShareStop(String localUserId, String localUserName) {
+  void _handleExternalScreenShareStop(
+    String localUserId,
+    String localUserName,
+  ) {
     final s = state;
     if (s is! CallActive || !s.isLocallySharingScreen) return;
     _socketService.emitScreenShareStateChanged(
@@ -803,14 +876,16 @@ class CallCubit extends Cubit<CallState> {
       isSharing: false,
       withAudio: false,
     );
-    emit(s.copyWith(
-      isLocallySharingScreen: false,
-      localShareIncludesAudio: false,
-      activeSharerUserId: '',
-      activeSharerName: '',
-      activeSharerHasAudio: false,
-      mutedScreenAudioBySharerId: const {},
-    ));
+    emit(
+      s.copyWith(
+        isLocallySharingScreen: false,
+        localShareIncludesAudio: false,
+        activeSharerUserId: '',
+        activeSharerName: '',
+        activeSharerHasAudio: false,
+        mutedScreenAudioBySharerId: const {},
+      ),
+    );
   }
 
   /// T015 — Initiates a screen share after the user chose their audio mode.
@@ -823,7 +898,8 @@ class CallCubit extends Cubit<CallState> {
     if (s is! CallActive) return;
 
     // FR-012: another user is already sharing
-    if (s.activeSharerUserId.isNotEmpty && s.activeSharerUserId != localUserId) {
+    if (s.activeSharerUserId.isNotEmpty &&
+        s.activeSharerUserId != localUserId) {
       _sideEventController.add(CallScreenShareConflict(s.activeSharerName));
       return;
     }
@@ -834,26 +910,28 @@ class CallCubit extends Cubit<CallState> {
     // Wire external-stop callback with the current user context
     _bindRepoListeners(localUserId: localUserId, localUserName: localUserName);
 
-    final result = await _repo.setScreenShareEnabled(true, withDeviceAudio: withDeviceAudio);
-    result.fold(
-      (_) => _sideEventController.add(CallScreenShareDenied()),
-      (_) {
-        _socketService.emitScreenShareStateChanged(
-          chatRoomId: s.chatRoomId,
-          userId: localUserId,
-          userName: localUserName,
-          isSharing: true,
-          withAudio: withDeviceAudio,
-        );
-        emit(s.copyWith(
+    final result = await _repo.setScreenShareEnabled(
+      true,
+      withDeviceAudio: withDeviceAudio,
+    );
+    result.fold((_) => _sideEventController.add(CallScreenShareDenied()), (_) {
+      _socketService.emitScreenShareStateChanged(
+        chatRoomId: s.chatRoomId,
+        userId: localUserId,
+        userName: localUserName,
+        isSharing: true,
+        withAudio: withDeviceAudio,
+      );
+      emit(
+        s.copyWith(
           isLocallySharingScreen: true,
           localShareIncludesAudio: withDeviceAudio,
           activeSharerUserId: localUserId,
           activeSharerName: localUserName,
           activeSharerHasAudio: withDeviceAudio,
-        ));
-      },
-    );
+        ),
+      );
+    });
   }
 
   /// T016 — Stops the local screen share.
@@ -865,10 +943,13 @@ class CallCubit extends Cubit<CallState> {
     if (s is! CallActive || !s.isLocallySharingScreen) return;
 
     // Errors from setScreenShareEnabled(false) are swallowed — stopping should never fail loudly
-    await _repo.setScreenShareEnabled(false).then(
-      (_) {},
-      onError: (e) => debugPrint('[CallCubit] stopScreenShare error (ignored): $e'),
-    );
+    await _repo
+        .setScreenShareEnabled(false)
+        .then(
+          (_) {},
+          onError: (e) =>
+              debugPrint('[CallCubit] stopScreenShare error (ignored): $e'),
+        );
 
     _socketService.emitScreenShareStateChanged(
       chatRoomId: s.chatRoomId,
@@ -877,14 +958,16 @@ class CallCubit extends Cubit<CallState> {
       isSharing: false,
       withAudio: false,
     );
-    emit(s.copyWith(
-      isLocallySharingScreen: false,
-      localShareIncludesAudio: false,
-      activeSharerUserId: '',
-      activeSharerName: '',
-      activeSharerHasAudio: false,
-      mutedScreenAudioBySharerId: const {},
-    ));
+    emit(
+      s.copyWith(
+        isLocallySharingScreen: false,
+        localShareIncludesAudio: false,
+        activeSharerUserId: '',
+        activeSharerName: '',
+        activeSharerHasAudio: false,
+        mutedScreenAudioBySharerId: const {},
+      ),
+    );
   }
 
   /// T023 — Toggles per-receiver mute for a remote participant's screen-share audio.

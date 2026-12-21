@@ -30,7 +30,9 @@ void main() {
       },
       act: (cubit) => cubit.ensureLoaded(),
       expect: () => [
-        const MentionSuggestionsState(visibility: MentionSuggestionsVisibility.loading),
+        const MentionSuggestionsState(
+          visibility: MentionSuggestionsVisibility.loading,
+        ),
         const MentionSuggestionsState(),
       ],
     );
@@ -65,7 +67,9 @@ void main() {
         cubit.updateToken('SA');
       },
       expect: () => [
-        const MentionSuggestionsState(visibility: MentionSuggestionsVisibility.loading),
+        const MentionSuggestionsState(
+          visibility: MentionSuggestionsVisibility.loading,
+        ),
         const MentionSuggestionsState(),
         const MentionSuggestionsState(
           visibility: MentionSuggestionsVisibility.active,
@@ -89,7 +93,9 @@ void main() {
         cubit.updateToken(null);
       },
       expect: () => [
-        const MentionSuggestionsState(visibility: MentionSuggestionsVisibility.loading),
+        const MentionSuggestionsState(
+          visibility: MentionSuggestionsVisibility.loading,
+        ),
         const MentionSuggestionsState(),
         const MentionSuggestionsState(
           visibility: MentionSuggestionsVisibility.active,
@@ -104,15 +110,18 @@ void main() {
       'a failed fetch never shows the overlay — updateToken stays silent (typing never blocked)',
       build: () => MentionSuggestionsCubit(repository),
       setUp: () {
-        when(() => repository.getFollowingUsers())
-            .thenAnswer((_) async => Left(ServerFailure('network error')));
+        when(
+          () => repository.getFollowingUsers(),
+        ).thenAnswer((_) async => Left(ServerFailure('network error')));
       },
       act: (cubit) async {
         await cubit.ensureLoaded();
         cubit.updateToken('anything');
       },
       expect: () => [
-        const MentionSuggestionsState(visibility: MentionSuggestionsVisibility.loading),
+        const MentionSuggestionsState(
+          visibility: MentionSuggestionsVisibility.loading,
+        ),
         const MentionSuggestionsState(),
       ],
     );
@@ -130,7 +139,9 @@ void main() {
         cubit.updateToken('anything');
       },
       expect: () => [
-        const MentionSuggestionsState(visibility: MentionSuggestionsVisibility.loading),
+        const MentionSuggestionsState(
+          visibility: MentionSuggestionsVisibility.loading,
+        ),
         const MentionSuggestionsState(),
       ],
     );
@@ -149,9 +160,7 @@ void main() {
         cubit.dismiss();
       },
       skip: 3,
-      expect: () => [
-        const MentionSuggestionsState(),
-      ],
+      expect: () => [const MentionSuggestionsState()],
     );
   });
 }

@@ -95,8 +95,9 @@ void main() {
   });
 
   test('a failed refresh keeps the cached car, no error', () async {
-    when(() => cars.refreshCar('c1'))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+    when(
+      () => cars.refreshCar('c1'),
+    ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
     await cubit.open('c1');
     stream.add(car());
     await pump();
@@ -106,8 +107,9 @@ void main() {
   });
 
   test('a failed refresh with nothing cached shows the error', () async {
-    when(() => cars.refreshCar('c1'))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.notFound)));
+    when(
+      () => cars.refreshCar('c1'),
+    ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.notFound)));
     await cubit.open('c1');
     expect(cubit.state.error, FuelErrorCode.notFound);
   });
@@ -116,10 +118,13 @@ void main() {
     await cubit.open('c1');
     stream.add(car());
     await pump();
-    when(() => cars.changeCategory(any(), OwnershipCategory.business))
-        .thenAnswer((_) async => right(car(category: OwnershipCategory.business)));
+    when(
+      () => cars.changeCategory(any(), OwnershipCategory.business),
+    ).thenAnswer((_) async => right(car(category: OwnershipCategory.business)));
     await cubit.changeCategory(OwnershipCategory.business);
-    verify(() => cars.changeCategory(any(), OwnershipCategory.business)).called(1);
+    verify(
+      () => cars.changeCategory(any(), OwnershipCategory.business),
+    ).called(1);
     expect(cubit.state.busy, isFalse);
   });
 
@@ -135,8 +140,9 @@ void main() {
     await cubit.open('c1');
     stream.add(car());
     await pump();
-    when(() => cars.changeCategory(any(), any()))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+    when(
+      () => cars.changeCategory(any(), any()),
+    ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
     await cubit.changeCategory(OwnershipCategory.family);
     expect(cubit.state.error, FuelErrorCode.offline);
   });
@@ -155,8 +161,9 @@ void main() {
     await cubit.open('c1');
     stream.add(car());
     await pump();
-    when(() => cars.deleteCar('c1'))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+    when(
+      () => cars.deleteCar('c1'),
+    ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
     await cubit.delete();
     expect(cubit.state.deleted, isFalse);
     expect(cubit.state.error, FuelErrorCode.offline);
@@ -167,8 +174,9 @@ void main() {
     await cubit.open('c1');
     stream.add(car());
     await pump();
-    when(() => cars.deleteCar('c1'))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.carBusy)));
+    when(
+      () => cars.deleteCar('c1'),
+    ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.carBusy)));
     await cubit.delete();
     expect(cubit.state.error, FuelErrorCode.carBusy);
   });
@@ -180,43 +188,45 @@ void main() {
   });
 
   group('drivers (owner view)', () {
-    Car withDrivers(List<String> ids) =>
-        car().copyWith(driverIds: ids);
+    Car withDrivers(List<String> ids) => car().copyWith(driverIds: ids);
 
-    test('drivers get their names, and open invitations are listed with a status', () async {
-      await cubit.open('c1');
-      stream.add(withDrivers(['d1', 'd2']));
-      drivers.people.add({'d1': const Person(id: 'd1', name: 'Sara')});
-      drivers.sent.add([
-        invitation(
-          id: 's1',
-          direction: InvitationDirection.sent,
-          driverId: 'd3',
-          counterpart: const Person(id: 'd3', name: 'Omar'),
-        ),
-        invitation(
-          id: 's2',
-          direction: InvitationDirection.sent,
-          driverId: 'd4',
-          status: InvitationStatus.rejected,
-        ),
-        // Accepted: it shows as the driver, not as an invitation.
-        invitation(
-          id: 's3',
-          direction: InvitationDirection.sent,
-          driverId: 'd1',
-          status: InvitationStatus.accepted,
-        ),
-        invitation(
-          id: 's4',
-          direction: InvitationDirection.sent,
-          carId: 'other',
-        ),
-      ]);
-      await pump();
-      expect(cubit.state.drivers.map((d) => d.person.name), ['Sara', null]);
-      expect(cubit.state.invitations.map((i) => i.id), ['s1', 's2']);
-    });
+    test(
+      'drivers get their names, and open invitations are listed with a status',
+      () async {
+        await cubit.open('c1');
+        stream.add(withDrivers(['d1', 'd2']));
+        drivers.people.add({'d1': const Person(id: 'd1', name: 'Sara')});
+        drivers.sent.add([
+          invitation(
+            id: 's1',
+            direction: InvitationDirection.sent,
+            driverId: 'd3',
+            counterpart: const Person(id: 'd3', name: 'Omar'),
+          ),
+          invitation(
+            id: 's2',
+            direction: InvitationDirection.sent,
+            driverId: 'd4',
+            status: InvitationStatus.rejected,
+          ),
+          // Accepted: it shows as the driver, not as an invitation.
+          invitation(
+            id: 's3',
+            direction: InvitationDirection.sent,
+            driverId: 'd1',
+            status: InvitationStatus.accepted,
+          ),
+          invitation(
+            id: 's4',
+            direction: InvitationDirection.sent,
+            carId: 'other',
+          ),
+        ]);
+        await pump();
+        expect(cubit.state.drivers.map((d) => d.person.name), ['Sara', null]);
+        expect(cubit.state.invitations.map((i) => i.id), ['s1', 's2']);
+      },
+    );
 
     test('a driver tile lists the categories of the cars they drive', () async {
       await cubit.open('c1');
@@ -243,15 +253,18 @@ void main() {
       ]);
     });
 
-    test('removing a driver goes to the server and clears the busy flag', () async {
-      await cubit.open('c1');
-      stream.add(withDrivers(['d1']));
-      await pump();
-      await cubit.removeDriver('d1');
-      expect(drivers.calls, contains('remove:c1:d1'));
-      expect(cubit.state.removingId, isNull);
-      expect(cubit.state.error, isNull);
-    });
+    test(
+      'removing a driver goes to the server and clears the busy flag',
+      () async {
+        await cubit.open('c1');
+        stream.add(withDrivers(['d1']));
+        await pump();
+        await cubit.removeDriver('d1');
+        expect(drivers.calls, contains('remove:c1:d1'));
+        expect(cubit.state.removingId, isNull);
+        expect(cubit.state.error, isNull);
+      },
+    );
 
     test('a failed removal shows the error', () async {
       await cubit.open('c1');
@@ -278,11 +291,16 @@ void main() {
       txs.history.add(
         TransactionHistory(
           totalCount: 4,
-          items: [for (final n in [1, 2, 3, 4]) item(t: tx(id: 't$n'))],
+          items: [
+            for (final n in [1, 2, 3, 4]) item(t: tx(id: 't$n')),
+          ],
         ),
       );
       await pump();
-      expect([for (final i in cubit.state.recent) i.transaction.id], ['t1', 't2', 't3']);
+      expect(
+        [for (final i in cubit.state.recent) i.transaction.id],
+        ['t1', 't2', 't3'],
+      );
     });
 
     test('an owner refresh also refreshes the transactions', () async {
@@ -305,8 +323,9 @@ void main() {
 
   group('unpair tag (FR-069)', () {
     test('the owner unpairs after the dialog; the page is told once', () async {
-      when(() => cars.unpairTag('c1'))
-          .thenAnswer((_) async => right(car(tag: false)));
+      when(
+        () => cars.unpairTag('c1'),
+      ).thenAnswer((_) async => right(car(tag: false)));
       await cubit.open('c1');
       stream.add(car());
       await pump();
@@ -317,9 +336,9 @@ void main() {
     });
 
     test('offline keeps the tag and says so', () async {
-      when(() => cars.unpairTag('c1')).thenAnswer(
-        (_) async => left(const FuelFailure(FuelErrorCode.offline)),
-      );
+      when(
+        () => cars.unpairTag('c1'),
+      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
       await cubit.open('c1');
       stream.add(car());
       await pump();

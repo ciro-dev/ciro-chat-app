@@ -24,8 +24,10 @@ class ReelsRepositoryImpl implements ReelsRepository {
     try {
       return Right(await action());
     } on DioException catch (e) {
-      debugPrint('[ReelsRepo] DioException type=${e.type} '
-          'status=${e.response?.statusCode} body=${e.response?.data}');
+      debugPrint(
+        '[ReelsRepo] DioException type=${e.type} '
+        'status=${e.response?.statusCode} body=${e.response?.data}',
+      );
       return Left(ServerFailure.fromDioException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
@@ -54,15 +56,26 @@ class ReelsRepositoryImpl implements ReelsRepository {
   }
 
   @override
-  Future<Either<Failure, ({bool liked, int likesCount})>> toggleLike(String id) {
+  Future<Either<Failure, ({bool liked, int likesCount})>> toggleLike(
+    String id,
+  ) {
     return _guard(() => remoteDataSource.toggleLike(id));
   }
 
   @override
-  Future<Either<Failure, ({List<ReelComment> items, String? nextCursor, int commentsCount})>>
-      fetchComments(String id, {String? cursor}) {
+  Future<
+    Either<
+      Failure,
+      ({List<ReelComment> items, String? nextCursor, int commentsCount})
+    >
+  >
+  fetchComments(String id, {String? cursor}) {
     return _guard(() async {
-      final result = await remoteDataSource.fetchComments(id, cursor: cursor, limit: 20);
+      final result = await remoteDataSource.fetchComments(
+        id,
+        cursor: cursor,
+        limit: 20,
+      );
       return (
         items: result.items.cast<ReelComment>(),
         nextCursor: result.nextCursor,
@@ -72,13 +85,14 @@ class ReelsRepositoryImpl implements ReelsRepository {
   }
 
   @override
-  Future<Either<Failure, ({ReelComment comment, int commentsCount})>> postComment(
-    String id,
-    String text,
-  ) {
+  Future<Either<Failure, ({ReelComment comment, int commentsCount})>>
+  postComment(String id, String text) {
     return _guard(() async {
       final result = await remoteDataSource.postComment(id, text);
-      return (comment: result.comment as ReelComment, commentsCount: result.commentsCount);
+      return (
+        comment: result.comment as ReelComment,
+        commentsCount: result.commentsCount,
+      );
     });
   }
 
@@ -93,7 +107,9 @@ class ReelsRepositoryImpl implements ReelsRepository {
   }
 
   @override
-  Future<Either<Failure, ({bool following, int followersCount})>> toggleFollow(String userId) {
+  Future<Either<Failure, ({bool following, int followersCount})>> toggleFollow(
+    String userId,
+  ) {
     return _guard(() => remoteDataSource.toggleFollow(userId));
   }
 
@@ -118,25 +134,42 @@ class ReelsRepositoryImpl implements ReelsRepository {
   }
 
   @override
-  Future<Either<Failure, ReelsPage>> fetchReposted({String? userId, String? cursor}) {
+  Future<Either<Failure, ReelsPage>> fetchReposted({
+    String? userId,
+    String? cursor,
+  }) {
     return _guard(
-      () => remoteDataSource.fetchReposted(userId: userId, cursor: cursor, limit: 10),
+      () => remoteDataSource.fetchReposted(
+        userId: userId,
+        cursor: cursor,
+        limit: 10,
+      ),
     );
   }
 
   @override
-  Future<Either<Failure, ReelsPage>> searchReels(String query, {String? cursor}) {
-    return _guard(() => remoteDataSource.searchReels(query, cursor: cursor, limit: 10));
-  }
-
-  @override
-  Future<Either<Failure, ({List<SearchUser> items, String? nextCursor})>> searchUsers(
+  Future<Either<Failure, ReelsPage>> searchReels(
     String query, {
     String? cursor,
   }) {
+    return _guard(
+      () => remoteDataSource.searchReels(query, cursor: cursor, limit: 10),
+    );
+  }
+
+  @override
+  Future<Either<Failure, ({List<SearchUser> items, String? nextCursor})>>
+  searchUsers(String query, {String? cursor}) {
     return _guard(() async {
-      final result = await remoteDataSource.searchUsers(query, cursor: cursor, limit: 10);
-      return (items: result.items.cast<SearchUser>(), nextCursor: result.nextCursor);
+      final result = await remoteDataSource.searchUsers(
+        query,
+        cursor: cursor,
+        limit: 10,
+      );
+      return (
+        items: result.items.cast<SearchUser>(),
+        nextCursor: result.nextCursor,
+      );
     });
   }
 
@@ -164,8 +197,10 @@ class ReelsRepositoryImpl implements ReelsRepository {
       if (e.response?.statusCode == 429) {
         return const Left(RateLimitedFailure());
       }
-      debugPrint('[ReelsRepo] DioException type=${e.type} '
-          'status=${e.response?.statusCode} body=${e.response?.data}');
+      debugPrint(
+        '[ReelsRepo] DioException type=${e.type} '
+        'status=${e.response?.statusCode} body=${e.response?.data}',
+      );
       return Left(ServerFailure.fromDioException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
@@ -224,27 +259,39 @@ class ReelsRepositoryImpl implements ReelsRepository {
 
   @override
   Future<Either<Failure, ReelsPage>> fetchFollowing({String? cursor}) {
-    return _guard(() => remoteDataSource.fetchFollowing(cursor: cursor, limit: 10));
+    return _guard(
+      () => remoteDataSource.fetchFollowing(cursor: cursor, limit: 10),
+    );
   }
 
   @override
-  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>> getFollowingUsers({
-    String? cursor,
-  }) {
+  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>>
+  getFollowingUsers({String? cursor}) {
     return _guard(() async {
-      final result = await remoteDataSource.getFollowingUsers(cursor: cursor, limit: 50);
-      return (items: result.items.cast<FollowedUser>(), nextCursor: result.nextCursor);
+      final result = await remoteDataSource.getFollowingUsers(
+        cursor: cursor,
+        limit: 50,
+      );
+      return (
+        items: result.items.cast<FollowedUser>(),
+        nextCursor: result.nextCursor,
+      );
     });
   }
 
   @override
-  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>> fetchReposters(
-    String reelId, {
-    String? cursor,
-  }) {
+  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>>
+  fetchReposters(String reelId, {String? cursor}) {
     return _guard(() async {
-      final result = await remoteDataSource.getReposters(reelId, cursor: cursor, limit: 20);
-      return (items: result.items.cast<FollowedUser>(), nextCursor: result.nextCursor);
+      final result = await remoteDataSource.getReposters(
+        reelId,
+        cursor: cursor,
+        limit: 20,
+      );
+      return (
+        items: result.items.cast<FollowedUser>(),
+        nextCursor: result.nextCursor,
+      );
     });
   }
 }

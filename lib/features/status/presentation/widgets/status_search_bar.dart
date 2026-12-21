@@ -6,10 +6,7 @@ import 'package:flutter/material.dart';
 class StatusSearchBar extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
-  const StatusSearchBar({
-    Key? key,
-    required this.onChanged,
-  }) : super(key: key);
+  const StatusSearchBar({Key? key, required this.onChanged}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -26,11 +23,7 @@ class StatusSearchBar extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 12.resW),
       child: Row(
         children: [
-          Icon(
-            Icons.search,
-            color: AppColors.textSecondary,
-            size: 20.resW,
-          ),
+          Icon(Icons.search, color: AppColors.textSecondary, size: 20.resW),
           SizedBox(width: 8.resW),
           Expanded(
             child: TextField(
@@ -44,9 +37,7 @@ class StatusSearchBar extends StatelessWidget {
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),
-              style: AppTypography.body1.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.body1.copyWith(color: AppColors.textPrimary),
             ),
           ),
         ],

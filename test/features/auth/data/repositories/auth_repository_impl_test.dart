@@ -22,7 +22,9 @@ void main() {
 
     test('should return Right(null) when remote call is successful', () async {
       // arrange
-      when(() => mockRemoteDataSource.sendOtp(any())).thenAnswer((_) async => {});
+      when(
+        () => mockRemoteDataSource.sendOtp(any()),
+      ).thenAnswer((_) async => {});
 
       // act
       final result = await repository.sendOtp(tPhone);
@@ -34,7 +36,9 @@ void main() {
 
     test('should return Left(ServerFailure) when remote call fails', () async {
       // arrange
-      when(() => mockRemoteDataSource.sendOtp(any())).thenThrow(Exception('Server Error'));
+      when(
+        () => mockRemoteDataSource.sendOtp(any()),
+      ).thenThrow(Exception('Server Error'));
 
       // act
       final result = await repository.sendOtp(tPhone);
@@ -52,46 +56,71 @@ void main() {
     final tResponse = {
       'accessToken': 'at',
       'refreshToken': 'rt',
-      'user': {'_id': 'u123'}
+      'user': {'_id': 'u123'},
     };
 
-    test('should save tokens and return Right(response) when verification is successful', () async {
-      // arrange
-      when(() => mockRemoteDataSource.verifyOtp(any(), any())).thenAnswer((_) async => tResponse);
-      when(() => mockLocalDataSource.saveUserPhone(any())).thenAnswer((_) async => {});
-      when(() => mockLocalDataSource.saveUserId(any())).thenAnswer((_) async => {});
-      when(() => mockLocalDataSource.saveTokens(
+    test(
+      'should save tokens and return Right(response) when verification is successful',
+      () async {
+        // arrange
+        when(
+          () => mockRemoteDataSource.verifyOtp(any(), any()),
+        ).thenAnswer((_) async => tResponse);
+        when(
+          () => mockLocalDataSource.saveUserPhone(any()),
+        ).thenAnswer((_) async => {});
+        when(
+          () => mockLocalDataSource.saveUserId(any()),
+        ).thenAnswer((_) async => {});
+        when(
+          () => mockLocalDataSource.saveTokens(
             accessToken: any(named: 'accessToken'),
             refreshToken: any(named: 'refreshToken'),
-          )).thenAnswer((_) async => {});
-      when(() => mockLocalDataSource.setLoggedInStatus(any())).thenAnswer((_) async => {});
+          ),
+        ).thenAnswer((_) async => {});
+        when(
+          () => mockLocalDataSource.setLoggedInStatus(any()),
+        ).thenAnswer((_) async => {});
 
-      // act
-      final result = await repository.verifyOtp(tPhone, tCode);
+        // act
+        final result = await repository.verifyOtp(tPhone, tCode);
 
-      // assert
-      expect(result, equals(Right(tResponse)));
-      verify(() => mockRemoteDataSource.verifyOtp(tPhone, tCode)).called(1);
-      verify(() => mockLocalDataSource.saveTokens(accessToken: 'at', refreshToken: 'rt')).called(1);
-      verify(() => mockLocalDataSource.setLoggedInStatus(true)).called(1);
-    });
+        // assert
+        expect(result, equals(Right(tResponse)));
+        verify(() => mockRemoteDataSource.verifyOtp(tPhone, tCode)).called(1);
+        verify(
+          () => mockLocalDataSource.saveTokens(
+            accessToken: 'at',
+            refreshToken: 'rt',
+          ),
+        ).called(1);
+        verify(() => mockLocalDataSource.setLoggedInStatus(true)).called(1);
+      },
+    );
 
-    test('should return Left(AuthFailure) when response is missing accessToken', () async {
-      // arrange
-      when(() => mockRemoteDataSource.verifyOtp(any(), any())).thenAnswer((_) async => {});
+    test(
+      'should return Left(AuthFailure) when response is missing accessToken',
+      () async {
+        // arrange
+        when(
+          () => mockRemoteDataSource.verifyOtp(any(), any()),
+        ).thenAnswer((_) async => {});
 
-      // act
-      final result = await repository.verifyOtp(tPhone, tCode);
+        // act
+        final result = await repository.verifyOtp(tPhone, tCode);
 
-      // assert
-      expect(result, isA<Left<Failure, Map<String, dynamic>>>());
-      final failure = result.fold((l) => l, (r) => null);
-      expect(failure, isA<AuthFailure>());
-    });
+        // assert
+        expect(result, isA<Left<Failure, Map<String, dynamic>>>());
+        final failure = result.fold((l) => l, (r) => null);
+        expect(failure, isA<AuthFailure>());
+      },
+    );
 
     test('should return Left(ServerFailure) when remote call fails', () async {
       // arrange
-      when(() => mockRemoteDataSource.verifyOtp(any(), any())).thenThrow(Exception('Verify Error'));
+      when(
+        () => mockRemoteDataSource.verifyOtp(any(), any()),
+      ).thenThrow(Exception('Verify Error'));
 
       // act
       final result = await repository.verifyOtp(tPhone, tCode);
@@ -104,8 +133,12 @@ void main() {
   group('checkAuthStatus', () {
     test('should return Right(true) when token exists and logged in', () async {
       // arrange
-      when(() => mockLocalDataSource.getAccessToken()).thenAnswer((_) async => 'at');
-      when(() => mockLocalDataSource.getLoggedInStatus()).thenAnswer((_) async => true);
+      when(
+        () => mockLocalDataSource.getAccessToken(),
+      ).thenAnswer((_) async => 'at');
+      when(
+        () => mockLocalDataSource.getLoggedInStatus(),
+      ).thenAnswer((_) async => true);
 
       // act
       final result = await repository.checkAuthStatus();
@@ -116,8 +149,12 @@ void main() {
 
     test('should return Right(false) when token is missing', () async {
       // arrange
-      when(() => mockLocalDataSource.getAccessToken()).thenAnswer((_) async => null);
-      when(() => mockLocalDataSource.getLoggedInStatus()).thenAnswer((_) async => true);
+      when(
+        () => mockLocalDataSource.getAccessToken(),
+      ).thenAnswer((_) async => null);
+      when(
+        () => mockLocalDataSource.getLoggedInStatus(),
+      ).thenAnswer((_) async => true);
 
       // act
       final result = await repository.checkAuthStatus();

@@ -30,11 +30,7 @@ class CallActionCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              color: AppColors.primary,
-              size: 28.resW,
-            ),
+            Icon(icon, color: AppColors.primary, size: 28.resW),
             SizedBox(height: 8.resH),
             Text(
               label,

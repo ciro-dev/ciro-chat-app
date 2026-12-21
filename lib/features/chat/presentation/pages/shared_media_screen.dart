@@ -164,12 +164,18 @@ class _MediaGrid extends StatelessWidget {
                 imageUrl: url,
                 fit: BoxFit.cover,
                 placeholder: (_, __) => Container(color: Colors.grey[200]),
-                errorWidget: (_, __, ___) =>
-                    Container(color: Colors.grey[300], child: const Icon(Icons.broken_image)),
+                errorWidget: (_, __, ___) => Container(
+                  color: Colors.grey[300],
+                  child: const Icon(Icons.broken_image),
+                ),
               ),
               if (isVideo)
                 const Center(
-                  child: Icon(Icons.play_circle_fill, color: Colors.white, size: 28),
+                  child: Icon(
+                    Icons.play_circle_fill,
+                    color: Colors.white,
+                    size: 28,
+                  ),
                 ),
             ],
           ),
@@ -225,7 +231,9 @@ class _LinkList extends StatelessWidget {
           ),
           subtitle: Text(
             DateFormat('MMM d, yyyy').format(msg.timestamp.toLocal()),
-            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
           ),
         );
       },
@@ -270,7 +278,11 @@ class _DocList extends StatelessWidget {
               color: AppColors.warning.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8.resR),
             ),
-            child: Icon(Icons.insert_drive_file, color: AppColors.warning, size: 20.resW),
+            child: Icon(
+              Icons.insert_drive_file,
+              color: AppColors.warning,
+              size: 20.resW,
+            ),
           ),
           title: Text(
             fileName,
@@ -280,7 +292,9 @@ class _DocList extends StatelessWidget {
           ),
           subtitle: Text(
             '$sizeLbl  •  ${DateFormat('MMM d, yyyy').format(msg.timestamp.toLocal())}',
-            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
           ),
         );
       },

@@ -10,18 +10,18 @@ class SkeletonBox extends StatelessWidget {
     this.height = 14,
     this.borderRadius = 6,
     this.color = const Color(0xFFBDBDBD),
-  })  : _circle = false,
-        _size = null;
+  }) : _circle = false,
+       _size = null;
 
   const SkeletonBox.circle({
     super.key,
     required double size,
     this.color = const Color(0xFFBDBDBD),
-  })  : _circle = true,
-        _size = size,
-        width = null,
-        height = 0,
-        borderRadius = 0;
+  }) : _circle = true,
+       _size = size,
+       width = null,
+       height = 0,
+       borderRadius = 0;
 
   final double? width;
   final double height;

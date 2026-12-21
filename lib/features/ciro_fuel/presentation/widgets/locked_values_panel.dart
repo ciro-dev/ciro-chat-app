@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../family_allowance/domain/entities/money.dart';
 import '../../../family_allowance/presentation/widgets/money_text.dart';
@@ -12,9 +13,12 @@ import '../../domain/entities/readings.dart';
 import '../../domain/entities/station.dart';
 import '../../domain/rules/liters_display.dart';
 import 'check_row.dart';
+import 'fuel_assets.dart';
 import 'fuel_error_text.dart';
 import 'fuel_labels.dart';
 import 'fuel_style.dart';
+import 'gauge_picker.dart';
+import 'value_marks_overlay.dart';
 
 /// The read-only result of a locked step (FR-021): the values as check rows
 /// (design/screens.md §8, R-3, R-7), **Rescan** and **Continue**. There is no
@@ -38,6 +42,10 @@ class LockedValuesPanel extends StatelessWidget {
     this.capturedAt,
     this.car,
     this.station,
+    this.gauge,
+    this.continueSvg,
+    this.photoSuspected = false,
+    this.ownerReview = false,
   }) : pumpReading = null,
        carFuelType = null,
        priceChecked = false;
@@ -59,9 +67,13 @@ class LockedValuesPanel extends StatelessWidget {
     this.warnings = const {},
     this.capturedAt,
     this.priceChecked = false,
+    this.continueSvg,
+    this.photoSuspected = false,
+    this.ownerReview = false,
   }) : dashboardReading = null,
        car = null,
-       station = null;
+       station = null,
+       gauge = null;
 
   final DashboardReading? dashboardReading;
   final PumpReading? pumpReading;
@@ -93,6 +105,23 @@ class LockedValuesPanel extends StatelessWidget {
   /// the pump agrees with it (R-8).
   final bool priceChecked;
 
+  /// Dashboard: the fuel gauge row (a [GaugePicker]), between the range and
+  /// the location (PU-030).
+  final Widget? gauge;
+
+  /// A prototype SVG after the Continue label, such as the fuel pump.
+  final String? continueSvg;
+
+  /// The photo looked like a photo of a screen: not "Data verified", not a
+  /// "Live camera photo" (FR-092, PU-030).
+  final bool photoSuspected;
+
+  /// With [photoSuspected]: the fueling needs the owner's review.
+  final bool ownerReview;
+
+  /// Nothing needs a second look (PU-030).
+  bool get _verified => warnings.isEmpty && !photoSuspected;
+
   bool get _isPump => pumpReading != null;
 
   CheckStatus _status(PumpWarning w) =>
@@ -102,40 +131,50 @@ class LockedValuesPanel extends StatelessWidget {
     final d = dashboardReading;
     if (d != null) {
       final c = car;
-      final s = station;
+      final st = station;
+      // "Matches" only for a code known to match the session's car (PU-032).
+      final code = d.ciroCodeMatches == true
+          ? 'fuel.capture.matches'.tr()
+          : d.ciroCodeRead
+          ? 'fuel.capture.ciro_code_read'.tr()
+          : null;
+      final vehicle = [
+        if (c != null) '${c.brand} ${c.model}',
+        if (c != null) c.licensePlate,
+        ?code,
+      ];
       return [
-        if (c != null)
+        if (vehicle.isNotEmpty)
           CheckRow(
-            icon: Icons.directions_car_filled_outlined,
+            key: const ValueKey('row-vehicle'),
+            svg: FuelAssets.car,
             title: 'fuel.capture.row_car'.tr(),
-            value: Text('${c.brand} ${c.model} · ${c.licensePlate}'),
+            status: code != null ? CheckStatus.ok : CheckStatus.none,
+            value: Text(vehicle.join(' · ')),
           ),
         CheckRow(
-          icon: Icons.speed_rounded,
+          svg: FuelAssets.road,
           title: 'fuel.capture.odometer'.tr(),
-          status: _status(PumpWarning.odometerDrop),
-          value: Text(
-            'fuel.capture.km_value'.tr(
-              namedArgs: {
-                'value': NumberFormat.decimalPattern().format(d.odometerKm),
-              },
-            ),
-          ),
+          status:
+              warnings.contains(PumpWarning.odometerDrop) ||
+                  warnings.contains(PumpWarning.odometerBelowRegistered)
+              ? CheckStatus.warning
+              : CheckStatus.ok,
+          value: Text(_km(d.odometerKm)),
         ),
         if (d.dteKm != null)
           CheckRow(
-            icon: Icons.add_road_rounded,
+            svg: FuelAssets.fuel,
             title: 'fuel.capture.range'.tr(),
-            value: Text(
-              'fuel.capture.km_value'.tr(namedArgs: {'value': '${d.dteKm}'}),
-            ),
+            value: Text(_km(d.dteKm!)),
           ),
-        if (s != null)
+        ?gauge,
+        if (st != null)
           CheckRow(
-            icon: Icons.location_on_outlined,
+            svg: FuelAssets.greenPin,
             title: 'fuel.capture.row_station'.tr(),
             status: CheckStatus.none,
-            value: Text(s.name),
+            value: Text(st.name),
           ),
       ];
     }
@@ -144,13 +183,13 @@ class LockedValuesPanel extends StatelessWidget {
     final mismatch = warnings.contains(PumpWarning.priceMismatch);
     return [
       CheckRow(
-        icon: Icons.account_balance_wallet_outlined,
+        svg: FuelAssets.wallet,
         title: 'fuel.capture.total'.tr(),
         status: _status(PumpWarning.totalMismatch),
         value: MoneyText(Money(r.totalHalalas)),
       ),
       CheckRow(
-        icon: Icons.water_drop_outlined,
+        svg: FuelAssets.drop,
         title: 'fuel.capture.liters'.tr(),
         status: _status(PumpWarning.litersOverTank),
         value: Text(
@@ -159,7 +198,7 @@ class LockedValuesPanel extends StatelessWidget {
         ),
       ),
       CheckRow(
-        icon: Icons.local_gas_station_outlined,
+        svg: FuelAssets.fuel,
         title: 'fuel.capture.unit_price'.tr(),
         status: _status(PumpWarning.priceMismatch),
         value: priceIsWhole
@@ -171,7 +210,7 @@ class LockedValuesPanel extends StatelessWidget {
       ),
       if (carFuelType != null)
         CheckRow(
-          icon: Icons.opacity_rounded,
+          svg: FuelAssets.greenFuel,
           title: 'fuel.capture.fuel_type'.tr(),
           status: _status(PumpWarning.stationFuelUnsupported),
           value: Text(fuelTypeLabel(carFuelType!)),
@@ -179,7 +218,7 @@ class LockedValuesPanel extends StatelessWidget {
       if (priceChecked)
         CheckRow(
           key: const ValueKey('price-match'),
-          icon: Icons.verified_user_outlined,
+          svg: FuelAssets.shield,
           title: 'fuel.capture.price_match'.tr(),
           status: mismatch ? CheckStatus.warning : CheckStatus.ok,
           value: Text(
@@ -191,10 +230,32 @@ class LockedValuesPanel extends StatelessWidget {
     ];
   }
 
+  static String _km(int km) => 'fuel.capture.km_value'.tr(
+    namedArgs: {'value': NumberFormat.decimalPattern().format(km)},
+  );
+
+  /// The labels on the photo: one per value read (PU-032).
+  Map<MarkedValue, String> _markLabels(DashboardReading d) {
+    final c = car;
+    return {
+      MarkedValue.odometer: _km(d.odometerKm),
+      if (d.dteKm != null) MarkedValue.dte: _km(d.dteKm!),
+      if (d.gauge != null) MarkedValue.fuelGauge: gaugeLevelLabel(d.gauge!),
+      MarkedValue.ciroCode: d.ciroCodeMatches == true && c != null
+          ? '${c.brand} ${c.model}'
+          : 'fuel.capture.field_ciro_code'.tr(),
+    };
+  }
+
   String _subtitle(BuildContext context) {
     final at = capturedAt;
     if (at == null || _isPump) return 'fuel.capture.locked_hint'.tr();
-    return 'fuel.capture.live_photo'.tr(
+    final key = !photoSuspected
+        ? 'fuel.capture.live_photo'
+        : ownerReview
+        ? 'fuel.capture.suspected_photo_line'
+        : 'fuel.capture.suspected_photo_own_line';
+    return key.tr(
       namedArgs: {
         'time': DateFormat.jm(context.locale.toString()).format(at.toLocal()),
       },
@@ -202,13 +263,50 @@ class LockedValuesPanel extends StatelessWidget {
   }
 
   Widget _heading(BuildContext context) {
+    if (_isPump) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'fuel.capture.check_title'.tr(),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: FuelColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'fuel.capture.check_hint'.tr(),
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: FuelColors.textSecondary,
+            ),
+          ),
+        ],
+      );
+    }
+    // "Data verified" only when nothing needs a second look (PU-030).
     final title = Text(
-      'fuel.capture.locked_title'.tr(),
-      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+      _verified
+          ? 'fuel.capture.locked_title'.tr()
+          : 'fuel.capture.check_title'.tr(),
+      style: _isPump
+          ? const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)
+          : const TextStyle(
+              fontSize: 17.5,
+              fontWeight: FontWeight.w700,
+              color: FuelColors.textPrimary,
+            ),
     );
     final subtitle = Text(
       _subtitle(context),
-      style: const TextStyle(fontSize: 14, color: FuelColors.textSecondary),
+      style: TextStyle(
+        fontSize: _isPump ? 14 : 12.5,
+        fontWeight: FontWeight.w500,
+        color: FuelColors.textSecondary,
+      ),
     );
     if (_isPump) {
       return Column(
@@ -218,8 +316,8 @@ class LockedValuesPanel extends StatelessWidget {
     }
     return Row(
       children: [
-        StatusCircle(warning: warnings.isNotEmpty, size: 52),
-        const SizedBox(width: 14),
+        StatusCircle(warning: !_verified, size: 46),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,93 +328,137 @@ class LockedValuesPanel extends StatelessWidget {
     );
   }
 
-  Widget _buttons() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FilledButton.icon(
-          key: const ValueKey('continue'),
-          onPressed: sending ? null : onContinue,
-          icon: sending
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(Icons.check_rounded),
-          label: Text(continueLabel ?? 'fuel.common.continue'.tr()),
-        ),
-        if (!hideRescan) ...[
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            key: const ValueKey('rescan'),
-            onPressed: sending ? null : onRescan,
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text('fuel.common.rescan'.tr()),
-          ),
-        ],
-      ],
-    );
-  }
+  Widget _buttons() => ReviewButtons(
+    label: continueLabel ?? 'fuel.common.continue'.tr(),
+    svg: continueSvg,
+    onPressed: onContinue,
+    sending: sending,
+    onRetake: hideRescan ? null : onRescan,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_isPump) ...[
-          _PhotoCard(path: evidencePath),
-          const SizedBox(height: 18),
-        ] else ...[
-          Center(
-            child: Container(
-              width: 44,
-              height: 5,
-              decoration: BoxDecoration(
-                color: FuelColors.border,
-                borderRadius: BorderRadius.circular(3),
+    final d = dashboardReading;
+    if (d == null) return _pumpPage(context);
+    // PU-030: the photo across the top 44 %, a rounded sheet over the
+    // bottom 62 %.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final h = constraints.maxHeight;
+        return Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: h * 0.44,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ValueMarksOverlay(
+                    path: evidencePath,
+                    marks: d.marks,
+                    labels: _markLabels(d),
+                  ),
+                  const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0x99000000),
+                            Color(0x00000000),
+                            Color(0x59000000),
+                          ],
+                          stops: [0.0, 0.45, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        _heading(context),
-        const SizedBox(height: 14),
-        RowsCard(children: _rows()),
-        ...slots,
-        if (error != null) ...[
-          const SizedBox(height: 10),
-          FuelErrorText(error!),
-        ],
-        const SizedBox(height: 18),
-        _buttons(),
-      ],
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: h * 0.62,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: FuelColors.background,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(FuelRadius.sheet),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(18, 22, 18, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _heading(context),
+                            const SizedBox(height: 18),
+                            RowsCard(children: _rows()),
+                            ...slots,
+                            if (error != null) ...[
+                              const SizedBox(height: 10),
+                              FuelErrorText(error!),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: FuelSizes.bottomBar,
+                        child: _buttons(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
-    if (_isPump) {
-      return SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: content,
+  }
+
+  /// The pump review (PU-052): a light page with the photo, the data card,
+  /// and the buttons at its foot.
+  Widget _pumpPage(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _PhotoCard(path: evidencePath),
+                const SizedBox(height: 20),
+                _heading(context),
+                const SizedBox(height: 14),
+                RowsCard(children: _rows()),
+                ...slots,
+                if (error != null) ...[
+                  const SizedBox(height: 10),
+                  FuelErrorText(error!),
+                ],
+              ],
+            ),
+          ),
         ),
-      );
-    }
-    return Container(
-      decoration: const BoxDecoration(
-        color: FuelColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-          child: content,
+        SafeArea(
+          top: false,
+          child: Padding(padding: FuelSizes.bottomBar, child: _buttons()),
         ),
-      ),
+      ],
     );
   }
 }
@@ -330,9 +472,9 @@ class _PhotoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(FuelRadius.tile),
+      borderRadius: BorderRadius.circular(FuelRadius.card),
       child: SizedBox(
-        height: 190,
+        height: 185,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -391,6 +533,130 @@ class _PhotoCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The prototype's review buttons: a 54 px primary and, unless [onRetake] is
+/// `null`, a 52 px white **Retake**, both with radius 16.
+class ReviewButtons extends StatelessWidget {
+  const ReviewButtons({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.primaryKey = const ValueKey('continue'),
+    this.svg,
+    this.sending = false,
+    this.onRetake,
+  });
+
+  final String label;
+
+  /// `null` disables the primary button.
+  final VoidCallback? onPressed;
+  final Key primaryKey;
+
+  /// A prototype SVG after the label; a check mark without one.
+  final String? svg;
+  final bool sending;
+  final VoidCallback? onRetake;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(FuelRadius.reviewButton),
+    );
+    final svg = this.svg;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: FuelSizes.reviewPrimary,
+          child: FilledButton(
+            key: primaryKey,
+            onPressed: sending ? null : onPressed,
+            style: FilledButton.styleFrom(
+              backgroundColor: FuelColors.primary,
+              foregroundColor: Colors.white,
+              shape: shape,
+              textStyle: FuelText.button.copyWith(fontSize: 16),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (sending)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                else if (svg != null)
+                  SvgPicture.asset(
+                    svg,
+                    width: 20,
+                    height: 20,
+                    colorFilter: const ColorFilter.mode(
+                      Colors.white,
+                      BlendMode.srcIn,
+                    ),
+                  )
+                else
+                  const Icon(Icons.check_rounded, size: 20),
+              ],
+            ),
+          ),
+        ),
+        if (onRetake != null) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: FuelSizes.reviewSecondary,
+            child: OutlinedButton(
+              key: const ValueKey('rescan'),
+              onPressed: sending ? null : onRetake,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: FuelColors.surface,
+                foregroundColor: FuelColors.textPrimary,
+                side: const BorderSide(color: FuelColors.border),
+                shape: shape,
+                textStyle: FuelText.button.copyWith(fontSize: 15.5),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      'fuel.capture.retake'.tr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SvgPicture.asset(
+                    FuelAssets.exchange,
+                    width: 20,
+                    height: 20,
+                    colorFilter: const ColorFilter.mode(
+                      FuelColors.textPrimary,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

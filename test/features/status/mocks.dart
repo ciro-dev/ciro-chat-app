@@ -10,7 +10,8 @@ class MockStatusRepository extends Mock implements StatusRepository {}
 
 class MockStatusLocalDataSource extends Mock implements StatusLocalDataSource {}
 
-class MockStatusRemoteDataSource extends Mock implements StatusRemoteDataSource {}
+class MockStatusRemoteDataSource extends Mock
+    implements StatusRemoteDataSource {}
 
 class MockAuthLocalDataSource extends Mock implements AuthLocalDataSource {}
 

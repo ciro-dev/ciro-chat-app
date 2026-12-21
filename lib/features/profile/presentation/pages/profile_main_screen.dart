@@ -56,7 +56,9 @@ class ProfileMainScreen extends StatelessWidget {
                     CircleAvatar(
                       radius: 40,
                       backgroundColor: Colors.grey[200],
-                      backgroundImage: CachedNetworkImageProvider(user.avatarUrl),
+                      backgroundImage: CachedNetworkImageProvider(
+                        user.avatarUrl,
+                      ),
                     ),
                     Positioned(
                       bottom: 0,
@@ -94,24 +96,31 @@ class ProfileMainScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         user.bio,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                       const SizedBox(height: 4),
                       Row(
                         children: [
                           Text(
                             'profile_ciro_id'.tr(),
-                            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
                           ),
                           Text(
                             user.ciroId,
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF4CAF50)),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF4CAF50),
+                            ),
                           ),
                           const SizedBox(width: 4),
-                          Icon(Icons.copy_outlined, size: 14, color: Colors.grey[600]),
+                          Icon(
+                            Icons.copy_outlined,
+                            size: 14,
+                            color: Colors.grey[600],
+                          ),
                         ],
                       ),
                     ],
@@ -119,7 +128,11 @@ class ProfileMainScreen extends StatelessWidget {
                 ),
                 // Edit Icon
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined, color: Colors.black87, size: 28),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    color: Colors.black87,
+                    size: 28,
+                  ),
                   onPressed: () {
                     context.push(AppRouterName.profileInfo);
                   },
@@ -242,7 +255,6 @@ class ProfileMainScreen extends StatelessWidget {
         ),
       ),
     );
-
   }
 
   Widget _buildSettingsItem({
@@ -264,7 +276,10 @@ class ProfileMainScreen extends StatelessWidget {
           border: Border.all(color: Colors.grey.withAlpha(51), width: 1),
         ),
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
           leading: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -275,7 +290,11 @@ class ProfileMainScreen extends StatelessWidget {
           ),
           title: Text(
             title,
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: titleColor ?? Colors.black87),
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+              color: titleColor ?? Colors.black87,
+            ),
           ),
           subtitle: subtitle != null
               ? Text(
@@ -283,7 +302,9 @@ class ProfileMainScreen extends StatelessWidget {
                   style: TextStyle(color: Colors.grey[500], fontSize: 13),
                 )
               : null,
-          trailing: showTrailing ? const Icon(Icons.chevron_right, color: Colors.grey, size: 24) : null,
+          trailing: showTrailing
+              ? const Icon(Icons.chevron_right, color: Colors.grey, size: 24)
+              : null,
           onTap: onTap,
         ),
       ),

@@ -13,7 +13,8 @@ class ChangePhoneNumberScreen extends StatefulWidget {
   const ChangePhoneNumberScreen({super.key});
 
   @override
-  State<ChangePhoneNumberScreen> createState() => _ChangePhoneNumberScreenState();
+  State<ChangePhoneNumberScreen> createState() =>
+      _ChangePhoneNumberScreenState();
 }
 
 class _ChangePhoneNumberScreenState extends State<ChangePhoneNumberScreen> {
@@ -22,7 +23,10 @@ class _ChangePhoneNumberScreenState extends State<ChangePhoneNumberScreen> {
 
   void _onSendCode() {
     if (_isValid && _phoneNumber.isNotEmpty) {
-      context.push('${AppRouterName.changePhone}/${AppRouterName.verifyNewPhone}', extra: _phoneNumber);
+      context.push(
+        '${AppRouterName.changePhone}/${AppRouterName.verifyNewPhone}',
+        extra: _phoneNumber,
+      );
     }
   }
 
@@ -94,7 +98,7 @@ class _ChangePhoneNumberScreenState extends State<ChangePhoneNumberScreen> {
                 text: 'profile_change_phone_btn'.tr(),
                 onPressed: _isValid ? _onSendCode : null,
               ),
-              
+
               SizedBox(height: 16.resH),
             ],
           ),

@@ -21,7 +21,8 @@ void main() {
   late MockRoom room;
   late StreamController<Caption> captionController;
 
-  void Function(String speakerId, String targetLanguage, int remainingSeconds)? onSubscribed;
+  void Function(String speakerId, String targetLanguage, int remainingSeconds)?
+  onSubscribed;
   void Function(String speakerId, String reason)? onDenied;
   void Function(String speakerId, String reason, bool transient)? onUnavailable;
   void Function()? reconnectListener;
@@ -56,34 +57,45 @@ void main() {
     onUnavailable = null;
     reconnectListener = null;
 
-    when(() => repo.attachRoom(room)).thenAnswer((_) => captionController.stream);
+    when(
+      () => repo.attachRoom(room),
+    ).thenAnswer((_) => captionController.stream);
 
-    when(() => repo.subscribe(
-          roomId: any(named: 'roomId'),
-          speakerId: any(named: 'speakerId'),
-          targetLanguage: any(named: 'targetLanguage'),
-        )).thenReturn(const Right(unit));
-    when(() => repo.unsubscribe(
-          roomId: any(named: 'roomId'),
-          speakerId: any(named: 'speakerId'),
-        )).thenReturn(const Right(unit));
-    when(() => repo.changeLanguage(
-          roomId: any(named: 'roomId'),
-          speakerId: any(named: 'speakerId'),
-          targetLanguage: any(named: 'targetLanguage'),
-        )).thenReturn(const Right(unit));
+    when(
+      () => repo.subscribe(
+        roomId: any(named: 'roomId'),
+        speakerId: any(named: 'speakerId'),
+        targetLanguage: any(named: 'targetLanguage'),
+      ),
+    ).thenReturn(const Right(unit));
+    when(
+      () => repo.unsubscribe(
+        roomId: any(named: 'roomId'),
+        speakerId: any(named: 'speakerId'),
+      ),
+    ).thenReturn(const Right(unit));
+    when(
+      () => repo.changeLanguage(
+        roomId: any(named: 'roomId'),
+        speakerId: any(named: 'speakerId'),
+        targetLanguage: any(named: 'targetLanguage'),
+      ),
+    ).thenReturn(const Right(unit));
 
     when(() => repo.onSubscribed = any()).thenAnswer((inv) {
-      onSubscribed = inv.positionalArguments.first as void Function(String, String, int)?;
+      onSubscribed =
+          inv.positionalArguments.first as void Function(String, String, int)?;
       return null;
     });
     when(() => repo.onUnsubscribed = any()).thenAnswer((_) => null);
     when(() => repo.onDenied = any()).thenAnswer((inv) {
-      onDenied = inv.positionalArguments.first as void Function(String, String)?;
+      onDenied =
+          inv.positionalArguments.first as void Function(String, String)?;
       return null;
     });
     when(() => repo.onUnavailable = any()).thenAnswer((inv) {
-      onUnavailable = inv.positionalArguments.first as void Function(String, String, bool)?;
+      onUnavailable =
+          inv.positionalArguments.first as void Function(String, String, bool)?;
       return null;
     });
     when(() => repo.addReconnectListener(any())).thenAnswer((inv) {
@@ -102,18 +114,22 @@ void main() {
     blocTest<TranslationCubit, TranslationState>(
       'in-order interim updates apply to captionNotifier(speakerId)',
       build: build,
-      seed: () => const TranslationState(subscriptions: {
-        'sp1': TranslationSubscription(
-          speakerId: 'sp1',
-          targetLanguage: 'en',
-          status: TranslationStatus.active,
-        ),
-      }),
+      seed: () => const TranslationState(
+        subscriptions: {
+          'sp1': TranslationSubscription(
+            speakerId: 'sp1',
+            targetLanguage: 'en',
+            status: TranslationStatus.active,
+          ),
+        },
+      ),
       act: (cubit) async {
         cubit.attachRoom(room, roomId: 'room1');
         captionController.add(caption(speakerId: 'sp1', text: 'Hello', seq: 1));
         await Future<void>.delayed(Duration.zero);
-        captionController.add(caption(speakerId: 'sp1', text: 'Hello there', seq: 2));
+        captionController.add(
+          caption(speakerId: 'sp1', text: 'Hello there', seq: 2),
+        );
         await Future<void>.delayed(Duration.zero);
       },
       expect: () => const <TranslationState>[],
@@ -127,22 +143,33 @@ void main() {
     blocTest<TranslationCubit, TranslationState>(
       'a final caption freezes the segment and a later lower-seq interim is dropped',
       build: build,
-      seed: () => const TranslationState(subscriptions: {
-        'sp1': TranslationSubscription(
-          speakerId: 'sp1',
-          targetLanguage: 'en',
-          status: TranslationStatus.active,
-        ),
-      }),
+      seed: () => const TranslationState(
+        subscriptions: {
+          'sp1': TranslationSubscription(
+            speakerId: 'sp1',
+            targetLanguage: 'en',
+            status: TranslationStatus.active,
+          ),
+        },
+      ),
       act: (cubit) async {
         cubit.attachRoom(room, roomId: 'room1');
-        captionController.add(caption(speakerId: 'sp1', text: 'partial', seq: 1));
-        await Future<void>.delayed(Duration.zero);
         captionController.add(
-          caption(speakerId: 'sp1', text: 'final text.', seq: 2, type: CaptionType.final_),
+          caption(speakerId: 'sp1', text: 'partial', seq: 1),
         );
         await Future<void>.delayed(Duration.zero);
-        captionController.add(caption(speakerId: 'sp1', text: 'stale partial', seq: 1));
+        captionController.add(
+          caption(
+            speakerId: 'sp1',
+            text: 'final text.',
+            seq: 2,
+            type: CaptionType.final_,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        captionController.add(
+          caption(speakerId: 'sp1', text: 'stale partial', seq: 1),
+        );
         await Future<void>.delayed(Duration.zero);
       },
       expect: () => const <TranslationState>[],
@@ -156,13 +183,15 @@ void main() {
     blocTest<TranslationCubit, TranslationState>(
       'a lower-seq interim for an already higher-seq segment is dropped',
       build: build,
-      seed: () => const TranslationState(subscriptions: {
-        'sp1': TranslationSubscription(
-          speakerId: 'sp1',
-          targetLanguage: 'en',
-          status: TranslationStatus.active,
-        ),
-      }),
+      seed: () => const TranslationState(
+        subscriptions: {
+          'sp1': TranslationSubscription(
+            speakerId: 'sp1',
+            targetLanguage: 'en',
+            status: TranslationStatus.active,
+          ),
+        },
+      ),
       act: (cubit) async {
         cubit.attachRoom(room, roomId: 'room1');
         captionController.add(caption(speakerId: 'sp1', text: 'five', seq: 5));
@@ -181,13 +210,15 @@ void main() {
     blocTest<TranslationCubit, TranslationState>(
       'a new segmentId always starts a new line',
       build: build,
-      seed: () => const TranslationState(subscriptions: {
-        'sp1': TranslationSubscription(
-          speakerId: 'sp1',
-          targetLanguage: 'en',
-          status: TranslationStatus.active,
-        ),
-      }),
+      seed: () => const TranslationState(
+        subscriptions: {
+          'sp1': TranslationSubscription(
+            speakerId: 'sp1',
+            targetLanguage: 'en',
+            status: TranslationStatus.active,
+          ),
+        },
+      ),
       act: (cubit) async {
         cubit.attachRoom(room, roomId: 'room1');
         captionController.add(
@@ -201,7 +232,12 @@ void main() {
         );
         await Future<void>.delayed(Duration.zero);
         captionController.add(
-          caption(speakerId: 'sp1', text: 'second segment', seq: 1, segmentId: 'seg-2'),
+          caption(
+            speakerId: 'sp1',
+            text: 'second segment',
+            seq: 1,
+            segmentId: 'seg-2',
+          ),
         );
         await Future<void>.delayed(Duration.zero);
       },
@@ -216,29 +252,43 @@ void main() {
     blocTest<TranslationCubit, TranslationState>(
       'latestActiveCaption tracks the most recent accepted caption across subscribed speakers',
       build: build,
-      seed: () => const TranslationState(subscriptions: {
-        'sp1': TranslationSubscription(
-          speakerId: 'sp1',
-          targetLanguage: 'en',
-          status: TranslationStatus.active,
-        ),
-        'sp2': TranslationSubscription(
-          speakerId: 'sp2',
-          targetLanguage: 'en',
-          status: TranslationStatus.active,
-        ),
-      }),
+      seed: () => const TranslationState(
+        subscriptions: {
+          'sp1': TranslationSubscription(
+            speakerId: 'sp1',
+            targetLanguage: 'en',
+            status: TranslationStatus.active,
+          ),
+          'sp2': TranslationSubscription(
+            speakerId: 'sp2',
+            targetLanguage: 'en',
+            status: TranslationStatus.active,
+          ),
+        },
+      ),
       act: (cubit) async {
         cubit.attachRoom(room, roomId: 'room1');
-        captionController.add(caption(speakerId: 'sp1', text: 'from sp1', seq: 1));
+        captionController.add(
+          caption(speakerId: 'sp1', text: 'from sp1', seq: 1),
+        );
         await Future<void>.delayed(Duration.zero);
         captionController.add(
-          caption(speakerId: 'sp2', text: 'from sp2', seq: 1, segmentId: 'seg-x'),
+          caption(
+            speakerId: 'sp2',
+            text: 'from sp2',
+            seq: 1,
+            segmentId: 'seg-x',
+          ),
         );
         await Future<void>.delayed(Duration.zero);
         // Mismatched targetLanguage — dropped, latestActiveCaption stays on sp2.
         captionController.add(
-          caption(speakerId: 'sp1', text: 'wrong lang', seq: 2, targetLanguage: 'fr'),
+          caption(
+            speakerId: 'sp1',
+            text: 'wrong lang',
+            seq: 2,
+            targetLanguage: 'fr',
+          ),
         );
         await Future<void>.delayed(Duration.zero);
       },
@@ -272,8 +322,13 @@ void main() {
         ),
       ],
       verify: (_) {
-        verify(() => repo.subscribe(roomId: 'room1', speakerId: 'sp1', targetLanguage: 'en'))
-            .called(1);
+        verify(
+          () => repo.subscribe(
+            roomId: 'room1',
+            speakerId: 'sp1',
+            targetLanguage: 'en',
+          ),
+        ).called(1);
       },
     );
 
@@ -351,45 +406,87 @@ void main() {
       },
       expect: () => [
         isA<TranslationState>()
-            .having((s) => s.subscriptions['sp1']?.status, 'status', TranslationStatus.pending)
-            .having((s) => s.subscriptions['sp1']?.targetLanguage, 'targetLanguage', 'en'),
+            .having(
+              (s) => s.subscriptions['sp1']?.status,
+              'status',
+              TranslationStatus.pending,
+            )
+            .having(
+              (s) => s.subscriptions['sp1']?.targetLanguage,
+              'targetLanguage',
+              'en',
+            ),
         isA<TranslationState>()
-            .having((s) => s.subscriptions['sp1']?.status, 'status', TranslationStatus.active)
-            .having((s) => s.subscriptions['sp1']?.targetLanguage, 'targetLanguage', 'en'),
+            .having(
+              (s) => s.subscriptions['sp1']?.status,
+              'status',
+              TranslationStatus.active,
+            )
+            .having(
+              (s) => s.subscriptions['sp1']?.targetLanguage,
+              'targetLanguage',
+              'en',
+            ),
         isA<TranslationState>()
-            .having((s) => s.subscriptions['sp1']?.status, 'status', TranslationStatus.pending)
-            .having((s) => s.subscriptions['sp1']?.targetLanguage, 'targetLanguage', 'ar'),
+            .having(
+              (s) => s.subscriptions['sp1']?.status,
+              'status',
+              TranslationStatus.pending,
+            )
+            .having(
+              (s) => s.subscriptions['sp1']?.targetLanguage,
+              'targetLanguage',
+              'ar',
+            ),
         isA<TranslationState>()
-            .having((s) => s.subscriptions['sp1']?.status, 'status', TranslationStatus.active)
-            .having((s) => s.subscriptions['sp1']?.targetLanguage, 'targetLanguage', 'ar'),
+            .having(
+              (s) => s.subscriptions['sp1']?.status,
+              'status',
+              TranslationStatus.active,
+            )
+            .having(
+              (s) => s.subscriptions['sp1']?.targetLanguage,
+              'targetLanguage',
+              'ar',
+            ),
       ],
       verify: (_) {
-        verify(() => repo.changeLanguage(roomId: 'room1', speakerId: 'sp1', targetLanguage: 'ar'))
-            .called(1);
+        verify(
+          () => repo.changeLanguage(
+            roomId: 'room1',
+            speakerId: 'sp1',
+            targetLanguage: 'ar',
+          ),
+        ).called(1);
       },
     );
 
-    test('unsubscribe() -> off, removing the entry and disposing the caption notifier', () async {
-      final cubit = build();
-      cubit.attachRoom(room, roomId: 'room1');
-      cubit.subscribe(speakerId: 'sp1', targetLanguage: 'en');
-      onSubscribed?.call('sp1', 'en', 120);
+    test(
+      'unsubscribe() -> off, removing the entry and disposing the caption notifier',
+      () async {
+        final cubit = build();
+        cubit.attachRoom(room, roomId: 'room1');
+        cubit.subscribe(speakerId: 'sp1', targetLanguage: 'en');
+        onSubscribed?.call('sp1', 'en', 120);
 
-      final notifier = cubit.captionNotifier('sp1');
-      captionController.add(caption(speakerId: 'sp1', text: 'hi', seq: 1));
-      await Future<void>.delayed(Duration.zero);
-      expect(notifier.value?.text, 'hi');
+        final notifier = cubit.captionNotifier('sp1');
+        captionController.add(caption(speakerId: 'sp1', text: 'hi', seq: 1));
+        await Future<void>.delayed(Duration.zero);
+        expect(notifier.value?.text, 'hi');
 
-      cubit.unsubscribe('sp1');
+        cubit.unsubscribe('sp1');
 
-      expect(cubit.state.subscriptions.containsKey('sp1'), isFalse);
-      expect(() => notifier.addListener(() {}), throwsFlutterError);
-      expect(cubit.captionNotifier('sp1'), isNot(same(notifier)));
+        expect(cubit.state.subscriptions.containsKey('sp1'), isFalse);
+        expect(() => notifier.addListener(() {}), throwsFlutterError);
+        expect(cubit.captionNotifier('sp1'), isNot(same(notifier)));
 
-      verify(() => repo.unsubscribe(roomId: 'room1', speakerId: 'sp1')).called(1);
+        verify(
+          () => repo.unsubscribe(roomId: 'room1', speakerId: 'sp1'),
+        ).called(1);
 
-      await cubit.close();
-    });
+        await cubit.close();
+      },
+    );
 
     test(
       'close() unsubscribes every pending/active/unavailable speaker and disposes notifiers',
@@ -409,8 +506,12 @@ void main() {
 
         await cubit.close();
 
-        verify(() => repo.unsubscribe(roomId: 'room1', speakerId: 'sp1')).called(1);
-        verify(() => repo.unsubscribe(roomId: 'room1', speakerId: 'sp2')).called(1);
+        verify(
+          () => repo.unsubscribe(roomId: 'room1', speakerId: 'sp1'),
+        ).called(1);
+        verify(
+          () => repo.unsubscribe(roomId: 'room1', speakerId: 'sp2'),
+        ).called(1);
         verifyNever(() => repo.unsubscribe(roomId: 'room1', speakerId: 'sp3'));
 
         expect(() => sp1Notifier.addListener(() {}), throwsFlutterError);
@@ -432,13 +533,29 @@ void main() {
 
         reconnectListener?.call();
 
-        expect(cubit.state.subscriptions['sp1']?.status, TranslationStatus.pending);
-        expect(cubit.state.subscriptions['sp2']?.status, TranslationStatus.pending);
+        expect(
+          cubit.state.subscriptions['sp1']?.status,
+          TranslationStatus.pending,
+        );
+        expect(
+          cubit.state.subscriptions['sp2']?.status,
+          TranslationStatus.pending,
+        );
 
-        verify(() => repo.subscribe(roomId: 'room1', speakerId: 'sp1', targetLanguage: 'en'))
-            .called(1);
-        verify(() => repo.subscribe(roomId: 'room1', speakerId: 'sp2', targetLanguage: 'fr'))
-            .called(1);
+        verify(
+          () => repo.subscribe(
+            roomId: 'room1',
+            speakerId: 'sp1',
+            targetLanguage: 'en',
+          ),
+        ).called(1);
+        verify(
+          () => repo.subscribe(
+            roomId: 'room1',
+            speakerId: 'sp2',
+            targetLanguage: 'fr',
+          ),
+        ).called(1);
 
         await cubit.close();
       },

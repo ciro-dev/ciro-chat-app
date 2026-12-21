@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'fuel_style.dart';
 
-/// The light header of the real UI: Back at the start side, the title and
-/// its step label in the middle, Close at the end side (design/screens.md §8).
+/// The prototype's light header (design/screens.md §9): Back at the start
+/// side, only when [onBack] is set (PU-007); the title and its step label in
+/// the middle; Close at the end side.
 class FlowHeader extends StatelessWidget {
   const FlowHeader({
     super.key,
@@ -20,19 +21,21 @@ class FlowHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = MaterialLocalizations.of(context);
     // Grows with large text instead of overflowing.
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 84),
+      constraints: const BoxConstraints(minHeight: 72),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
         child: Row(
           children: [
             HeaderButton(
-              icon: Icons.arrow_back_ios_new_rounded,
+              key: onBack == null ? null : const ValueKey('header-back'),
+              icon: Icons.arrow_back_ios_rounded,
               onTap: onBack,
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              tooltip: strings.backButtonTooltip,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -40,29 +43,25 @@ class FlowHeader extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: FuelColors.textPrimary,
-                    ),
+                    style: FuelText.pageTitle,
                   ),
-                  if (stepLabel != null)
+                  if (stepLabel != null) ...[
+                    const SizedBox(height: 2),
                     Text(
                       stepLabel!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: FuelColors.textSecondary,
-                      ),
+                      style: FuelText.stepSubtitle,
                     ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             HeaderButton(
+              key: onClose == null ? null : const ValueKey('header-close'),
               icon: Icons.close_rounded,
               onTap: onClose,
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              tooltip: strings.closeButtonTooltip,
             ),
           ],
         ),
@@ -71,40 +70,58 @@ class FlowHeader extends StatelessWidget {
   }
 }
 
-/// A white rounded-square header button; an empty slot of the same size
-/// when [onTap] is `null`, so the title stays centered.
+/// The prototype's white header button: rounded square, light shadow, no
+/// border. An empty slot of the same size when [onTap] is `null`, so the
+/// title stays centered.
 class HeaderButton extends StatelessWidget {
   const HeaderButton({
     super.key,
     required this.icon,
     this.onTap,
     this.tooltip,
-    this.size = 52,
+    this.size = FuelSizes.headerButton,
+    this.radius = FuelRadius.headerButton,
+    this.shadow = FuelColors.headerButtonShadow,
+    this.borderColor,
   });
 
   final IconData icon;
   final VoidCallback? onTap;
   final String? tooltip;
   final double size;
+  final double radius;
+  final List<BoxShadow> shadow;
+
+  /// A hairline border; Fuel home's Back has one.
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     if (onTap == null) return SizedBox(width: size, height: size);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: borderColor == null
+          ? BorderSide.none
+          : BorderSide(color: borderColor!, width: 0.4),
+    );
     return Tooltip(
       message: tooltip ?? '',
-      child: Material(
-        color: FuelColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(FuelRadius.button),
-          side: const BorderSide(color: FuelColors.border),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: shadow,
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(FuelRadius.button),
-          onTap: onTap,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(icon, size: 22, color: FuelColors.textPrimary),
+        child: Material(
+          color: FuelColors.surface,
+          shape: shape,
+          child: InkWell(
+            customBorder: shape,
+            onTap: onTap,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon, size: 19, color: FuelColors.textPrimary),
+            ),
           ),
         ),
       ),

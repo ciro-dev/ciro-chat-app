@@ -19,7 +19,9 @@ class ActivityTile extends StatelessWidget {
     final locale = context.locale.toString();
     final color = _color(item);
     final title = _title(item);
-    final when = DateFormat.MMMd(locale).add_jm().format(item.occurredAt.toLocal());
+    final when = DateFormat.MMMd(
+      locale,
+    ).add_jm().format(item.occurredAt.toLocal());
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -27,7 +29,10 @@ class ActivityTile extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
             child: Icon(_icon(item.kind), size: 20, color: color),
           ),
           const SizedBox(width: 12),
@@ -35,20 +40,37 @@ class ActivityTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 2),
-                Text(when, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                Text(
+                  when,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
                 if (item.declineReason != null)
                   DeclineReasonText(
                     item.declineReason!,
-                    style: const TextStyle(fontSize: 12, color: AppColors.error),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.error,
+                    ),
                   ),
                 if (item.note != null && item.note!.isNotEmpty)
                   Text(
                     '“${item.note}”',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
               ],
             ),
@@ -63,7 +85,10 @@ class ActivityTile extends StatelessWidget {
               child: MoneyText(
                 item.amount,
                 signed: false,
-                style: TextStyle(fontWeight: FontWeight.w700, color: _amountColor(item)),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: _amountColor(item),
+                ),
                 prefix: _prefix(item.direction),
               ),
             ),
@@ -77,8 +102,11 @@ class ActivityTile extends StatelessWidget {
   static String _title(ActivityItem item) {
     final merchant = item.merchantName;
     final kind = item.kind;
-    final label = kind == null ? 'allowance.activityKinds.unknown'.tr() : 'allowance.activityKinds.${kind.wireName}'.tr();
-    final isCard = kind == ActivityKind.purchase ||
+    final label = kind == null
+        ? 'allowance.activityKinds.unknown'.tr()
+        : 'allowance.activityKinds.${kind.wireName}'.tr();
+    final isCard =
+        kind == ActivityKind.purchase ||
         kind == ActivityKind.purchaseDeclined ||
         kind == ActivityKind.refund ||
         kind == ActivityKind.purchaseReversal;
@@ -89,41 +117,44 @@ class ActivityTile extends StatelessWidget {
   }
 
   static String _prefix(MoneyDirection d) => switch (d) {
-        MoneyDirection.incoming => '+',
-        MoneyDirection.outgoing => '−',
-        MoneyDirection.none => '',
-      };
+    MoneyDirection.incoming => '+',
+    MoneyDirection.outgoing => '−',
+    MoneyDirection.none => '',
+  };
 
   static Color _amountColor(ActivityItem item) => switch (item.direction) {
-        MoneyDirection.incoming => AppColors.success,
-        MoneyDirection.outgoing => AppColors.textPrimary,
-        MoneyDirection.none => AppColors.textSecondary,
-      };
+    MoneyDirection.incoming => AppColors.success,
+    MoneyDirection.outgoing => AppColors.textPrimary,
+    MoneyDirection.none => AppColors.textSecondary,
+  };
 
   static Color _color(ActivityItem item) => switch (item.kind) {
-        ActivityKind.purchaseDeclined || ActivityKind.payoutFailed || ActivityKind.requestDeclined => AppColors.error,
-        ActivityKind.requestExpired || ActivityKind.requestCancelled => AppColors.textSecondary,
-        _ => switch (item.direction) {
-            MoneyDirection.incoming => AppColors.success,
-            MoneyDirection.outgoing => AppColors.primary,
-            MoneyDirection.none => AppColors.textSecondary,
-          },
-      };
+    ActivityKind.purchaseDeclined ||
+    ActivityKind.payoutFailed ||
+    ActivityKind.requestDeclined => AppColors.error,
+    ActivityKind.requestExpired ||
+    ActivityKind.requestCancelled => AppColors.textSecondary,
+    _ => switch (item.direction) {
+      MoneyDirection.incoming => AppColors.success,
+      MoneyDirection.outgoing => AppColors.primary,
+      MoneyDirection.none => AppColors.textSecondary,
+    },
+  };
 
   static IconData _icon(ActivityKind? kind) => switch (kind) {
-        ActivityKind.purchase => Icons.shopping_bag_outlined,
-        ActivityKind.purchaseDeclined => Icons.block,
-        ActivityKind.refund => Icons.undo,
-        ActivityKind.purchaseReversal => Icons.undo,
-        ActivityKind.allowancePayout => Icons.savings_outlined,
-        ActivityKind.payoutFailed => Icons.error_outline,
-        ActivityKind.topUp => Icons.add_circle_outline,
-        ActivityKind.pullBack => Icons.remove_circle_outline,
-        ActivityKind.requestApproved => Icons.check_circle_outline,
-        ActivityKind.requestDeclined => Icons.cancel_outlined,
-        ActivityKind.requestExpired => Icons.timer_off_outlined,
-        ActivityKind.requestCancelled => Icons.remove_circle_outline,
-        ActivityKind.unlinkReturn => Icons.keyboard_return,
-        null => Icons.receipt_long_outlined,
-      };
+    ActivityKind.purchase => Icons.shopping_bag_outlined,
+    ActivityKind.purchaseDeclined => Icons.block,
+    ActivityKind.refund => Icons.undo,
+    ActivityKind.purchaseReversal => Icons.undo,
+    ActivityKind.allowancePayout => Icons.savings_outlined,
+    ActivityKind.payoutFailed => Icons.error_outline,
+    ActivityKind.topUp => Icons.add_circle_outline,
+    ActivityKind.pullBack => Icons.remove_circle_outline,
+    ActivityKind.requestApproved => Icons.check_circle_outline,
+    ActivityKind.requestDeclined => Icons.cancel_outlined,
+    ActivityKind.requestExpired => Icons.timer_off_outlined,
+    ActivityKind.requestCancelled => Icons.remove_circle_outline,
+    ActivityKind.unlinkReturn => Icons.keyboard_return,
+    null => Icons.receipt_long_outlined,
+  };
 }

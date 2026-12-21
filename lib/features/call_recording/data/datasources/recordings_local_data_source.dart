@@ -12,7 +12,11 @@ abstract class RecordingsLocalDataSource {
   Future<void> delete(String id);
   Future<void> rename(String id, String newName);
   Future<void> updateGalleryPath(String id, String galleryPath);
-  Future<void> updateShareStatus(String id, ShareStatus status, {String? sharedMessageId});
+  Future<void> updateShareStatus(
+    String id,
+    ShareStatus status, {
+    String? sharedMessageId,
+  });
 }
 
 @LazySingleton(as: RecordingsLocalDataSource)
@@ -38,10 +42,7 @@ class RecordingsLocalDataSourceImpl implements RecordingsLocalDataSource {
 
   @override
   Future<List<RecordingModel>> list() async {
-    final rows = await _db.query(
-      'recordings',
-      orderBy: 'created_at DESC',
-    );
+    final rows = await _db.query('recordings', orderBy: 'created_at DESC');
 
     // Orphan recovery — filter out rows whose file no longer exists.
     final valid = <RecordingModel>[];

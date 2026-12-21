@@ -61,22 +61,33 @@ class RequestsInboxState extends Equatable {
     RequestActionStatus? actionStatus,
     String? actionErrorCode,
     bool resetAction = false,
-  }) =>
-      RequestsInboxState(
-        pending: pending ?? this.pending,
-        resolved: resolved ?? this.resolved,
-        loading: loading ?? this.loading,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-        selected: clearSelected ? null : (selected ?? this.selected),
-        action: resetAction ? null : (action ?? this.action),
-        actionStatus: resetAction ? RequestActionStatus.idle : (actionStatus ?? this.actionStatus),
-        actionErrorCode:
-            resetAction ? null : (actionErrorCode ?? (actionStatus == null ? this.actionErrorCode : null)),
-      );
+  }) => RequestsInboxState(
+    pending: pending ?? this.pending,
+    resolved: resolved ?? this.resolved,
+    loading: loading ?? this.loading,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+    selected: clearSelected ? null : (selected ?? this.selected),
+    action: resetAction ? null : (action ?? this.action),
+    actionStatus: resetAction
+        ? RequestActionStatus.idle
+        : (actionStatus ?? this.actionStatus),
+    actionErrorCode: resetAction
+        ? null
+        : (actionErrorCode ??
+              (actionStatus == null ? this.actionErrorCode : null)),
+  );
 
   @override
-  List<Object?> get props =>
-      [pending, resolved, loading, errorCode, selected, action, actionStatus, actionErrorCode];
+  List<Object?> get props => [
+    pending,
+    resolved,
+    loading,
+    errorCode,
+    selected,
+    action,
+    actionStatus,
+    actionErrorCode,
+  ];
 }
 
 /// The parent's inbox of requests and the answer sheet (FR-053–057). Every
@@ -85,7 +96,8 @@ class RequestsInboxState extends Equatable {
 /// because iOS already asked for the unlock there.
 @injectable
 class RequestsInboxCubit extends Cubit<RequestsInboxState> {
-  RequestsInboxCubit(this._requests, this._gate) : super(const RequestsInboxState());
+  RequestsInboxCubit(this._requests, this._gate)
+    : super(const RequestsInboxState());
 
   final AllowanceRequestsRepository _requests;
   final BiometricGateService _gate;
@@ -113,13 +125,19 @@ class RequestsInboxCubit extends Cubit<RequestsInboxState> {
     final pending = await _requests.refreshForParent(pending: true);
     final resolved = await _requests.refreshForParent(pending: false);
     if (isClosed) return;
-    final failure = pending.fold((f) => f, (_) => null) ?? resolved.fold((f) => f, (_) => null);
+    final failure =
+        pending.fold((f) => f, (_) => null) ??
+        resolved.fold((f) => f, (_) => null);
     resolved.fold((_) {}, (page) => emit(state.copyWith(resolved: page.items)));
-    emit(state.copyWith(
-      loading: false,
-      errorCode: failure == null ? null : (allowanceErrorCodeOf(failure) ?? 'generic'),
-      clearError: failure == null,
-    ));
+    emit(
+      state.copyWith(
+        loading: false,
+        errorCode: failure == null
+            ? null
+            : (allowanceErrorCodeOf(failure) ?? 'generic'),
+        clearError: failure == null,
+      ),
+    );
   }
 
   /// Opens one request in the sheet: from the cache, else from the server.
@@ -127,12 +145,16 @@ class RequestsInboxCubit extends Cubit<RequestsInboxState> {
     var request = await _requests.getCachedRequest(requestId);
     if (request == null) {
       await refresh();
-      request = await _requests.getCachedRequest(requestId) ?? _find(state.resolved, requestId);
+      request =
+          await _requests.getCachedRequest(requestId) ??
+          _find(state.resolved, requestId);
     }
     if (isClosed) return;
-    emit(request == null
-        ? state.copyWith(clearSelected: true, errorCode: 'CHILD_NOT_FOUND')
-        : state.copyWith(selected: request, clearError: true));
+    emit(
+      request == null
+          ? state.copyWith(clearSelected: true, errorCode: 'CHILD_NOT_FOUND')
+          : state.copyWith(selected: request, clearError: true),
+    );
   }
 
   AllowanceRequest? _find(List<AllowanceRequest> list, String id) {
@@ -156,62 +178,88 @@ class RequestsInboxCubit extends Cubit<RequestsInboxState> {
       return;
     }
     if (!await _confirmed(RequestAction.approve, reason)) return;
-    final result = await _requests.approve(request.id, amount, note: _cleanNote(note));
+    final result = await _requests.approve(
+      request.id,
+      amount,
+      note: _cleanNote(note),
+    );
     if (isClosed) return;
     await result.fold(
       (failure) async => _onFailure(RequestAction.approve, request, failure),
-      (done) async => emit(state.copyWith(
-        action: RequestAction.approve,
-        actionStatus: RequestActionStatus.success,
-        selected: done.request,
-      )),
+      (done) async => emit(
+        state.copyWith(
+          action: RequestAction.approve,
+          actionStatus: RequestActionStatus.success,
+          selected: done.request,
+        ),
+      ),
     );
   }
 
-  Future<void> decline(AllowanceRequest request, {String? note, required String reason}) async {
+  Future<void> decline(
+    AllowanceRequest request, {
+    String? note,
+    required String reason,
+  }) async {
     if (state.working) return;
     if (!await _confirmed(RequestAction.decline, reason)) return;
     final result = await _requests.decline(request.id, note: _cleanNote(note));
     if (isClosed) return;
     await result.fold(
       (failure) async => _onFailure(RequestAction.decline, request, failure),
-      (done) async => emit(state.copyWith(
-        action: RequestAction.decline,
-        actionStatus: RequestActionStatus.success,
-        selected: done,
-      )),
+      (done) async => emit(
+        state.copyWith(
+          action: RequestAction.decline,
+          actionStatus: RequestActionStatus.success,
+          selected: done,
+        ),
+      ),
     );
   }
 
   /// A conflict keeps the sheet on the request as the server has it now; an
   /// insufficient wallet keeps it pending with a message (US5-7).
-  Future<void> _onFailure(RequestAction action, AllowanceRequest request, Failure failure) async {
+  Future<void> _onFailure(
+    RequestAction action,
+    AllowanceRequest request,
+    Failure failure,
+  ) async {
     final code = allowanceErrorCodeOf(failure) ?? 'generic';
     if (code == 'REQUEST_ALREADY_RESOLVED') {
       final current = failure is ServerFailure
-          ? requestFromFailureData(failure.data, 'request') ?? await _requests.getCachedRequest(request.id)
+          ? requestFromFailureData(failure.data, 'request') ??
+                await _requests.getCachedRequest(request.id)
           : await _requests.getCachedRequest(request.id);
       if (isClosed) return;
-      emit(state.copyWith(
-        action: action,
-        actionStatus: RequestActionStatus.failure,
-        actionErrorCode: code,
-        selected: current ?? request,
-      ));
+      emit(
+        state.copyWith(
+          action: action,
+          actionStatus: RequestActionStatus.failure,
+          actionErrorCode: code,
+          selected: current ?? request,
+        ),
+      );
       return;
     }
     _fail(action, code);
   }
 
   Future<bool> _confirmed(RequestAction action, String reason) async {
-    emit(state.copyWith(action: action, actionStatus: RequestActionStatus.working));
+    emit(
+      state.copyWith(action: action, actionStatus: RequestActionStatus.working),
+    );
     final gate = await _gate.confirm(reason);
     if (isClosed) return false;
     switch (gate) {
       case BiometricResult.passed:
         return true;
       case BiometricResult.cancelled:
-        emit(state.copyWith(action: action, actionStatus: RequestActionStatus.cancelled));
+        emit(
+          state.copyWith(
+            action: action,
+            actionStatus: RequestActionStatus.cancelled,
+          ),
+        );
         return false;
       case BiometricResult.unavailable:
         _fail(action, 'BIOMETRIC_UNAVAILABLE');
@@ -222,14 +270,18 @@ class RequestsInboxCubit extends Cubit<RequestsInboxState> {
   String? _cleanNote(String? note) {
     final trimmed = note?.trim();
     if (trimmed == null || trimmed.isEmpty) return null;
-    return trimmed.length > kRequestNoteMaxLength ? trimmed.substring(0, kRequestNoteMaxLength) : trimmed;
+    return trimmed.length > kRequestNoteMaxLength
+        ? trimmed.substring(0, kRequestNoteMaxLength)
+        : trimmed;
   }
 
-  void _fail(RequestAction action, String code) => emit(state.copyWith(
-        action: action,
-        actionStatus: RequestActionStatus.failure,
-        actionErrorCode: code,
-      ));
+  void _fail(RequestAction action, String code) => emit(
+    state.copyWith(
+      action: action,
+      actionStatus: RequestActionStatus.failure,
+      actionErrorCode: code,
+    ),
+  );
 
   /// The page has shown the outcome.
   void acknowledgeAction() => emit(state.copyWith(resetAction: true));

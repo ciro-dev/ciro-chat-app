@@ -26,97 +26,97 @@ class AddGooglePayScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildGPayLogo(fontSize: 18),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.black),
-                    onPressed: () => context.pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'choose_account'.tr(),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'to_continue_to'.tr(),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  Text(
-                    'YourApp',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF4CA440),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              _buildAccountItem(
-                context,
-                name: 'Ahmed Hassan',
-                email: 'Ahmed@gmai.com',
-                isSelected: true,
-                onTap: () {
-                  context.pop();
-                  context.push(AppRouterName.googlePaySuccess);
-                },
-              ),
-              const SizedBox(height: 12),
-              _buildAccountItem(
-                context,
-                name: 'Mohamed ali',
-                email: 'Mohamed@gmai.com',
-                isSelected: false,
-                onTap: () {},
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: () {},
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.add, color: Color(0xFF4CA440)),
-                      const SizedBox(width: 12),
-                      Text(
-                        'add_another_account'.tr(),
-                        style: const TextStyle(
-                          color: Color(0xFF4CA440),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildGPayLogo(fontSize: 18),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.black),
+                          onPressed: () => context.pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'choose_account'.tr(),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'to_continue_to'.tr(),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.black54,
+                          ),
+                        ),
+                        Text(
+                          'YourApp',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF4CA440),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    _buildAccountItem(
+                      context,
+                      name: 'Ahmed Hassan',
+                      email: 'Ahmed@gmai.com',
+                      isSelected: true,
+                      onTap: () {
+                        context.pop();
+                        context.push(AppRouterName.googlePaySuccess);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildAccountItem(
+                      context,
+                      name: 'Mohamed ali',
+                      email: 'Mohamed@gmai.com',
+                      isSelected: false,
+                      onTap: () {},
+                    ),
+                    const SizedBox(height: 16),
+                    InkWell(
+                      onTap: () {},
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.add, color: Color(0xFF4CA440)),
+                            const SizedBox(width: 12),
+                            Text(
+                              'add_another_account'.tr(),
+                              style: const TextStyle(
+                                color: Color(0xFF4CA440),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -166,16 +166,17 @@ class AddGooglePayScreen extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     email,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade500,
-                    ),
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
                   ),
                 ],
               ),
             ),
             if (isSelected)
-              const Icon(Icons.check_circle_outline, color: Color(0xFF4CA440), size: 24),
+              const Icon(
+                Icons.check_circle_outline,
+                color: Color(0xFF4CA440),
+                size: 24,
+              ),
           ],
         ),
       ),
@@ -190,7 +191,14 @@ class AddGooglePayScreen extends StatelessWidget {
         RichText(
           text: TextSpan(
             children: [
-              TextSpan(text: 'G', style: TextStyle(color: Colors.blue, fontSize: fontSize, fontWeight: FontWeight.bold)),
+              TextSpan(
+                text: 'G',
+                style: TextStyle(
+                  color: Colors.blue,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               // The exact multi-color G is a bit complex in plain text, but this simulates it reasonably.
             ],
           ),

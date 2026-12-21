@@ -63,14 +63,19 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
   /// event internally rather than mutating state directly.
   void resetForLogout() => add(const ReelsFeedReset());
 
-  Future<void> _onStarted(ReelsFeedStarted event, Emitter<ReelsFeedState> emit) async {
+  Future<void> _onStarted(
+    ReelsFeedStarted event,
+    Emitter<ReelsFeedState> emit,
+  ) async {
     // The bloc is a session-scoped singleton shared by the main tab, any
     // creator-scoped feed, and any deep-linked reel screen — persist/clear
     // scope explicitly on every start so returning to the main tab after
     // visiting a scoped view doesn't keep showing the scoped content.
     emit(
       state.copyWith(
-        status: event.initialReelId != null ? ReelsFeedStatus.loadingDeepLink : ReelsFeedStatus.loading,
+        status: event.initialReelId != null
+            ? ReelsFeedStatus.loadingDeepLink
+            : ReelsFeedStatus.loading,
         clearError: true,
         failedItemIds: const {},
         paginationFailed: false,
@@ -114,7 +119,12 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
       feedScope: state.feedScope,
     );
     result.fold(
-      (failure) => emit(state.copyWith(status: ReelsFeedStatus.error, errorMessage: failure.message)),
+      (failure) => emit(
+        state.copyWith(
+          status: ReelsFeedStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
       (page) {
         // FR-040: the linked reel leads the feed; dedupe if the normal page
         // also contains it (common when it's simply a recent upload).
@@ -156,7 +166,8 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     // FR-007: request the next page once fewer than prefetchPageThreshold
     // unseen reels remain ahead of the current index.
     final remaining = state.reels.length - 1 - event.index;
-    if (remaining < ReelsConstants.prefetchPageThreshold && !state.isLoadingMore) {
+    if (remaining < ReelsConstants.prefetchPageThreshold &&
+        !state.isLoadingMore) {
       add(const ReelsNextPageRequested());
     }
   }
@@ -181,7 +192,10 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     _playerPool.syncWindow(state.currentIndex, state.reels);
   }
 
-  Future<void> _onRefresh(ReelsRefreshRequested event, Emitter<ReelsFeedState> emit) async {
+  Future<void> _onRefresh(
+    ReelsRefreshRequested event,
+    Emitter<ReelsFeedState> emit,
+  ) async {
     // _onStarted disposes the pool itself; deliberately drop initialReelId
     // here — a refresh re-fetches the live feed, not the original deep link.
     await _onStarted(
@@ -210,12 +224,21 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     if (listSource == 'liked') return _repository.fetchLiked(cursor: cursor);
     if (listSource == 'saved') return _repository.fetchSaved(cursor: cursor);
     if (listSource == 'reposted') {
-      return _repository.fetchReposted(userId: listSourceUserId, cursor: cursor);
+      return _repository.fetchReposted(
+        userId: listSourceUserId,
+        cursor: cursor,
+      );
     }
-    if (creatorId == null && hashtag == null && feedScope == ReelFeedScope.following) {
+    if (creatorId == null &&
+        hashtag == null &&
+        feedScope == ReelFeedScope.following) {
       return _repository.fetchFollowing(cursor: cursor);
     }
-    return _repository.fetchFeed(cursor: cursor, creatorId: creatorId, hashtag: hashtag);
+    return _repository.fetchFeed(
+      cursor: cursor,
+      creatorId: creatorId,
+      hashtag: hashtag,
+    );
   }
 
   /// v4 (FR-074/FR-004a): switches the active tab. A snapshot exists for the
@@ -228,16 +251,19 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     Emitter<ReelsFeedState> emit,
   ) async {
     if (event.scope == state.feedScope) return;
-    if (state.creatorId != null || state.hashtag != null || state.listSource != null) {
+    if (state.creatorId != null ||
+        state.hashtag != null ||
+        state.listSource != null) {
       return;
     }
 
-    final snapshots = Map<ReelFeedScope, ReelsScopeSnapshot>.from(state.scopeSnapshots)
-      ..[state.feedScope] = ReelsScopeSnapshot(
-        reels: state.reels,
-        currentIndex: state.currentIndex,
-        nextCursor: state.nextCursor,
-      );
+    final snapshots =
+        Map<ReelFeedScope, ReelsScopeSnapshot>.from(state.scopeSnapshots)
+          ..[state.feedScope] = ReelsScopeSnapshot(
+            reels: state.reels,
+            currentIndex: state.currentIndex,
+            nextCursor: state.nextCursor,
+          );
 
     // The player pool is keyed by INDEX, not reel id (research.md R20) — a
     // stale player would otherwise keep playing the OUTGOING scope's video
@@ -281,7 +307,12 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     );
     final result = await _fetchScopedPage(feedScope: event.scope);
     result.fold(
-      (failure) => emit(state.copyWith(status: ReelsFeedStatus.error, errorMessage: failure.message)),
+      (failure) => emit(
+        state.copyWith(
+          status: ReelsFeedStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
       (page) {
         emit(
           state.copyWith(
@@ -303,7 +334,10 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     );
   }
 
-  Future<void> _onNextPage(ReelsNextPageRequested event, Emitter<ReelsFeedState> emit) async {
+  Future<void> _onNextPage(
+    ReelsNextPageRequested event,
+    Emitter<ReelsFeedState> emit,
+  ) async {
     if (state.isLoadingMore || state.nextCursor == null) return;
     emit(state.copyWith(isLoadingMore: true, paginationFailed: false));
     final result = await _fetchScopedPage(
@@ -315,7 +349,8 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
       feedScope: state.feedScope,
     );
     result.fold(
-      (failure) => emit(state.copyWith(isLoadingMore: false, paginationFailed: true)),
+      (failure) =>
+          emit(state.copyWith(isLoadingMore: false, paginationFailed: true)),
       (page) {
         emit(
           state.copyWith(
@@ -331,13 +366,19 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     );
   }
 
-  void _onItemOpenFailed(ReelsItemOpenFailed event, Emitter<ReelsFeedState> emit) {
+  void _onItemOpenFailed(
+    ReelsItemOpenFailed event,
+    Emitter<ReelsFeedState> emit,
+  ) {
     if (event.index < 0 || event.index >= state.reels.length) return;
     final id = state.reels[event.index].id;
     emit(state.copyWith(failedItemIds: {...state.failedItemIds, id}));
   }
 
-  void _onItemRetry(ReelsItemRetryRequested event, Emitter<ReelsFeedState> emit) {
+  void _onItemRetry(
+    ReelsItemRetryRequested event,
+    Emitter<ReelsFeedState> emit,
+  ) {
     if (event.index < 0 || event.index >= state.reels.length) return;
     final id = state.reels[event.index].id;
     emit(state.copyWith(failedItemIds: {...state.failedItemIds}..remove(id)));

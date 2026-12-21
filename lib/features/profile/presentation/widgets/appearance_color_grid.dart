@@ -30,11 +30,7 @@ class AppearanceColorGrid extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: isSelected
-                  ? const Icon(
-                      Icons.check,
-                      color: Colors.white,
-                      size: 18,
-                    )
+                  ? const Icon(Icons.check, color: Colors.white, size: 18)
                   : null,
             ),
           );

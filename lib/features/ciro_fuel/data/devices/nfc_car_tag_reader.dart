@@ -76,7 +76,8 @@ class NfcCarTagReader implements CarTagReader {
       final android = NfcTagAndroid.from(tag);
       return android == null ? null : nfcTagIdFromBytes(android.id);
     }
-    final bytes = MiFareIos.from(tag)?.identifier ??
+    final bytes =
+        MiFareIos.from(tag)?.identifier ??
         Iso7816Ios.from(tag)?.identifier ??
         Iso15693Ios.from(tag)?.identifier;
     return bytes == null ? null : nfcTagIdFromBytes(bytes);

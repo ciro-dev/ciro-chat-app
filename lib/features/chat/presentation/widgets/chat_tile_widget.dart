@@ -116,7 +116,10 @@ class ChatTileWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            DateFormat('h:mm a', context.locale.languageCode).format(chat.timestamp.toLocal()),
+            DateFormat(
+              'h:mm a',
+              context.locale.languageCode,
+            ).format(chat.timestamp.toLocal()),
             style: AppTypography.caption.copyWith(
               color: chat.unreadCount > 0
                   ? Colors.black
@@ -128,7 +131,12 @@ class ChatTileWidget extends StatelessWidget {
             Container(
               width: 25,
               height: 25,
-              padding: const EdgeInsets.only(top: 3, right: 7, bottom: 3, left: 7),
+              padding: const EdgeInsets.only(
+                top: 3,
+                right: 7,
+                bottom: 3,
+                left: 7,
+              ),
               decoration: BoxDecoration(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(12.5),

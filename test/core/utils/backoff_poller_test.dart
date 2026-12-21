@@ -6,31 +6,38 @@ void main() {
   test('delays are 2, 2, 3, 5, 8, 8 seconds', () {
     fakeAsync((async) {
       final at = <int>[];
-      final poller = BackoffPoller(poll: () async {
-        at.add(async.elapsed.inSeconds);
-        return false;
-      })..start();
+      final poller = BackoffPoller(
+        poll: () async {
+          at.add(async.elapsed.inSeconds);
+          return false;
+        },
+      )..start();
       async.elapse(const Duration(seconds: 40));
       poller.dispose();
       expect(at.take(6).toList(), [2, 4, 7, 12, 20, 28]);
     });
   });
 
-  test('no gap between two polls is longer than 8 seconds, however long it runs', () {
-    fakeAsync((async) {
-      final at = <int>[];
-      final poller = BackoffPoller(poll: () async {
-        at.add(async.elapsed.inSeconds);
-        return false;
-      })..start();
-      async.elapse(const Duration(minutes: 10));
-      poller.dispose();
-      for (var i = 1; i < at.length; i++) {
-        expect(at[i] - at[i - 1], lessThanOrEqualTo(8));
-      }
-      expect(at.length, greaterThan(70));
-    });
-  });
+  test(
+    'no gap between two polls is longer than 8 seconds, however long it runs',
+    () {
+      fakeAsync((async) {
+        final at = <int>[];
+        final poller = BackoffPoller(
+          poll: () async {
+            at.add(async.elapsed.inSeconds);
+            return false;
+          },
+        )..start();
+        async.elapse(const Duration(minutes: 10));
+        poller.dispose();
+        for (var i = 1; i < at.length; i++) {
+          expect(at[i] - at[i - 1], lessThanOrEqualTo(8));
+        }
+        expect(at.length, greaterThan(70));
+      });
+    },
+  );
 
   test('it stops on a terminal result', () {
     fakeAsync((async) {
@@ -46,10 +53,12 @@ void main() {
   test('pause stops the ticks and resume polls at once', () {
     fakeAsync((async) {
       var calls = 0;
-      final poller = BackoffPoller(poll: () async {
-        calls++;
-        return false;
-      })..start();
+      final poller = BackoffPoller(
+        poll: () async {
+          calls++;
+          return false;
+        },
+      )..start();
       async.elapse(const Duration(seconds: 3));
       expect(calls, 1);
       poller.pause();
@@ -65,10 +74,12 @@ void main() {
   test('dispose cancels it', () {
     fakeAsync((async) {
       var calls = 0;
-      final poller = BackoffPoller(poll: () async {
-        calls++;
-        return false;
-      })..start();
+      final poller = BackoffPoller(
+        poll: () async {
+          calls++;
+          return false;
+        },
+      )..start();
       poller.dispose();
       async.elapse(const Duration(minutes: 1));
       expect(calls, 0);
@@ -78,10 +89,12 @@ void main() {
   test('a throwing poll does not stop the poller', () {
     fakeAsync((async) {
       var calls = 0;
-      final poller = BackoffPoller(poll: () async {
-        calls++;
-        throw StateError('x');
-      })..start();
+      final poller = BackoffPoller(
+        poll: () async {
+          calls++;
+          throw StateError('x');
+        },
+      )..start();
       async.elapse(const Duration(seconds: 20));
       expect(calls, greaterThan(2));
       poller.dispose();

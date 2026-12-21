@@ -4,12 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/routing/app_router.dart';
-import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/presentation/widgets/last_updated_label.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/fuel_transactions_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/transaction_tile.dart';
 
 /// The status chips: "Waiting" covers pending and processing (FR-051).
@@ -37,7 +37,7 @@ class FuelTransactionsPage extends StatelessWidget {
               onRefresh: cubit.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(20),
+                padding: FuelSizes.page,
                 children: [
                   if (state.history.totalCount > 0 || !state.filter.isEmpty)
                     _Filters(state: state),
@@ -165,7 +165,8 @@ class _Filters extends StatelessWidget {
 
     String? driverName() {
       for (final d in h.drivers) {
-        if (d.id == f.driverId) return d.name ?? 'fuel.history.unknown_driver'.tr();
+        if (d.id == f.driverId)
+          return d.name ?? 'fuel.history.unknown_driver'.tr();
       }
       return f.driverId == null ? null : 'fuel.history.unknown_driver'.tr();
     }
@@ -192,7 +193,8 @@ class _Filters extends StatelessWidget {
                   allLabel: 'fuel.history.all_cars'.tr(),
                   current: f.carId,
                   options: [
-                    for (final c in h.cars) (c.id, '${c.brand} ${c.model} · ${c.licensePlate}'),
+                    for (final c in h.cars)
+                      (c.id, '${c.brand} ${c.model} · ${c.licensePlate}'),
                   ],
                   onPicked: cubit.setCar,
                 ),
@@ -276,7 +278,10 @@ class _Filters extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   title,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               ListTile(
@@ -325,10 +330,7 @@ class _PickChip extends StatelessWidget {
   Widget build(BuildContext context) => ActionChip(
     key: ValueKey(chipKey),
     label: Text(label),
-    avatar: Icon(
-      selected ? Icons.check : Icons.arrow_drop_down,
-      size: 18,
-    ),
+    avatar: Icon(selected ? Icons.check : Icons.arrow_drop_down, size: 18),
     backgroundColor: selected ? FuelColors.primaryLight : null,
     onPressed: onTap,
   );
@@ -353,7 +355,7 @@ class _Message extends StatelessWidget {
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
       color: FuelColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(FuelRadius.card),
     ),
     child: Column(
       children: [

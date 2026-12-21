@@ -300,11 +300,25 @@ class PaymentsMethodScreen extends StatelessWidget {
           children: [
             Positioned(
               left: 6,
-              child: Container(width: 16, height: 16, decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle)),
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration: const BoxDecoration(
+                  color: Colors.red,
+                  shape: BoxShape.circle,
+                ),
+              ),
             ),
             Positioned(
               right: 6,
-              child: Container(width: 16, height: 16, decoration: BoxDecoration(color: Colors.orange.withAlpha(200), shape: BoxShape.circle)),
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: Colors.orange.withAlpha(200),
+                  shape: BoxShape.circle,
+                ),
+              ),
             ),
           ],
         ),
@@ -350,10 +364,7 @@ class PaymentsMethodScreen extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade400,
-                  ),
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade400),
                 ),
               ],
             ),

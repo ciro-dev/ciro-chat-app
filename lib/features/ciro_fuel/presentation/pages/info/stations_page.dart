@@ -2,12 +2,14 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/presentation/widgets/last_updated_label.dart';
 import '../../bloc/stations_cubit.dart';
+import '../../widgets/fuel_assets.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
+import '../../widgets/icon_box.dart';
 
 /// "350 m" below a kilometer, "1.2 km" above.
 String stationDistanceLabel(int meters) => meters < 1000
@@ -34,7 +36,7 @@ class StationsPage extends StatelessWidget {
               onRefresh: cubit.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(20),
+                padding: FuelSizes.page,
                 children: [
                   if (!state.loaded)
                     const Padding(
@@ -50,11 +52,16 @@ class StationsPage extends StatelessWidget {
                           syncedAt: state.syncedAt,
                         ),
                       ),
-                    if (state.entries.isEmpty && state.error != null && !state.offline)
+                    if (state.entries.isEmpty &&
+                        state.error != null &&
+                        !state.offline)
                       Column(
                         key: const ValueKey('stations-error'),
                         children: [
-                          FuelErrorText(state.error!, textAlign: TextAlign.center),
+                          FuelErrorText(
+                            state.error!,
+                            textAlign: TextAlign.center,
+                          ),
                           TextButton(
                             key: const ValueKey('stations-retry'),
                             onPressed: cubit.refresh,
@@ -68,12 +75,14 @@ class StationsPage extends StatelessWidget {
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
                           color: FuelColors.surface,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(FuelRadius.card),
                         ),
                         child: Text(
                           'fuel.stations.empty'.tr(),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: FuelColors.textSecondary),
+                          style: const TextStyle(
+                            color: FuelColors.textSecondary,
+                          ),
                         ),
                       )
                     else ...[
@@ -119,12 +128,12 @@ class _StationTile extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: FuelColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(FuelRadius.card),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.local_gas_station, color: FuelColors.primary),
+          const IconBox.svg(FuelAssets.greenFuel),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -132,7 +141,10 @@ class _StationTile extends StatelessWidget {
               children: [
                 Text(
                   s.name,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 if (s.address.isNotEmpty)
                   Text(

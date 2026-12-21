@@ -8,7 +8,7 @@ The internal contract between the capture Cubits (presentation), the reader inte
 presentation/bloc/dashboard_capture_cubit.dart   ─┐ owns: ScanCamera.open/close, timers, attempts, submit
 presentation/bloc/pump_capture_cubit.dart        ─┘ talks to: DashboardReader / PumpReader (domain), FuelSessionRepository
 
-domain/services/dashboard_reader.dart   abstract: Stream<ScanProgress<DashboardReading>> start(GuideBox, {readQr}); stop()
+domain/services/dashboard_reader.dart   abstract: Stream<ScanProgress<DashboardReading>> start(GuideBox, {readQr, sideways}); stop()
 domain/services/pump_reader.dart        abstract: Stream<ScanProgress<PumpReading>> start(GuideBox); stop()
 domain/services/qr_image_reader.dart    abstract: Future<String?> readQr(String jpegPath)
 
@@ -34,8 +34,11 @@ core/services/scan_camera.dart          @lazySingleton: CameraController owner (
 
 | Member | Contract |
 |---|---|
-| `Future<void> open()` | Back camera, `ResolutionPreset.high`, `enableAudio: false`, `ImageFormatGroup.nv21` on Android or `bgra8888` on iOS. Throws `CameraAccessDenied` when permission is missing. Opening twice without `close()` is a no-op. |
+| `Future<void> open({ResolutionPreset preset})` | Back camera, `ResolutionPreset.high` unless `preset` says otherwise, `enableAudio: false`, `ImageFormatGroup.nv21` on Android or `bgra8888` on iOS. Throws `CameraAccessDenied` when permission is missing. Opening twice without `close()` is a no-op. *(2026-12-19, R52)* Then turns on continuous autofocus and exposure, aimed at the middle; a camera that can't still opens. *(2026-12-20, R53)* First, it locks the capture orientation to portrait up, so the frames never turn with the phone. *(R54)* The Cubit passes its `cameraPreset`: `veryHigh` on the dashboard steps when `kFuelHdDashboard` is on. |
 | `CameraController get controller` | Valid between `open()` and `close()`; used only for `CameraPreview`. |
+| `ValueListenable<CameraController?> live` | *(2026-12-19, R52)* The open controller, or null while closed. The preview builds from it, not from the Cubit's state, so it never draws a closed camera. |
+| `Size? get portraitPreviewSize` | *(2026-12-19)* The preview's size on the portrait screen; null while closed. |
+| `Future<bool> focusAt(Offset point)` | *(2026-12-19, R52)* Focus and exposure points at `point` of the preview, (0, 0) top left to (1, 1) bottom right, clamped; focus stays continuous. False when closed or not supported. |
 | `Stream<CameraImage> frames()` | Calls `startImageStream`. **Single subscription.** Cancelling it calls `stopImageStream`. |
 | `Future<void> stopFrames()` | Idempotent. |
 | `Future<void> setTorch(bool on)` | `FlashMode.torch` / `off`. |
@@ -50,7 +53,7 @@ core/services/scan_camera.dart          @lazySingleton: CameraController owner (
    - copy the **crop** (R6, R7) into a new buffer;
    - copy the **full frame** into a ring of 3, keyed by frame number.
 4. `TextRecognizer(script: latin).processImage(InputImage.fromBytes(crop, metadata))`, then `OcrSnapshot.from(recognized)`. Lines whose box falls outside the crop are dropped (safety net).
-5. Parser → candidate or `null`. Stabilizer → field states. **Emit `ScanProgress`** only when the field states change (no per-frame rebuilds).
+5. Parser → candidate or `null`. Stabilizer → field states. **Emit `ScanProgress`** only when the field states change (no per-frame rebuilds), or when `textTooSmall` does (R51: on or off after 2 frames in a row agree).
 6. **On lock**:
    1. cancel the frame subscription (`stopImageStream`);
    2. take the ring entry of the **third** equal frame;
@@ -63,6 +66,8 @@ core/services/scan_camera.dart          @lazySingleton: CameraController owner (
 8. Errors from ML Kit on a single frame are logged (`debugPrint`) and the frame is skipped. Three in a row end the stream with an error, and the Cubit shows `error(ocrUnavailable)`.
 
 The recognizer is created per `start()` and closed when the stream ends. A fresh one per scan avoids state leaking between steps, and its creation cost is small next to a scan.
+
+*(2026-12-20, R53)* **Held sideways**: `DashboardReader.start(box, sideways: true)` takes the box on the landscape layout and passes `box.onPortraitPreview` and `turnDegrees: 270` to `MeterScanPipeline.start`. The box maps to the buffer with the frame's own rotation; the crop is turned, and the recognizer, `UprightCrop`, the evidence photo and the marks use that rotation plus `turnDegrees`. *(R54)* On step 1 the gauge is read by `BarGaugeReader` first, then by the needle reader.
 
 ## 4. Lock rule (stabilizer)
 
@@ -106,6 +111,7 @@ Actions:
 |---|---|---|
 | `rescan()` | `locked` or `readFailed` | Deletes the evidence file, back to `scanning` |
 | `toggleTorch()` | `scanning` | `ScanCamera.setTorch` |
+| `focusAt(point)` | `scanning` | `ScanCamera.focusAt` (R52, PU-025); ignored in other states |
 | `pickGauge(p)` | `locked` (dashboard-after) | Sets the gauge |
 | `submit()` | `locked`, with a gauge picked on dashboard-after | Repository call; see data-model §5.2 |
 | `openSettings()` | `permissionDenied` | Opens the app's settings |

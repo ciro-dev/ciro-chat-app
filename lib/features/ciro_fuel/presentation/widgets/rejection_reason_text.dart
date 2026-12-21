@@ -1,13 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import 'fuel_style.dart';
 import '../../../family_allowance/domain/entities/money.dart';
 import '../../../family_allowance/presentation/widgets/money_text.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../../domain/rules/liters_display.dart';
 import 'fuel_labels.dart';
+import 'fuel_style.dart';
 
 String _fuel(FuelType? t) => t == null ? '' : fuelTypeLabel(t);
 

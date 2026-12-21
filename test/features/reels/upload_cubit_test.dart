@@ -18,7 +18,12 @@ final _uploadedReel = Reel(
   videoUrl: 'https://example.com/r1.mp4',
   thumbnailUrl: 'https://example.com/r1.jpg',
   createdAt: DateTime(2026, 1, 1),
-  creator: const ReelCreator(id: 'c1', name: 'C', avatarUrl: '', viewerFollowing: false),
+  creator: const ReelCreator(
+    id: 'c1',
+    name: 'C',
+    avatarUrl: '',
+    viewerFollowing: false,
+  ),
   likesCount: 0,
   commentsCount: 0,
   sharesCount: 0,
@@ -58,7 +63,11 @@ void main() {
       ),
       expect: () => [
         const UploadState(status: UploadStatus.uploading, progress: 0),
-        UploadState(status: UploadStatus.success, uploadedReel: _uploadedReel, progress: 1),
+        UploadState(
+          status: UploadStatus.success,
+          uploadedReel: _uploadedReel,
+          progress: 1,
+        ),
       ],
     );
 
@@ -75,8 +84,9 @@ void main() {
             cancelToken: any(named: 'cancelToken'),
           ),
         ).thenAnswer((invocation) async {
-          final onSendProgress = invocation.namedArguments[#onSendProgress]
-              as void Function(int, int)?;
+          final onSendProgress =
+              invocation.namedArguments[#onSendProgress]
+                  as void Function(int, int)?;
           onSendProgress?.call(50, 100);
           return Right(_uploadedReel);
         });
@@ -85,7 +95,11 @@ void main() {
       expect: () => [
         const UploadState(status: UploadStatus.uploading, progress: 0),
         const UploadState(status: UploadStatus.uploading, progress: 0.5),
-        UploadState(status: UploadStatus.success, uploadedReel: _uploadedReel, progress: 1),
+        UploadState(
+          status: UploadStatus.success,
+          uploadedReel: _uploadedReel,
+          progress: 1,
+        ),
       ],
     );
 
@@ -106,7 +120,10 @@ void main() {
       act: (cubit) => cubit.upload(videoPath: '/tmp/clip.mp4', description: ''),
       expect: () => [
         const UploadState(status: UploadStatus.uploading, progress: 0),
-        const UploadState(status: UploadStatus.failure, errorMessage: 'upload failed'),
+        const UploadState(
+          status: UploadStatus.failure,
+          errorMessage: 'upload failed',
+        ),
       ],
       verify: (state) {
         expect(state.state.uploadedReel, isNull);

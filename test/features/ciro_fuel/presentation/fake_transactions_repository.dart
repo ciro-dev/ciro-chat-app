@@ -51,9 +51,7 @@ class FakeTransactionsRepository implements FuelTransactionsRepository {
     String id,
   ) async {
     calls.add('refreshOne:$id');
-    return detailFailure == null
-        ? right(tx(id: id))
-        : left(detailFailure!);
+    return detailFailure == null ? right(tx(id: id)) : left(detailFailure!);
   }
 
   @override
@@ -85,7 +83,9 @@ class FakeStationsRepository implements StationsRepository {
   @override
   Future<Either<FuelFailure, List<Station>>> refreshStations() async {
     calls.add('refreshStations');
-    return stationsFailure == null ? right(<Station>[]) : left(stationsFailure!);
+    return stationsFailure == null
+        ? right(<Station>[])
+        : left(stationsFailure!);
   }
 
   @override

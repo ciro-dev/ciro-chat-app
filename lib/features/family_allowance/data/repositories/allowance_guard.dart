@@ -6,11 +6,16 @@ import '../../../../core/error/failures.dart';
 import '../datasources/allowance_api.dart';
 
 /// Maps data-layer exceptions to domain failures (constitution VII).
-Future<Either<Failure, T>> guardAllowance<T>(String tag, Future<T> Function() action) async {
+Future<Either<Failure, T>> guardAllowance<T>(
+  String tag,
+  Future<T> Function() action,
+) async {
   try {
     return Right(await action());
   } on AllowanceApiException catch (e) {
-    debugPrint('[$tag] api failure code=${e.failure.code} status=${e.failure.statusCode}');
+    debugPrint(
+      '[$tag] api failure code=${e.failure.code} status=${e.failure.statusCode}',
+    );
     return Left(e.failure);
   } on DatabaseException catch (e) {
     debugPrint('[$tag] cache failure: $e');

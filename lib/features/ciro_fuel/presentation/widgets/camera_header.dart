@@ -1,11 +1,15 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
+import 'fuel_assets.dart';
 import 'fuel_style.dart';
 
-/// Title, step label, torch and Close, in white on the dark camera view.
-/// Close sits at the start side and the torch at the end side, as in the real
-/// UI's camera screens.
+/// The prototype's camera header (design/screens.md §9): Close at the start
+/// side, the title and step label in the middle, the flash at the end side,
+/// as round glass buttons on the dark camera view.
 class CameraHeader extends StatelessWidget {
   const CameraHeader({
     super.key,
@@ -24,18 +28,21 @@ class CameraHeader extends StatelessWidget {
   final VoidCallback? onTorch;
   final VoidCallback? onClose;
 
+  static const _shadow = [Shadow(color: Colors.black45, blurRadius: 8)];
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
       child: Row(
         children: [
-          _SquareButton(
-            icon: Icons.close_rounded,
+          CameraGlassButton(
+            key: const ValueKey('camera-close'),
             tooltip: 'fuel.common.close'.tr(),
             onTap: onClose,
+            child: SvgPicture.asset(FuelAssets.close, width: 20, height: 20),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -46,34 +53,47 @@ class CameraHeader extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
+                    fontFamily: FuelFont.family,
                     color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    shadows: [Shadow(color: Colors.black45, blurRadius: 8)],
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    shadows: _shadow,
                   ),
                 ),
-                if (stepLabel != null)
+                if (stepLabel != null) ...[
+                  const SizedBox(height: 3),
                   Text(
                     stepLabel!,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                      shadows: [Shadow(color: Colors.black45, blurRadius: 8)],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: FuelFont.family,
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      shadows: _shadow,
                     ),
                   ),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           onTorch == null
-              ? const SizedBox(width: 52, height: 52)
-              : _SquareButton(
+              ? const SizedBox(
+                  width: FuelSizes.cameraButton,
+                  height: FuelSizes.cameraButton,
+                )
+              : CameraGlassButton(
                   key: const ValueKey('torch'),
-                  icon: torchOn ? Icons.flash_on : Icons.flash_off,
                   tooltip: torchOn
                       ? 'fuel.capture.torch_on'.tr()
                       : 'fuel.capture.torch_off'.tr(),
                   onTap: onTorch,
+                  child: SvgPicture.asset(
+                    torchOn ? FuelAssets.flashOn : FuelAssets.flashOff,
+                    width: 20,
+                    height: 20,
+                  ),
                 ),
         ],
       ),
@@ -81,38 +101,47 @@ class CameraHeader extends StatelessWidget {
   }
 }
 
-class _SquareButton extends StatelessWidget {
-  const _SquareButton({
+/// The prototype's round glass button on the camera: white 18 % with a white
+/// 22 % border, frosted when [kFuelFrostedCamera] is on (research R36).
+class CameraGlassButton extends StatelessWidget {
+  const CameraGlassButton({
     super.key,
-    required this.icon,
+    required this.child,
     required this.tooltip,
     this.onTap,
+    this.size = FuelSizes.cameraButton,
   });
 
-  final IconData icon;
+  final Widget child;
   final String tooltip;
   final VoidCallback? onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(FuelRadius.button),
-    );
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: FuelColors.cameraButton,
-        shape: shape,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onTap,
-          child: SizedBox(
-            width: 52,
-            height: 52,
-            child: Icon(icon, color: Colors.white, size: 24),
-          ),
+    Widget button = Material(
+      color: FuelColors.cameraButton,
+      shape: const CircleBorder(
+        side: BorderSide(color: FuelColors.cameraButtonBorder),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Center(child: child),
         ),
       ),
     );
+    if (kFuelFrostedCamera) {
+      button = ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: button,
+        ),
+      );
+    }
+    return Tooltip(message: tooltip, child: button);
   }
 }

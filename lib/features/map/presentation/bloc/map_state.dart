@@ -67,7 +67,9 @@ class MapState extends Equatable {
       filter: filter ?? this.filter,
       groups: groups ?? this.groups,
       googleMarkers: googleMarkers ?? this.googleMarkers,
-      selectedUser: clearSelectedUser ? null : (selectedUser ?? this.selectedUser),
+      selectedUser: clearSelectedUser
+          ? null
+          : (selectedUser ?? this.selectedUser),
       mapType: mapType ?? this.mapType,
       selfLocation: selfLocation ?? this.selfLocation,
       isSharing: isSharing ?? this.isSharing,

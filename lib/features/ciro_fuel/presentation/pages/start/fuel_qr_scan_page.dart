@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../domain/rules/car_qr_payload.dart';
 import '../../widgets/flow_header.dart';
+import '../../widgets/fuel_style.dart';
 
 /// Builds the live scanner. Tests replace it with a fake (no camera).
 typedef QrScannerBuilder =
@@ -84,11 +85,11 @@ class _FuelQrScanPageState extends State<FuelQrScanPage> {
                 ),
                 const Spacer(),
                 Container(
-                  margin: const EdgeInsets.all(20),
+                  margin: const EdgeInsets.all(18),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: Colors.black54,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(FuelRadius.iconBox),
                   ),
                   child: Text(
                     _invalid

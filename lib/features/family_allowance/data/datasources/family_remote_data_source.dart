@@ -15,7 +15,10 @@ class FamilyRemoteDataSource {
 
   Future<FamilyStateModel> getMe() async {
     final data = await _api.get('/family/me');
-    return FamilyStateModel.fromJson(AllowanceApi.requireMap(data), syncedAt: DateTime.now());
+    return FamilyStateModel.fromJson(
+      AllowanceApi.requireMap(data),
+      syncedAt: DateTime.now(),
+    );
   }
 
   Future<LinkCodeModel> createLinkCode() async {
@@ -33,7 +36,10 @@ class FamilyRemoteDataSource {
   }
 
   Future<LinkPreviewModel> preview(String code) async {
-    final data = await _api.post('/family/link-codes/preview', body: {'code': code});
+    final data = await _api.post(
+      '/family/link-codes/preview',
+      body: {'code': code},
+    );
     return LinkPreviewModel.fromJson(AllowanceApi.requireMap(data));
   }
 
@@ -43,12 +49,16 @@ class FamilyRemoteDataSource {
 
   /// `DELETE /family/children/{childId}` → the balance returned to the parent.
   Future<Money> unlinkChild(String childId) async {
-    final data = await _api.delete('/family/children/${Uri.encodeComponent(childId)}');
+    final data = await _api.delete(
+      '/family/children/${Uri.encodeComponent(childId)}',
+    );
     return readMoney(AllowanceApi.requireMap(data)['returnedHalalas']);
   }
 
   Future<ChildListItemModel> confirm() async {
-    final data = AllowanceApi.requireMap(await _api.post('/family/link-codes/current/confirm'));
+    final data = AllowanceApi.requireMap(
+      await _api.post('/family/link-codes/current/confirm'),
+    );
     return ChildListItemModel.fromJson(AllowanceApi.requireMap(data['child']));
   }
 }

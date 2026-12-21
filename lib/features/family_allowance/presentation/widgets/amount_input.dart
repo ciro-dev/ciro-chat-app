@@ -107,7 +107,9 @@ class _AmountNumpadInputState extends State<AmountNumpadInput> {
     final money = Money.tryParse(_text)!;
     final max = widget.max;
     if (max != null && money > max) {
-      setState(() => _errorKey = widget.maxErrorKey ?? 'allowance.amount.invalid');
+      setState(
+        () => _errorKey = widget.maxErrorKey ?? 'allowance.amount.invalid',
+      );
       return;
     }
     widget.onSubmitted(money);
@@ -121,7 +123,11 @@ class _AmountNumpadInputState extends State<AmountNumpadInput> {
       children: [
         Text(
           '$display ${'allowance.currency'.tr()}',
-          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          style: const TextStyle(
+            fontSize: 34,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -140,7 +146,10 @@ class _AmountNumpadInputState extends State<AmountNumpadInput> {
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
             onPressed: _text.contains('.') ? null : () => _append('.'),
-            child: const Text('.', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            child: const Text(
+              '.',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
           ),
         ),
         WalletNumpad(

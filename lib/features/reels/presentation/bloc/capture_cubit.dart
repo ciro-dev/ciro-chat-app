@@ -69,11 +69,11 @@ class CaptureCubit extends Cubit<CaptureState> {
   CaptureCubit({
     @ignoreParam Future<bool> Function()? requestCameraPermission,
     @ignoreParam Future<bool> Function()? requestMicrophonePermission,
-  })  : _requestCameraPermission =
-            requestCameraPermission ?? _defaultRequestCameraPermission,
-        _requestMicrophonePermission =
-            requestMicrophonePermission ?? _defaultRequestMicrophonePermission,
-        super(const CaptureState());
+  }) : _requestCameraPermission =
+           requestCameraPermission ?? _defaultRequestCameraPermission,
+       _requestMicrophonePermission =
+           requestMicrophonePermission ?? _defaultRequestMicrophonePermission,
+       super(const CaptureState());
 
   final Future<bool> Function() _requestCameraPermission;
   final Future<bool> Function() _requestMicrophonePermission;
@@ -89,7 +89,9 @@ class CaptureCubit extends Cubit<CaptureState> {
   /// `true` iff both camera and microphone are granted.
   Future<bool> requestPermissions() async {
     final cameraGranted = await _requestCameraPermission();
-    final micGranted = cameraGranted ? await _requestMicrophonePermission() : false;
+    final micGranted = cameraGranted
+        ? await _requestMicrophonePermission()
+        : false;
     if (!cameraGranted || !micGranted) {
       emit(state.copyWith(status: CaptureStatus.permissionDenied));
       return false;
@@ -114,7 +116,9 @@ class CaptureCubit extends Cubit<CaptureState> {
   void startRecording({required VoidCallback onCapReached}) {
     _onCapReached = onCapReached;
     _ticker?.cancel();
-    emit(state.copyWith(status: CaptureStatus.recording, elapsed: Duration.zero));
+    emit(
+      state.copyWith(status: CaptureStatus.recording, elapsed: Duration.zero),
+    );
     _ticker = Timer.periodic(_tick, (_) {
       final elapsed = state.elapsed + _tick;
       if (elapsed >= state.cap) {
@@ -142,12 +146,14 @@ class CaptureCubit extends Cubit<CaptureState> {
     _ticker = null;
     final tooShort = state.elapsed < _minRecordingDuration;
     if (path == null || tooShort) {
-      emit(state.copyWith(
-        status: CaptureStatus.idle,
-        elapsed: Duration.zero,
-        clearVideoPath: true,
-        discardCount: state.discardCount + 1,
-      ));
+      emit(
+        state.copyWith(
+          status: CaptureStatus.idle,
+          elapsed: Duration.zero,
+          clearVideoPath: true,
+          discardCount: state.discardCount + 1,
+        ),
+      );
       return;
     }
     emit(state.copyWith(status: CaptureStatus.captured, videoPath: path));
@@ -158,11 +164,13 @@ class CaptureCubit extends Cubit<CaptureState> {
   void reset() {
     _ticker?.cancel();
     _ticker = null;
-    emit(state.copyWith(
-      status: CaptureStatus.idle,
-      elapsed: Duration.zero,
-      clearVideoPath: true,
-    ));
+    emit(
+      state.copyWith(
+        status: CaptureStatus.idle,
+        elapsed: Duration.zero,
+        clearVideoPath: true,
+      ),
+    );
   }
 
   @override

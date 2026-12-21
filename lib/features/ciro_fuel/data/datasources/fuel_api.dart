@@ -17,10 +17,11 @@ class FuelApi {
 
   Dio get _dio => _client.dio;
 
-  Future<dynamic> get(String path,
-          {Map<String, dynamic>? query,
-          FuelOperation op = FuelOperation.read}) =>
-      _send(op, () => _dio.get<dynamic>(path, queryParameters: query));
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? query,
+    FuelOperation op = FuelOperation.read,
+  }) => _send(op, () => _dio.get<dynamic>(path, queryParameters: query));
 
   /// The largest `limit` a paged list accepts (API.md §1, Pagination).
   static const maxPageSize = 100;
@@ -68,25 +69,36 @@ class FuelApi {
     return out;
   }
 
-  Future<dynamic> post(String path,
-          {Object? body,
-          Map<String, String>? headers,
-          FuelOperation op = FuelOperation.read}) =>
-      _send(
-          op,
-          () => _dio.post<dynamic>(path,
-              data: body, options: Options(headers: headers)));
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+    FuelOperation op = FuelOperation.read,
+  }) => _send(
+    op,
+    () => _dio.post<dynamic>(
+      path,
+      data: body,
+      options: Options(headers: headers),
+    ),
+  );
 
-  Future<dynamic> put(String path,
-          {Object? body, FuelOperation op = FuelOperation.read}) =>
-      _send(op, () => _dio.put<dynamic>(path, data: body));
+  Future<dynamic> put(
+    String path, {
+    Object? body,
+    FuelOperation op = FuelOperation.read,
+  }) => _send(op, () => _dio.put<dynamic>(path, data: body));
 
-  Future<dynamic> patch(String path,
-          {Object? body, FuelOperation op = FuelOperation.read}) =>
-      _send(op, () => _dio.patch<dynamic>(path, data: body));
+  Future<dynamic> patch(
+    String path, {
+    Object? body,
+    FuelOperation op = FuelOperation.read,
+  }) => _send(op, () => _dio.patch<dynamic>(path, data: body));
 
-  Future<dynamic> delete(String path, {FuelOperation op = FuelOperation.read}) =>
-      _send(op, () => _dio.delete<dynamic>(path));
+  Future<dynamic> delete(
+    String path, {
+    FuelOperation op = FuelOperation.read,
+  }) => _send(op, () => _dio.delete<dynamic>(path));
 
   /// `multipart/form-data` with one JPEG `file` part plus string fields.
   Future<dynamic> multipart(
@@ -100,14 +112,16 @@ class FuelApi {
   }) async {
     final parts = mimeType.split('/');
     final form = FormData();
-    form.files.add(MapEntry(
-      fileField,
-      await MultipartFile.fromFile(
-        filePath,
-        filename: filename,
-        contentType: DioMediaType(parts[0], parts[1]),
+    form.files.add(
+      MapEntry(
+        fileField,
+        await MultipartFile.fromFile(
+          filePath,
+          filename: filename,
+          contentType: DioMediaType(parts[0], parts[1]),
+        ),
       ),
-    ));
+    );
     fields.forEach((k, v) => form.fields.add(MapEntry(k, v)));
     return _send(
       op,
@@ -136,8 +150,10 @@ class FuelApi {
     if (body is Map && body.containsKey('success')) {
       if (body['success'] == false) {
         throw FuelErrorMapper.fromResponse(
-            body['statusCode'] is int ? body['statusCode'] as int : null, body,
-            op: op);
+          body['statusCode'] is int ? body['statusCode'] as int : null,
+          body,
+          op: op,
+        );
       }
       return _deepCopy(body['data']);
     }

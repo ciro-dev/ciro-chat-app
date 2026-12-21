@@ -22,7 +22,12 @@ import '../../domain/entities/message.dart';
 /// back to rendering [message.text] (the deep link) as plain text — handled
 /// by the caller's switch default, not this widget.
 class ReelShareBubble extends StatelessWidget {
-  const ReelShareBubble({super.key, required this.message, required this.isMine, required this.footer});
+  const ReelShareBubble({
+    super.key,
+    required this.message,
+    required this.isMine,
+    required this.footer,
+  });
 
   final Message message;
   final bool isMine;
@@ -38,16 +43,18 @@ class ReelShareBubble extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 12.resW, vertical: 8.resH),
       child: Column(
-        crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: isMine
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
           GestureDetector(
             onTap: reelId.isEmpty
                 ? null
                 : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ReelsFeedScreen(initialReelId: reelId),
-                      ),
+                    MaterialPageRoute<void>(
+                      builder: (_) => ReelsFeedScreen(initialReelId: reelId),
                     ),
+                  ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12.resR),
               child: Stack(
@@ -72,7 +79,11 @@ class ReelShareBubble extends StatelessWidget {
                     width: 160.resW,
                     height: 220.resH,
                   ),
-                  Icon(Icons.play_circle_fill, color: Colors.white, size: 40.resW),
+                  Icon(
+                    Icons.play_circle_fill,
+                    color: Colors.white,
+                    size: 40.resW,
+                  ),
                   if (creatorName.isNotEmpty)
                     Positioned(
                       left: 8.resW,

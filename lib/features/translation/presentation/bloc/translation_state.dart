@@ -12,7 +12,9 @@ class TranslationState extends Equatable {
 
   const TranslationState({this.subscriptions = const {}});
 
-  TranslationState copyWith({Map<String, TranslationSubscription>? subscriptions}) {
+  TranslationState copyWith({
+    Map<String, TranslationSubscription>? subscriptions,
+  }) {
     return TranslationState(subscriptions: subscriptions ?? this.subscriptions);
   }
 

@@ -10,7 +10,8 @@ import 'package:mocktail/mocktail.dart';
 
 import '../fuel_ui_test_helpers.dart';
 
-class _MockInvite extends MockCubit<InviteDriverState> implements InviteDriverCubit {}
+class _MockInvite extends MockCubit<InviteDriverState>
+    implements InviteDriverCubit {}
 
 void main() {
   setUpAll(() {
@@ -89,13 +90,19 @@ void main() {
   });
 
   testWidgets('Invite sends that contact', (tester) async {
-    await pump(tester, const InviteDriverState(contacts: [sara], loading: false));
+    await pump(
+      tester,
+      const InviteDriverState(contacts: [sara], loading: false),
+    );
     await tester.tap(find.byKey(const ValueKey('invite-d1')));
     verify(() => cubit.invite(sara)).called(1);
   });
 
   testWidgets('typing searches', (tester) async {
-    await pump(tester, const InviteDriverState(contacts: [sara], loading: false));
+    await pump(
+      tester,
+      const InviteDriverState(contacts: [sara], loading: false),
+    );
     await tester.enterText(find.byKey(const ValueKey('invite-search')), 'sa');
     verify(() => cubit.search('sa')).called(1);
   });
@@ -115,7 +122,9 @@ void main() {
     );
   });
 
-  testWidgets('a refused permission asks for access and offers Retry', (tester) async {
+  testWidgets('a refused permission asks for access and offers Retry', (
+    tester,
+  ) async {
     await pump(
       tester,
       const InviteDriverState(loading: false, contactsDenied: true),

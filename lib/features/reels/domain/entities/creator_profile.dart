@@ -32,33 +32,32 @@ class CreatorProfile extends Equatable {
     bool? viewerFollowing,
     int? followersCount,
     List<ReelThumb>? videos,
-  }) =>
-      CreatorProfile(
-        id: id,
-        name: name,
-        avatarUrl: avatarUrl,
-        bio: bio,
-        followersCount: followersCount ?? this.followersCount,
-        followingCount: followingCount,
-        totalLikes: totalLikes,
-        videos: videos ?? this.videos,
-        viewerFollowing: viewerFollowing ?? this.viewerFollowing,
-        isSelf: isSelf,
-        username: username,
-      );
+  }) => CreatorProfile(
+    id: id,
+    name: name,
+    avatarUrl: avatarUrl,
+    bio: bio,
+    followersCount: followersCount ?? this.followersCount,
+    followingCount: followingCount,
+    totalLikes: totalLikes,
+    videos: videos ?? this.videos,
+    viewerFollowing: viewerFollowing ?? this.viewerFollowing,
+    isSelf: isSelf,
+    username: username,
+  );
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        avatarUrl,
-        bio,
-        followersCount,
-        followingCount,
-        totalLikes,
-        videos,
-        viewerFollowing,
-        isSelf,
-        username,
-      ];
+    id,
+    name,
+    avatarUrl,
+    bio,
+    followersCount,
+    followingCount,
+    totalLikes,
+    videos,
+    viewerFollowing,
+    isSelf,
+    username,
+  ];
 }

@@ -45,14 +45,17 @@ class _ReelDescriptionState extends State<ReelDescription> {
     if (widget.description.isEmpty) return const SizedBox.shrink();
 
     final mentionByUsername = {
-      for (final mention in widget.mentions) mention.username.toLowerCase(): mention,
+      for (final mention in widget.mentions)
+        mention.username.toLowerCase(): mention,
     };
     final tokenPattern = RegExp(r'(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.]+)');
     final spans = <InlineSpan>[];
     var lastEnd = 0;
     for (final match in tokenPattern.allMatches(widget.description)) {
       if (match.start > lastEnd) {
-        spans.add(TextSpan(text: widget.description.substring(lastEnd, match.start)));
+        spans.add(
+          TextSpan(text: widget.description.substring(lastEnd, match.start)),
+        );
       }
       final token = match.group(0)!;
       if (token.startsWith('#')) {
@@ -61,7 +64,9 @@ class _ReelDescriptionState extends State<ReelDescription> {
           TextSpan(
             text: token,
             style: const TextStyle(fontWeight: FontWeight.w700),
-            recognizer: _newRecognizer(() => context.push('/reels/hashtag/$tag')),
+            recognizer: _newRecognizer(
+              () => context.push('/reels/hashtag/$tag'),
+            ),
           ),
         );
       } else {
@@ -72,7 +77,9 @@ class _ReelDescriptionState extends State<ReelDescription> {
             TextSpan(
               text: token,
               style: const TextStyle(fontWeight: FontWeight.w700),
-              recognizer: _newRecognizer(() => context.push('/reels/profile/${mention.userId}')),
+              recognizer: _newRecognizer(
+                () => context.push('/reels/profile/${mention.userId}'),
+              ),
             ),
           );
         } else {

@@ -13,7 +13,11 @@ import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_interaction
 /// exactly one map entry so tapping only rebuilds this ~48px icon, never
 /// the playing video behind it (FR-014).
 class RepostButton extends StatefulWidget {
-  const RepostButton({super.key, required this.reelId, required this.creatorId});
+  const RepostButton({
+    super.key,
+    required this.reelId,
+    required this.creatorId,
+  });
 
   final String reelId;
   final String creatorId;

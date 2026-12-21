@@ -66,9 +66,7 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
       where: 'owner_id = ?',
       whereArgs: [me],
     );
-    final list = [
-      for (final r in rows) ?FuelTransactionModel.fromRow(r),
-    ];
+    final list = [for (final r in rows) ?FuelTransactionModel.fromRow(r)];
     list.sort((a, b) {
       final byTime = b.createdAt.compareTo(a.createdAt);
       return byTime != 0 ? byTime : b.id.compareTo(a.id);
@@ -107,7 +105,9 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
       transaction: t,
       car: cars[t.carId] ?? d?.car,
       // A cached person without a name is no better than the detail's.
-      driver: cachedDriver?.name != null ? cachedDriver : (d?.driver ?? cachedDriver),
+      driver: cachedDriver?.name != null
+          ? cachedDriver
+          : (d?.driver ?? cachedDriver),
       station: stations[t.stationId] ?? d?.station,
     );
   }
@@ -128,16 +128,21 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
       final id = i.transaction.driverId;
       drivers.putIfAbsent(id, () => i.driver ?? Person(id: id));
     }
-    final months = {
-      for (final t in all) riyadhMonthOf(t.createdAt),
-    }.toList()..sort((a, b) => b.compareTo(a));
-    final ownedCars = [
-      for (final c in cars.values)
-        if (c.ownerId == me && c.relation == CarRelation.owner) c,
-    ]..sort((a, b) => '${a.brand} ${a.model}'.compareTo('${b.brand} ${b.model}'));
+    final months = {for (final t in all) riyadhMonthOf(t.createdAt)}.toList()
+      ..sort((a, b) => b.compareTo(a));
+    final ownedCars =
+        [
+          for (final c in cars.values)
+            if (c.ownerId == me && c.relation == CarRelation.owner) c,
+        ]..sort(
+          (a, b) => '${a.brand} ${a.model}'.compareTo('${b.brand} ${b.model}'),
+        );
 
     return TransactionHistory(
-      items: [for (final i in items) if (_matches(i.transaction, filter)) i],
+      items: [
+        for (final i in items)
+          if (_matches(i.transaction, filter)) i,
+      ],
       totalCount: items.length,
       cars: ownedCars,
       drivers: drivers.values.toList(),
@@ -194,8 +199,7 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
     }
     // `GET /ciro-fuel-transactions/me`: only the fuel I paid for as owner.
     final incoming = [
-      for (final j in await _remote.mine())
-        ?FuelTransactionModel.fromJson(j),
+      for (final j in await _remote.mine()) ?FuelTransactionModel.fromJson(j),
     ];
     final old = {
       for (final r in await _local.read(
@@ -229,7 +233,10 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
 
   /// A status never moves backward (constitution II): when the cache holds a
   /// later one, the cached row stays. A cached detail is kept.
-  Map<String, Object?> _merge(FuelTransaction incoming, Map<String, Object?>? old) {
+  Map<String, Object?> _merge(
+    FuelTransaction incoming,
+    Map<String, Object?>? old,
+  ) {
     if (old == null) return FuelTransactionModel.toRow(incoming);
     final cached = FuelTransactionModel.fromRow(old);
     if (cached != null &&
@@ -256,15 +263,13 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
-    final cached = rows.isEmpty ? null : FuelTransactionModel.fromRow(rows.first);
-    if (cached != null &&
-        !canReplacePaymentStatus(cached.status, t.status)) {
+    final cached = rows.isEmpty
+        ? null
+        : FuelTransactionModel.fromRow(rows.first);
+    if (cached != null && !canReplacePaymentStatus(cached.status, t.status)) {
       // The cache is ahead: keep its status, add the detail.
       await _local.upsert(FuelTable.transactions, [
-        {
-          ...rows.first,
-          if (t.detail != null) 'detail_json': jsonEncode(json),
-        },
+        {...rows.first, if (t.detail != null) 'detail_json': jsonEncode(json)},
       ]);
       return cached;
     }

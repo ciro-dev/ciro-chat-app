@@ -2,14 +2,11 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/message.dart';
 
-enum ChatRoomType {
-  PRIVATE,
-  GROUP,
-}
+enum ChatRoomType { PRIVATE, GROUP }
 
 class ChatSession extends Equatable {
-  final String id;             // Room ID (MongoDB room _id). Empty = JIT pending.
-  final String name;           // Other user's display name or group name
+  final String id; // Room ID (MongoDB room _id). Empty = JIT pending.
+  final String name; // Other user's display name or group name
   final String lastMessage;
   final DateTime timestamp;
   final int unreadCount;
@@ -18,7 +15,8 @@ class ChatSession extends Equatable {
   final String phoneNumber;
   final String lastMessageSenderId;
   final MessageStatus lastMessageStatus;
-  final String lastMessageId; // FR-020: tracks the latest message for scoped status
+  final String
+  lastMessageId; // FR-020: tracks the latest message for scoped status
   final ChatRoomType type; // New field
   final List<String> participants; // New field for group chat
   final List<String> admins; // New field
@@ -41,7 +39,8 @@ class ChatSession extends Equatable {
     this.lastMessageSenderId = '',
     this.lastMessageStatus = MessageStatus.pending,
     this.lastMessageId = '',
-    this.contactUserId = '',     // defaults to empty; only set for JIT contact flows
+    this.contactUserId =
+        '', // defaults to empty; only set for JIT contact flows
     this.type = ChatRoomType.PRIVATE, // Default to private
     this.participants = const [],
     this.admins = const [],
@@ -50,23 +49,23 @@ class ChatSession extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        lastMessage,
-        timestamp,
-        unreadCount,
-        isOnline,
-        avatarUrl,
-        phoneNumber,
-        lastMessageSenderId,
-        lastMessageStatus,
-        lastMessageId,
-        contactUserId,
-        type,
-        participants,
-        admins,
-        description,
-      ];
+    id,
+    name,
+    lastMessage,
+    timestamp,
+    unreadCount,
+    isOnline,
+    avatarUrl,
+    phoneNumber,
+    lastMessageSenderId,
+    lastMessageStatus,
+    lastMessageId,
+    contactUserId,
+    type,
+    participants,
+    admins,
+    description,
+  ];
 
   /// Creates a copy with specific fields overridden.
   /// Used by ContactsScreen to zero-out the room [id] and signal a JIT flow
@@ -126,20 +125,23 @@ class ChatSession extends Equatable {
 
     List<String> rawParticipants = [];
     if (json['participants'] != null) {
-      rawParticipants = (json['participants'] as List<dynamic>).map((p) {
-        if (p is String) return p;
-        if (p is Map<String, dynamic>) return p['phoneNumber'] as String? ?? p['_id']?.toString() ?? '';
-        return '';
-      }).where((p) => p.isNotEmpty).toList();
+      rawParticipants = (json['participants'] as List<dynamic>)
+          .map((p) {
+            if (p is String) return p;
+            if (p is Map<String, dynamic>)
+              return p['phoneNumber'] as String? ?? p['_id']?.toString() ?? '';
+            return '';
+          })
+          .where((p) => p.isNotEmpty)
+          .toList();
     }
-    
+
     List<String> rawAdmins = [];
     if (json['admins'] != null) {
       rawAdmins = (json['admins'] as List<dynamic>)
           .map((admin) => admin as String)
           .toList();
     }
-
 
     // Resolve display name from the other participant in a PRIVATE room,
     // or use the group name for GROUP rooms.
@@ -152,10 +154,12 @@ class ChatSession extends Equatable {
     if (roomType == ChatRoomType.PRIVATE || displayName.isEmpty) {
       // Find the participant who is NOT the current user
       final other = (json['participants'] as List<dynamic>? ?? []).firstWhere(
-        (p) => p is Map<String, dynamic> ? (p['phoneNumber'] ?? '') != currentUserPhone : false,
+        (p) => p is Map<String, dynamic>
+            ? (p['phoneNumber'] ?? '') != currentUserPhone
+            : false,
         orElse: () => <String, dynamic>{},
       );
-      
+
       if (other is Map<String, dynamic> && other.isNotEmpty) {
         displayName = other['phoneNumber'] ?? 'Unknown';
         otherPhone = other['phoneNumber'] ?? '';
@@ -257,11 +261,11 @@ class ChatSession extends Equatable {
       ),
       lastMessageId: map['lastMessageId'] as String? ?? '',
       type: ChatRoomType.values.firstWhere(
-        (e) =>
-            e.name == (map['type'] as String? ?? 'PRIVATE').toUpperCase(),
+        (e) => e.name == (map['type'] as String? ?? 'PRIVATE').toUpperCase(),
         orElse: () => ChatRoomType.PRIVATE,
       ),
-      participants: (jsonDecode(map['participants'] ?? '[]') as List).cast<String>(),
+      participants: (jsonDecode(map['participants'] ?? '[]') as List)
+          .cast<String>(),
       admins: (jsonDecode(map['admins'] ?? '[]') as List).cast<String>(),
       description: map['description'] ?? '',
     );

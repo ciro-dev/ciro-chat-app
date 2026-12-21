@@ -26,13 +26,15 @@ class AllowanceRepositoryImpl implements AllowanceRepository {
   static const _tag = 'AllowanceRepo';
 
   @override
-  Stream<ChildSummary?> watchChildSummary(String childId) => _local.watchChildSummary(childId);
+  Stream<ChildSummary?> watchChildSummary(String childId) =>
+      _local.watchChildSummary(childId);
 
   @override
   Stream<ChildSelf?> watchChildSelf() => _local.watchChildSelf();
 
   @override
-  Stream<AllowanceSettings?> watchSettings(String childId) => _local.watchSettings(childId);
+  Stream<AllowanceSettings?> watchSettings(String childId) =>
+      _local.watchSettings(childId);
 
   @override
   Future<Either<Failure, ChildSummary>> refreshChildSummary(String childId) =>
@@ -43,34 +45,40 @@ class AllowanceRepositoryImpl implements AllowanceRepository {
       });
 
   @override
-  Future<Either<Failure, ChildSummary>> refreshMySummary() => guardAllowance(_tag, () async {
+  Future<Either<Failure, ChildSummary>> refreshMySummary() =>
+      guardAllowance(_tag, () async {
         final summary = await _remote.getMySummary();
         await _local.upsertChildSelfSummary(summary);
         return summary;
       });
 
   @override
-  Future<Either<Failure, AllowanceSettings>> refreshChildSettings(String childId) =>
-      guardAllowance(_tag, () async {
-        final settings = await _remote.getChildSettings(childId);
-        await _local.upsertSettings(settings);
-        return settings;
-      });
+  Future<Either<Failure, AllowanceSettings>> refreshChildSettings(
+    String childId,
+  ) => guardAllowance(_tag, () async {
+    final settings = await _remote.getChildSettings(childId);
+    await _local.upsertSettings(settings);
+    return settings;
+  });
 
   @override
-  Future<Either<Failure, AllowanceSettings>> refreshMySettings() => guardAllowance(_tag, () async {
+  Future<Either<Failure, AllowanceSettings>> refreshMySettings() =>
+      guardAllowance(_tag, () async {
         final settings = await _remote.getMySettings();
         await _local.upsertChildSelfSettings(settings);
         return settings;
       });
 
   @override
-  Future<Either<Failure, AllowanceSettings>> updateSettings(AllowanceSettings settings) =>
-      guardAllowance(_tag, () async {
-        final saved = await _remote.updateSettings(AllowanceSettingsModel.fromEntity(settings));
-        await _local.upsertSettings(saved);
-        return saved;
-      });
+  Future<Either<Failure, AllowanceSettings>> updateSettings(
+    AllowanceSettings settings,
+  ) => guardAllowance(_tag, () async {
+    final saved = await _remote.updateSettings(
+      AllowanceSettingsModel.fromEntity(settings),
+    );
+    await _local.upsertSettings(saved);
+    return saved;
+  });
 
   // ── US4 / US7: the activity list ────────────────────────────────────────
 
@@ -81,19 +89,26 @@ class AllowanceRepositoryImpl implements AllowanceRepository {
   @override
   Future<Either<Failure, ActivityPage>> fetchMyTransactions({String? cursor}) =>
       guardAllowance(_tag, () async {
-        final childId = (await _local.getChildSelf())?.childUserId ?? (await _remote.getMySummary()).childId;
-        final page = await _remote.getMyTransactions(childId: childId, cursor: cursor);
+        final childId =
+            (await _local.getChildSelf())?.childUserId ??
+            (await _remote.getMySummary()).childId;
+        final page = await _remote.getMyTransactions(
+          childId: childId,
+          cursor: cursor,
+        );
         await _local.upsertTransactions(page.items);
         return page;
       });
 
   @override
-  Future<Either<Failure, ActivityPage>> fetchChildTransactions(String childId, {String? cursor}) =>
-      guardAllowance(_tag, () async {
-        final page = await _remote.getChildTransactions(childId, cursor: cursor);
-        await _local.upsertTransactions(page.items);
-        return page;
-      });
+  Future<Either<Failure, ActivityPage>> fetchChildTransactions(
+    String childId, {
+    String? cursor,
+  }) => guardAllowance(_tag, () async {
+    final page = await _remote.getChildTransactions(childId, cursor: cursor);
+    await _local.upsertTransactions(page.items);
+    return page;
+  });
 
   // ── US6 ─────────────────────────────────────────────────────────────────
 
@@ -101,27 +116,34 @@ class AllowanceRepositoryImpl implements AllowanceRepository {
   Stream<ParentWallet?> watchParentWallet() => _local.watchParentWallet();
 
   @override
-  Future<Either<Failure, ParentWallet>> refreshMyWallet() => guardAllowance(_tag, () async {
+  Future<Either<Failure, ParentWallet>> refreshMyWallet() =>
+      guardAllowance(_tag, () async {
         final wallet = await _remote.getMyWallet();
         await _local.upsertParentWallet(wallet);
         return wallet;
       });
 
   @override
-  Future<Either<Failure, MoneyMoveResult>> topUp(String childId, Money amount, String idempotencyKey) =>
-      guardAllowance(_tag, () async {
-        final result = await _remote.topUp(childId, amount, idempotencyKey);
-        await _cacheMove(result);
-        return result;
-      });
+  Future<Either<Failure, MoneyMoveResult>> topUp(
+    String childId,
+    Money amount,
+    String idempotencyKey,
+  ) => guardAllowance(_tag, () async {
+    final result = await _remote.topUp(childId, amount, idempotencyKey);
+    await _cacheMove(result);
+    return result;
+  });
 
   @override
-  Future<Either<Failure, MoneyMoveResult>> pullBack(String childId, Money amount, String idempotencyKey) =>
-      guardAllowance(_tag, () async {
-        final result = await _remote.pullBack(childId, amount, idempotencyKey);
-        await _cacheMove(result);
-        return result;
-      });
+  Future<Either<Failure, MoneyMoveResult>> pullBack(
+    String childId,
+    Money amount,
+    String idempotencyKey,
+  ) => guardAllowance(_tag, () async {
+    final result = await _remote.pullBack(childId, amount, idempotencyKey);
+    await _cacheMove(result);
+    return result;
+  });
 
   /// Writes the new child figures and the parent's new balance to the cache,
   /// so every screen following the cache updates at once.
@@ -136,11 +158,13 @@ class AllowanceRepositoryImpl implements AllowanceRepository {
       await _refreshWalletQuietly();
       return;
     }
-    await _local.upsertParentWallet(ParentWallet(
-      accountId: wallet.accountId,
-      balance: balance,
-      frozen: wallet.frozen,
-    ));
+    await _local.upsertParentWallet(
+      ParentWallet(
+        accountId: wallet.accountId,
+        balance: balance,
+        frozen: wallet.frozen,
+      ),
+    );
   }
 
   Future<void> _refreshWalletQuietly() async {
@@ -182,11 +206,13 @@ class AllowanceRepositoryImpl implements AllowanceRepository {
   // ── US3 ─────────────────────────────────────────────────────────────────
 
   @override
-  Future<Either<Failure, PayNowResult>> payNow(String childId, String payoutId) =>
-      guardAllowance(_tag, () async {
-        final result = await _remote.payNow(childId, payoutId);
-        await _local.upsertChildSummary(result.summary);
-        await _refreshWalletQuietly();
-        return result;
-      });
+  Future<Either<Failure, PayNowResult>> payNow(
+    String childId,
+    String payoutId,
+  ) => guardAllowance(_tag, () async {
+    final result = await _remote.payNow(childId, payoutId);
+    await _local.upsertChildSummary(result.summary);
+    await _refreshWalletQuietly();
+    return result;
+  });
 }

@@ -30,7 +30,9 @@ enum PayoutFailureReason {
   final String wireName;
 
   static PayoutFailureReason fromWire(String? value) =>
-      value == serviceUnavailable.wireName ? serviceUnavailable : insufficientFunds;
+      value == serviceUnavailable.wireName
+      ? serviceUnavailable
+      : insufficientFunds;
 }
 
 class FailedPayout extends Equatable {
@@ -49,7 +51,13 @@ class FailedPayout extends Equatable {
   });
 
   @override
-  List<Object?> get props => [payoutId, month, amount, failureReason, payableUntil];
+  List<Object?> get props => [
+    payoutId,
+    month,
+    amount,
+    failureReason,
+    payableUntil,
+  ];
 }
 
 class AllowanceLimits extends Equatable {
@@ -138,26 +146,26 @@ class ChildSummary extends Equatable {
 
   @override
   List<Object?> get props => [
-        childId,
-        childName,
-        rev,
-        balance,
-        spentToday,
-        effectiveDailyLimit,
-        availableToday,
-        spentThisMonth,
-        allowancePaidThisMonth,
-        leftThisMonth,
-        allowanceWindow,
-        cardStatus,
-        pendingRequest,
-        lastResolvedRequest,
-        failedPayout,
-        limits,
-        nextDay,
-        updatedAt,
-        syncedAt,
-      ];
+    childId,
+    childName,
+    rev,
+    balance,
+    spentToday,
+    effectiveDailyLimit,
+    availableToday,
+    spentThisMonth,
+    allowancePaidThisMonth,
+    leftThisMonth,
+    allowanceWindow,
+    cardStatus,
+    pendingRequest,
+    lastResolvedRequest,
+    failedPayout,
+    limits,
+    nextDay,
+    updatedAt,
+    syncedAt,
+  ];
 }
 
 /// One row of the parent's "My children" list.
@@ -186,16 +194,16 @@ class ChildListItem extends Equatable {
 
   @override
   List<Object?> get props => [
-        childId,
-        name,
-        phoneNumber,
-        avatarUrl,
-        rev,
-        balance,
-        spentToday,
-        cardStatus,
-        hasPendingRequest,
-      ];
+    childId,
+    name,
+    phoneNumber,
+    avatarUrl,
+    rev,
+    balance,
+    spentToday,
+    cardStatus,
+    hasPendingRequest,
+  ];
 }
 
 /// The signed-in child's own cached view.

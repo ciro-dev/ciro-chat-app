@@ -56,38 +56,46 @@ void main() {
       expect(find.text('Sara Adel'), findsNothing);
     });
 
-    testWidgets('typing @sa shows and narrows matches by username/name substring', (tester) async {
-      await pumpOverlay(tester);
+    testWidgets(
+      'typing @sa shows and narrows matches by username/name substring',
+      (tester) async {
+        await pumpOverlay(tester);
 
-      await tester.enterText(find.byType(TextField), 'hi @sa');
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'hi @sa');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Sara Adel'), findsOneWidget);
-      expect(find.text('Sam Nabil'), findsOneWidget);
+        expect(find.text('Sara Adel'), findsOneWidget);
+        expect(find.text('Sam Nabil'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'hi @sam');
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'hi @sam');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Sara Adel'), findsNothing);
-      expect(find.text('Sam Nabil'), findsOneWidget);
-    });
+        expect(find.text('Sara Adel'), findsNothing);
+        expect(find.text('Sam Nabil'), findsOneWidget);
+      },
+    );
 
-    testWidgets('tapping a suggestion inserts the handle and dismisses the panel', (tester) async {
-      await pumpOverlay(tester);
+    testWidgets(
+      'tapping a suggestion inserts the handle and dismisses the panel',
+      (tester) async {
+        await pumpOverlay(tester);
 
-      await tester.enterText(find.byType(TextField), 'hi @sa');
-      await tester.pumpAndSettle();
-      expect(find.text('Sara Adel'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'hi @sa');
+        await tester.pumpAndSettle();
+        expect(find.text('Sara Adel'), findsOneWidget);
 
-      await tester.tap(find.text('Sara Adel'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Sara Adel'));
+        await tester.pumpAndSettle();
 
-      expect(controller.text, 'hi @sara_films ');
-      expect(find.text('Sara Adel'), findsNothing);
-      expect(find.text('Sam Nabil'), findsNothing);
-    });
+        expect(controller.text, 'hi @sara_films ');
+        expect(find.text('Sara Adel'), findsNothing);
+        expect(find.text('Sam Nabil'), findsNothing);
+      },
+    );
 
-    testWidgets('typing a space after the token dismisses the panel', (tester) async {
+    testWidgets('typing a space after the token dismisses the panel', (
+      tester,
+    ) async {
       await pumpOverlay(tester);
 
       await tester.enterText(find.byType(TextField), 'hi @sa');
@@ -113,35 +121,38 @@ void main() {
       expect(find.text('Sara Adel'), findsNothing);
     });
 
-    testWidgets('an empty following list never shows a panel, typing is unaffected', (tester) async {
-      final emptyRepo = MockReelsRepository();
-      when(() => emptyRepo.getFollowingUsers()).thenAnswer(
-        (_) async => const Right((items: <FollowedUser>[], nextCursor: null)),
-      );
-      final cubit = MentionSuggestionsCubit(emptyRepo);
-      await cubit.ensureLoaded();
-      addTearDown(cubit.close);
+    testWidgets(
+      'an empty following list never shows a panel, typing is unaffected',
+      (tester) async {
+        final emptyRepo = MockReelsRepository();
+        when(() => emptyRepo.getFollowingUsers()).thenAnswer(
+          (_) async => const Right((items: <FollowedUser>[], nextCursor: null)),
+        );
+        final cubit = MentionSuggestionsCubit(emptyRepo);
+        await cubit.ensureLoaded();
+        addTearDown(cubit.close);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: BlocProvider<MentionSuggestionsCubit>.value(
-            value: cubit,
-            child: Scaffold(
-              body: MentionSuggestionsOverlay(
-                controller: controller,
-                child: TextField(controller: controller),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: BlocProvider<MentionSuggestionsCubit>.value(
+              value: cubit,
+              child: Scaffold(
+                body: MentionSuggestionsOverlay(
+                  controller: controller,
+                  child: TextField(controller: controller),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), 'hi @sa');
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'hi @sa');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Sara Adel'), findsNothing);
-      expect(controller.text, 'hi @sa');
-    });
+        expect(find.text('Sara Adel'), findsNothing);
+        expect(controller.text, 'hi @sa');
+      },
+    );
   });
 }

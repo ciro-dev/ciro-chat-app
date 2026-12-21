@@ -25,3 +25,13 @@ String? parseCarQrPayload(String? raw) {
 
 final _deviceId = RegExp(r'^[A-Za-z0-9:_-]{1,64}$');
 final _hex = RegExp(r'^[0-9A-Fa-f]+$');
+
+/// Whether the Ciro code on the step 1 photo belongs to the car the session
+/// started with (PU-032, research R38). Both sides are normalized like
+/// [parseCarQrPayload]; `null` when either is missing or isn't a car code.
+bool? ciroCodeMatches(String? codeOnPhoto, String? startId) {
+  final photo = parseCarQrPayload(codeOnPhoto);
+  final start = parseCarQrPayload(startId);
+  if (photo == null || start == null) return null;
+  return photo == start;
+}

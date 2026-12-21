@@ -1,5 +1,5 @@
 {
- "source": "synthetic: hand-made from the R8 rules",
+ "source": "synthetic: hand-made from the R8 rules; no reading since 2026-12-19, an odometer needs 3 digits as read (R50)",
  "lines": [
   {
    "text": "ODO 0 km",
@@ -11,7 +11,5 @@
    }
   }
  ],
- "expected": {
-  "odometerKm": 0
- }
+ "expected": null
 }

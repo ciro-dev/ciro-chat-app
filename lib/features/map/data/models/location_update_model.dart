@@ -26,7 +26,8 @@ class LocationUpdateModel {
       latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
       isOnline: json['isOnline'] == true,
       lastUpdatedAt: rawUpdatedAt != null
-          ? DateTime.tryParse(rawUpdatedAt) ?? DateTime.fromMillisecondsSinceEpoch(0)
+          ? DateTime.tryParse(rawUpdatedAt) ??
+                DateTime.fromMillisecondsSinceEpoch(0)
           : DateTime.fromMillisecondsSinceEpoch(0),
     );
   }

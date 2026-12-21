@@ -16,13 +16,18 @@ void main() {
   late StreamController<FamilyState> family;
   late LinkToParentCubit cubit;
 
-  final preview = LinkPreview(parentName: 'Mona', expiresAt: DateTime.utc(2026, 11, 18, 10, 10));
+  final preview = LinkPreview(
+    parentName: 'Mona',
+    expiresAt: DateTime.utc(2026, 11, 18, 10, 10),
+  );
 
   setUp(() {
     repository = MockFamilyRepository();
     family = StreamController<FamilyState>.broadcast();
     when(() => repository.watchFamilyState()).thenAnswer((_) => family.stream);
-    when(() => repository.previewLinkCode(any())).thenAnswer((_) async => Right(preview));
+    when(
+      () => repository.previewLinkCode(any()),
+    ).thenAnswer((_) async => Right(preview));
     cubit = LinkToParentCubit(repository);
   });
 
@@ -60,29 +65,45 @@ void main() {
     'ACCOUNT_IS_PARENT',
     'OFFLINE',
   ]) {
-    test('preview error $code maps to a failure state with that code', () async {
-      when(() => repository.previewLinkCode(any()))
-          .thenAnswer((_) async => Left(ServerFailure('raw backend text', code: code)));
-      await cubit.onScanned('cirochat://family/link?c=abc');
-      expect(cubit.state.status, LinkToParentStatus.failure);
-      expect(cubit.state.errorCode, code);
-    });
+    test(
+      'preview error $code maps to a failure state with that code',
+      () async {
+        when(() => repository.previewLinkCode(any())).thenAnswer(
+          (_) async => Left(ServerFailure('raw backend text', code: code)),
+        );
+        await cubit.onScanned('cirochat://family/link?c=abc');
+        expect(cubit.state.status, LinkToParentStatus.failure);
+        expect(cubit.state.errorCode, code);
+      },
+    );
   }
 
-  test('claim moves to waiting, then linked when the role becomes child', () async {
-    when(() => repository.claimLinkCode('abc')).thenAnswer((_) async => const Right(unit));
-    await cubit.onScanned('cirochat://family/link?c=abc');
-    await cubit.confirm();
-    expect(cubit.state.status, LinkToParentStatus.waiting);
+  test(
+    'claim moves to waiting, then linked when the role becomes child',
+    () async {
+      when(
+        () => repository.claimLinkCode('abc'),
+      ).thenAnswer((_) async => const Right(unit));
+      await cubit.onScanned('cirochat://family/link?c=abc');
+      await cubit.confirm();
+      expect(cubit.state.status, LinkToParentStatus.waiting);
 
-    family.add(const FamilyState(role: FamilyRole.child, parent: FamilyMember(id: 'p', name: 'Mona')));
-    await pumpEventQueue();
-    expect(cubit.state.status, LinkToParentStatus.linked);
-  });
+      family.add(
+        const FamilyState(
+          role: FamilyRole.child,
+          parent: FamilyMember(id: 'p', name: 'Mona'),
+        ),
+      );
+      await pumpEventQueue();
+      expect(cubit.state.status, LinkToParentStatus.linked);
+    },
+  );
 
   test('a claim error maps to its code', () async {
     when(() => repository.claimLinkCode('abc')).thenAnswer(
-        (_) async => const Left(ServerFailure('x', code: 'LINK_CODE_ALREADY_USED')));
+      (_) async =>
+          const Left(ServerFailure('x', code: 'LINK_CODE_ALREADY_USED')),
+    );
     await cubit.onScanned('cirochat://family/link?c=abc');
     await cubit.confirm();
     expect(cubit.state.status, LinkToParentStatus.failure);

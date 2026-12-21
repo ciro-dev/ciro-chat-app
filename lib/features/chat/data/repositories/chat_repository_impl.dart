@@ -90,7 +90,11 @@ class ChatRepositoryImpl implements ChatRepository {
     String? name,
     String? avatarUrl,
   }) {
-    return remoteDataSource.updateGroup(roomId, name: name, avatarUrl: avatarUrl);
+    return remoteDataSource.updateGroup(
+      roomId,
+      name: name,
+      avatarUrl: avatarUrl,
+    );
   }
 
   @override

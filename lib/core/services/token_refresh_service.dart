@@ -19,7 +19,7 @@ class TokenRefreshService {
   Completer<String>? _refreshCompleter;
 
   TokenRefreshService(this._authLocal)
-      : refreshDio = Dio(BaseOptions(baseUrl: AppConstants.apiBaseUrl));
+    : refreshDio = Dio(BaseOptions(baseUrl: AppConstants.apiBaseUrl));
 
   @visibleForTesting
   TokenRefreshService.forTesting(this._authLocal, this.refreshDio);
@@ -59,7 +59,9 @@ class TokenRefreshService {
           return;
         } on DioException catch (e) {
           if (_isRevocationResponse(e)) {
-            debugPrint('[TokenRefreshService] Revocation detected: logging out');
+            debugPrint(
+              '[TokenRefreshService] Revocation detected: logging out',
+            );
             completer.completeError(const RevocationException());
             return;
           }

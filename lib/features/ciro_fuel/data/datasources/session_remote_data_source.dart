@@ -50,6 +50,19 @@ class SessionRemoteDataSource {
     ),
   );
 
+  /// `POST /payment-verification/:id/manual-review` (§9.3): marks the
+  /// session for the owner's review. Calling it again changes nothing.
+  Future<Map<String, dynamic>> requestManualReview(
+    String id,
+    String reason,
+  ) async => _map(
+    await _api.post(
+      '/payment-verification/$id/manual-review',
+      body: {'reason': reason},
+      op: FuelOperation.step,
+    ),
+  );
+
   /// `type` ∈ `dashboard-before` | `pump` | `dashboard-after` (§9.2).
   String imagePath(String id, String type) =>
       '/payment-verification/$id/images/$type';

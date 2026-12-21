@@ -59,8 +59,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
       backgroundColor: _currentIndex == kReelsTabIndex
           ? Colors.black
           : Colors.white,
-      appBar:
-          (_currentIndex == 0 || _currentIndex == 1)
+      appBar: (_currentIndex == 0 || _currentIndex == 1)
           ? AppBar(
               backgroundColor: Colors.white,
               elevation: 0,
@@ -106,7 +105,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
               ],
             )
           : null,
-            
+
       body: _buildBody(context),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

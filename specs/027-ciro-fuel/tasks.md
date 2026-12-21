@@ -1270,6 +1270,424 @@ US1 already works without these. They're needed before release.
 
 ---
 
+## Phase 17: Prototype UI (2026-12-17)
+
+**Purpose**: Fuel takes the look, wording and screen order of the design team's prototype and keeps its behavior.
+- Spec: [Prototype UI](spec.md#prototype-ui-2026-12-17) (PU-001 to PU-101, SC-015 to SC-017).
+- Plan: [Prototype UI](plan.md#prototype-ui-2026-12-17).
+- Research: R33–R46. Data model: §7. Design: [design/screens.md §9](design/screens.md).
+
+**Rules for every task**:
+- Keep every existing `ValueKey` and translation key. Only values change, unless a task names a new key.
+- Tests come first and fail first.
+- Widget tests run in en and ar at 2× text.
+- Nothing is copied from the prototype except the painters a task names (R33).
+
+**PROTO** = `/Users/zeyadmostafa/Downloads/Project/app/`.
+
+### 17.1 Setup
+
+- [X] T276 Copy the prototype assets into `assets/icons/fuel/` (design §9.3, R35) and register them.
+  - **From `PROTO/assets/icons/`**: `QR.svg`→`qr.svg`, `greenFuel.svg`→`green_fuel.svg`, `Fuel.svg`→`fuel.svg`, `pin.svg`, `greenPin.svg`→`green_pin.svg`, `road.svg`, `drop.svg`, `shield.svg`, `Wallet.svg`→`wallet.svg`, `Plus.svg`→`plus.svg`, `exchange.svg`, `homeIcon.svg`→`home.svg`, `info.svg`, `close.svg`, `flash_on.svg`, `flash_off.svg`, `credit.svg`, `car.svg`, `indicator.svg`, `wifi.svg`, `Toyota Camry.svg`→`car_side.svg`, `bankIcon.svg`→`bank_icon.svg`, `blueBankIcon.svg`→`blue_bank_icon.svg`, `mada.svg`.
+  - **From `PROTO/assets/Images/`**: `fuelImage.png`→`fuel_nozzle.png`, `logo.png`→`ciro_fuel_logo.png`.
+  - **Don't copy** `car.png`, `Toyota Camry.png` or `driver.png`.
+  - Add `    - assets/icons/fuel/` after `    - assets/icons/reels/` in `pubspec.yaml`.
+  - Add `lib/features/ciro_fuel/presentation/widgets/fuel_assets.dart`: a `FuelAssets` class with one `static const String` per asset.
+- [X] T277 [P] Texts in `assets/translations/en.json` and `assets/translations/ar.json` (design §9.4, R45). Both files keep the same keys.
+  - **New values for existing `fuel.*` keys**:
+    - `start.s1`–`s4`, `start.s1_sub`–`s4_sub`, `start.steps_title`, `start.partner_reminder`, `start.your_car`, `start.begin`;
+    - `capture.dashboard_before_title`, `capture.dashboard_after_title`, `capture.pump_title`, `capture.hint_dashboard`, `capture.hint_pump`, `capture.auto_read`, `capture.field_total`, `capture.review_title`, `capture.locked_title`, `capture.live_photo`, `capture.row_car`, `capture.row_station`, `capture.photo_read`, `capture.price_match`, `capture.price_match_ok`;
+    - `session.fuel_to_ask_body`, `session.fuel_to_ask_continue`, `session.pay_tip`;
+    - `result.header`;
+    - `home.top_up`, `home.month_spent`, `home.month_liters`.
+  - **New Arabic only**: `capture.odometer`, `capture.range`, `result.paid_to_station`, `result.back_home`, and `home.wallet_title` = `محفظة Ciro`.
+  - **New keys**:
+    - `start.identify_car`;
+    - `capture.hint_dashboard_after`, `capture.field_ciro_code`, `capture.zoom`, `capture.row_gauge`, `capture.matches`, `capture.ciro_code_read`, `capture.next_start_fueling`, `capture.retake`, `capture.pump_review_title`, `capture.next_photograph_odometer`;
+    - step 4: `capture.step4_title`, `capture.tab_before`, `capture.tab_pump`, `capture.tab_after`, `capture.check_title`, `capture.check_hint`, `capture.confirm_data`, `capture.gauge_before`, `capture.ciro_code`, `capture.verified`, `capture.liters_added`, `capture.documentation`, `capture.all_documented`;
+    - tips: `tips.sheet_before`, `tips.sheet_pump`, `tips.sheet_after`, `tips.before_1`–`before_3`, `tips.pump_1`–`pump_3`, `tips.after_1`–`after_3`, `tips.got_it`. The tips are the prototype's three per step, from the `showCameraInfoSheet` calls in `PROTO/lib/features/refueling/screens/*_camera_screen.dart`;
+    - `session.expected_quantity`, `session.about_liters`, `session.approx_amount`, `session.about_amount`;
+    - `result.today_at`, `result.paid_auto`, `result.source`, `result.owner_card`, `result.authorization`, `result.amount_paid`.
+  - Don't use the prototype strings §9.4 lists as unused.
+  - **Done differently**: `result.header` keeps its value, because the same title sits on failed and rejected results. The prototype's "Transaction completed" is the new key `result.completed_header`, used only for a completed payment (T311).
+- [X] T278 [P] Check that a driver can read their own step images (quickstart §8 step 2, R40) against the seeded backend. Record the result under R40 in `specs/027-ciro-fuel/research.md`. If the route returns 403, switch T310's photo source to the R40 fallback before starting T310.
+  - **Done (2026-12-17)** from the backend source: the route allows the session's driver and the car owner. The live request stays in quickstart §8 step 2.
+
+### 17.2 Foundational: tokens and shared widgets
+
+**Blocks 17.3 and 17.4.**
+
+- [X] T279 Tokens in `lib/features/ciro_fuel/presentation/widgets/fuel_style.dart` (design §9.1, R34).
+  - **`FuelColors`**: new values for `primary`, `primaryDark`, `primaryLight`, `detect`, `background`, `textPrimary`, `textSecondary`, `divider`, `border`, `hero`, `wallet`, `cameraPill`, `cameraButton`. Add `cameraChip`, `cameraChipBorder`, `cameraButtonBorder` and `receiptCard` (`#004CB7`). Error, warning and info stay as they are.
+  - **`FuelRadius`**: card 22, vehicle 26, sheet 28, button 18, reviewButton 16, headerButton 14, pill 50.
+  - **New `FuelSizes`**: button 56, reviewPrimary 54, reviewSecondary 52, headerButton 44, cameraButton 46, page padding 18 × 14.
+  - **`FuelText`**: the §9.1 type scale.
+  - **`const bool kFuelFrostedCamera = true`** (R36).
+  - **Theme** in `presentation/widgets/fuel_page_text.dart`: buttons 56 high with radius 18; outlined buttons white with `border`; cards radius 22.
+- [X] T280 [P] Widget tests first in the new `test/features/ciro_fuel/presentation/widgets/prototype_widgets_test.dart`:
+  - `MaskedValue` shows `****` plus the unit and never the number;
+  - `ScanFieldChips` has no gauge chip, and its Ciro code chip is hidden, neutral or green for `ciroCodeRead` null, false or true;
+  - `VehicleHeroCard(car: null)` shows `fuel.start.identify_car` and the `car_side.svg` picture; with a car it shows the name without a year, the plate and the fuel chip;
+  - `FlowHeader` shows Back only when `onBack` is set;
+  - `ReadTipsSheet` shows three tips and **Got it**;
+  - a completed `PaymentStatusChip` shows `fuel.result.paid_auto` with a check.
+- [X] T281 [P] `FuelLogo` in `presentation/widgets/fuel_logo.dart` becomes `Image.asset(FuelAssets.logo, height: height)` (default 30). Keep the constructor.
+  - **Done**: the image's "ciro" is dark, so `onDark: true` puts it on a small white plate (the wallet card keeps the logo, PU-093).
+- [X] T282 [P] `FlowHeader` in `presentation/widgets/flow_header.dart`:
+  - header buttons 44×44, white, radius 14, 4 % black shadow;
+  - title 18 w700 `textPrimary`, subtitle 12.5 w500 `textSecondary`;
+  - Back (`arrow_back_ios_rounded`, 19) at the start side, only when `onBack` is set; Close at the end side.
+- [X] T283 [P] `CameraHeader` in `presentation/widgets/camera_header.dart`:
+  - round buttons 46: white 18 % with a white 22 % border, and `BackdropFilter` blur 12 when `kFuelFrostedCamera` is on;
+  - Close, centered title with `fuel.capture.step_label`, and flash with `flash_on` / `flash_off` SVGs;
+  - keep the torch keys.
+- [X] T284 [P] Port `ScannerCornersPainter` from `PROTO/lib/features/refueling/widgets/camera/scanner_corners_painter.dart` into `presentation/widgets/guide_box_overlay.dart`. Draw it on the guide box in place of today's outline, and keep the dimmed area outside the box.
+  - **Done**: locked corners are `detect` green, like the locked chips; `primary` hardly shows on the dark camera.
+- [X] T285 [P] `ScanFieldChips` in `presentation/widgets/scan_field_chips.dart`:
+  - prototype chip: black 55 %, white 15 % border, radius 50, 12 w600 white; a locked chip is `detect` with a check;
+  - a `bool? ciroCodeRead` parameter for the `fuel.capture.field_ciro_code` chip (hidden, neutral or green);
+  - no gauge chip; chip order per PU-021.
+- [X] T286 [P] `ReadTipsSheet` in `presentation/widgets/read_tips_sheet.dart` takes the look of the prototype's `camera_info_sheet.dart`. `ReadTipsSheet.show(context, step)` (step: the domain's `CaptureStep`) gives a title and three tips per step (`fuel.tips.sheet_*`, `before_*`, `pump_*`, `after_*`) and **Got it**. The can't-read variant keeps its texts and buttons, in the same style.
+- [X] T287 [P] `CheckRow` in `presentation/widgets/check_row.dart` and `InfoRow` in `presentation/widgets/info_row.dart` take the row of the prototype's `parsed_data_card.dart` / `captured_details_card.dart`:
+  - a 40 px icon box, radius 12, `primaryLight`, with an SVG;
+  - title 13 w500 `textSecondary`, value 14 w700;
+  - a trailing green check, or a warning icon. Keep the `ok` and `warning` states.
+- [X] T288 [P] New `presentation/widgets/masked_value.dart`: `MaskedValue(text:, unit:, masked:, style:)`, ported from the prototype's `masked_balance_text.dart`.
+- [X] T289 [P] `VehicleHeroCard` in `presentation/widgets/vehicle_hero_card.dart` takes the look of the prototype's `assigned_vehicle_card.dart`:
+  - `hero` gradient, radius 26, label `fuel.start.your_car`, fuel chip;
+  - a 240×85 picture: `CarPhoto` when `imageUrl` is set, else `SvgPicture.asset(FuelAssets.carSide)`;
+  - `brand model` with no year, and a plate pill;
+  - the `car: null` variant from T280.
+- [X] T290 [P] `PaymentStatusChip` in `presentation/widgets/payment_status_chip.dart`: the prototype pill (`primaryLight` background, `primary` text 13 w700, padding 16×7). Completed shows `fuel.result.paid_auto` with a check. The other statuses keep their labels and colors.
+
+### 17.3 User Story 1: the driver's flow in the prototype's screens (P2–P9)
+
+**Goal**: start, the three cameras, the step 1 review, the fueling screen, the pump review, the step 4 review and the receipt look like the prototype, with unchanged sending rules.
+
+**Independent test**: quickstart §8 steps 3–11 in ar and en.
+
+**Tests first**
+
+- [X] T291 [P] [US1] New `test/features/ciro_fuel/domain/rules/fuel_estimate_test.dart`:
+  - capacity 60 000 ml and level 15 000 ml → `expectedMl` 45 000 and `totalHalalasFor(45000, price)`;
+  - any `null` input → `null`;
+  - level ≥ capacity → `null`.
+- [X] T292 [P] [US1] In `test/features/ciro_fuel/domain/rules/car_qr_payload_test.dart`, `ciroCodeMatches` is:
+  - `true` for `ciro-fuel:car:04a2b1` against start id `04A2B1`;
+  - `false` for another id;
+  - `null` when either is `null`.
+- [X] T293 [P] [US1] New `test/features/ciro_fuel/data/ocr/value_mark_mapping_test.dart`: a crop box maps to the right evidence-photo fractions at rotation 0, 90 and 270, and a box outside the photo is dropped. In `test/features/ciro_fuel/data/devices/mobile_scanner_qr_image_reader_test.dart`, the barcode corners become a `ValueMark`.
+- [X] T294 [P] [US1] Saved step 1 reading:
+  - `test/features/ciro_fuel/data/datasources/fuel_local_data_source_test.dart`: the 4 → 5 upgrade keeps rows and adds `before_reading_json`, and `clearAll()` empties it;
+  - `test/features/ciro_fuel/data/repositories/fuel_session_repository_impl_test.dart`: a 200 on dashboard-before saves the reading and the match; a 4xx saves nothing; `cachedActive()` merges the reading into `readings.before`; `startId` never appears in the row.
+- [X] T295 [P] [US1] Cubit tests:
+  - `test/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit_test.dart` and `pump_capture_cubit_test.dart`: `toggleZoom` sets `zoomed` and calls `ScanCamera.setZoom` with 2 or the maximum, and zoom returns to 1 on `close()`. A lock in before mode sets `ciroCodeMatches` from `startId`;
+  - new `test/features/ciro_fuel/presentation/bloc/fuel_to_ask_cubit_test.dart`: the estimate is present or hidden;
+  - `test/features/ciro_fuel/presentation/bloc/fuel_start_cubit_test.dart`: `assignedCar` is set for exactly one active car with a tag across owned and driven cars, and is `null` for none or two.
+- [X] T296 [P] [US1] Widget tests in `test/features/ciro_fuel/presentation/pages/`:
+  - `fuel_start_page_test.dart`: the assigned car or the neutral prompt; **Start** opens the tag prompt; no camera before the session starts;
+  - `dashboard_capture_view_test.dart` and `pump_capture_view_test.dart`: no shutter; the `auto-read` ring and `zoom-toggle`; chips per step; labels only for `marks`; **Next** disabled until a gauge pick; a pump warning row;
+  - `fuel_to_ask_view_test.dart`: the estimate rows shown or hidden;
+  - new `step_four_review_test.dart`: tabs and carousel stay in step; **Retake** calls `rescan` for the after step only; **Confirm data** calls `submit`; the odometer drop warning; "—" with no saved reading;
+  - `fuel_result_view_test.dart`: the card with a masked holder and number and no digits; hidden on failed, rejected and expired; `paid_to_station` only when completed; the row wording; Close and `result-home` both call `onHome`.
+
+**Domain and data**
+
+- [X] T297 [P] [US1] Domain types (data-model §7.1):
+  - `MarkedValue` in `lib/features/ciro_fuel/domain/entities/fuel_enums.dart`;
+  - new `domain/entities/value_mark.dart`;
+  - new `domain/entities/fuel_estimate.dart` and `domain/rules/fuel_estimate.dart`;
+  - `ciroCodeMatches` in `domain/rules/car_qr_payload.dart`;
+  - `marks` and `ciroCodeMatches` on `DashboardReading`, and `marks` on `PumpReading`, in `domain/entities/readings.dart` (in `props`);
+  - `marks` on `ScanProgress` in `domain/entities/scan_progress.dart`;
+  - `startId` on `StartedSession` in `domain/entities/fuel_session.dart`.
+- [X] T298 [US1] `QrImageReader.readQr` returns `QrRead?` (`lib/features/ciro_fuel/domain/services/qr_image_reader.dart`). `data/devices/mobile_scanner_qr_image_reader.dart` builds the box from `Barcode.corners` and `BarcodeCapture.size`. Update `data/ocr/dashboard_reader_service.dart` and the other callers.
+- [X] T299 [US1] Boxes through the OCR pipeline (R39), once per lock only:
+  - `DashboardCandidate` and `PumpCandidate` keep the winning token's box (`lib/features/ciro_fuel/data/ocr/dashboard_text_parser.dart`, `pump_text_parser.dart`);
+  - `ReadingStabilizer` (`data/ocr/reading_stabilizer.dart`) keeps the boxes of the frame that locks;
+  - `MeterScanPipeline` (`data/ocr/meter_scan_pipeline.dart`) maps them from crop pixels to evidence-photo fractions with its crop rectangle and rotation, and sets `ScanProgress.marks`.
+- [X] T300 [US1] Zoom (R37):
+  - `setZoom(double)` and `maxZoom` on `ScanCamera` in `lib/core/services/scan_camera.dart`, clamped to the controller's range;
+  - `toggleZoom()` in `lib/features/ciro_fuel/presentation/bloc/capture_cubit_base.dart`, and `CaptureScanning.zoomed` in `capture_state.dart` (in `props`);
+  - back to 1× in `close()`.
+- [X] T301 [US1] Keep the step 1 reading (R40, data-model §7.3):
+  - `schemaVersion = 5`, the `before_reading_json` column and the upgrade in `lib/features/ciro_fuel/data/datasources/fuel_local_data_source.dart`;
+  - `FuelSessionModel.toActiveRow(beforeReading:)` and the merge in `fromActiveRow` in `data/models/fuel_session_model.dart`;
+  - `FuelSessionRepositoryImpl` saves the reading after dashboard-before returns 200 (`data/repositories/fuel_session_repository_impl.dart`).
+- [X] T302 [US1] Keep the start id in memory (R38):
+  - `FuelSessionRepositoryImpl` keeps the normalized tag UID or QR id from `start()` in one private in-memory slot, `(sessionId, startId)`;
+  - it adds the id to the `StartedSession` from `start()` and from `cachedActive()` when the session id matches;
+  - it never writes the id to SQLite and never logs it;
+  - on lock in before mode, `DashboardCaptureCubit` (`lib/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart`) sets `ciroCodeMatches(reading.qrValue, _context?.startId)` on the reading.
+- [X] T303 [P] [US1] `FuelToAskCubit.load(fuel, {capacityMl, levelBeforeMl})` adds `FuelEstimate? estimate` to `FuelToAskReady` (`lib/features/ciro_fuel/presentation/bloc/fuel_to_ask_cubit.dart`). `presentation/pages/session/fuel_session_page.dart` passes `_capacity(state)` and `state.started?.tankLevelBeforeMl`.
+- [X] T304 [P] [US1] `FuelStartCubit` (`lib/features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart`) gets `CarsRepository` through its constructor:
+  - read the first values of `watchOwnedCars()` and `watchDrivingCars()`, keep `isActive && hasTag`, and remove duplicates by id;
+  - exactly one car → `StartReady.assignedCar`;
+  - regenerate DI with `dart run build_runner build --delete-conflicting-outputs`.
+
+**Screens**
+
+- [X] T305 [US1] Start page (P2, PU-010–PU-013) in `lib/features/ciro_fuel/presentation/pages/start/fuel_start_page.dart`:
+  - `FlowHeader` with Back, `fuel.start.title` and `fuel.start.subtitle`;
+  - `VehicleHeroCard(car: assignedCar)`, then `started.car` once the session opens;
+  - the process steps card with four rows and the `qr`, `green_fuel`, `car` and `credit` icons;
+  - the pin and `partner_reminder`;
+  - a bottom 56 px **Start** (`fuel.start.begin`) that opens the existing tag prompt or QR fallback.
+- [X] T306 [US1] Cameras (P3, P6, P7, PU-020–PU-024) in `lib/features/ciro_fuel/presentation/pages/session/capture_screen.dart`, `dashboard_capture_view.dart` and `pump_capture_view.dart`:
+  - a dark top gradient and `CameraHeader` with each step's title;
+  - the hint pill (`hint_dashboard`, `hint_dashboard_after` or `hint_pump`) and the corners from T284;
+  - `ScanFieldChips` per step, with the Ciro code chip on step 1 only;
+  - the second pill, `fuel.capture.auto_read`;
+  - a bottom row: the tips button (`tips-button`, info SVG), `_AutoReadRing` (`auto-read`), and a zoom toggle (new key `zoom-toggle`, label 1× or 2×).
+- [X] T307 [US1] Step 1 review (P4, PU-030–PU-032) in `lib/features/ciro_fuel/presentation/widgets/locked_values_panel.dart` (before mode) and the new `presentation/widgets/value_marks_overlay.dart`:
+  - the photo across the top 44 %, with the dark gradient and green labels from `reading.marks`;
+  - a 62 % sheet with radius 28 on `background`, showing `locked_title` and `live_photo`;
+  - rows: vehicle (`ciro_code_read` or `matches`, from `ciroCodeMatches`), odometer, range, fuel gauge (`GaugePicker` inline) and location;
+  - **Next: start fueling** (`continue`) and **Retake** (`rescan`);
+  - restyle `presentation/widgets/gauge_picker.dart` as the prototype's chip row.
+- [X] T308 [US1] Fueling screen (P5, PU-040, PU-041) in `lib/features/ciro_fuel/presentation/pages/session/fuel_to_ask_view.dart`:
+  - a badge: the green fuel SVG in two rings;
+  - `fuel_to_ask_title` at 22 w800 and the body at 13.5;
+  - a summary card with `expected_quantity`, the price and its update time, and `approx_amount`. The estimate rows show only when `estimate != null`;
+  - the auto-pay banner (`pay_tip`, shield SVG);
+  - `fuel_to_ask_continue` with a camera icon (`continue`).
+- [X] T309 [US1] Pump review (PU-052) in `lib/features/ciro_fuel/presentation/widgets/locked_values_panel.dart` (pump mode):
+  - a light page; `FlowHeader` with `pump_review_title` and step 2 of 4;
+  - the photo card with the `photo_read` badge;
+  - a data card: amount, liters, price per liter, price match and fuel type;
+  - FR-042 warnings as warning rows;
+  - **Next: photograph the odometer** (`continue`) and **Retake** (`rescan`); send errors stay as today.
+- [X] T310 [US1] Step 4 review (P8, PU-050–PU-053): the new `lib/features/ciro_fuel/presentation/widgets/step_four_review.dart`, which `presentation/pages/session/dashboard_capture_view.dart` shows in after mode in place of `LockedValuesPanel`:
+  - `FlowHeader` with `step4_title` and step 4 of 4;
+  - a step bar with three tabs (keys `tab-before`, `tab-pump`, `tab-after`) tied to a `PageView` (dispose its controller);
+  - photos: `EvidenceImage` for the dashboard-before and pump steps, and `Image.file(evidence.filePath)` for the after step;
+  - PU-051 data cards built from the session's pump values, the saved `readings.before`, `started.tankLevelBeforeMl` and `started.station`, with the `odometerDrop` warning;
+  - **Confirm data** (`continue`) uses the existing submit-and-complete; **Finish** (`finish`) when `stepSent`; **Retake** (`rescan`) rescans the after step;
+  - `_afterView` in `presentation/pages/session/fuel_session_page.dart` passes the session and started data.
+- [X] T311 [US1] Receipt (P9, PU-080–PU-083):
+  - the new `lib/features/ciro_fuel/presentation/widgets/receipt_bank_card.dart` ports the card art and `_EmvChipLinesPainter` from `PROTO/lib/features/refueling/widgets/transaction/alrajhi_bank_card.dart`. Its only input is `amountHalalas`. The holder shows `•••• ••••` and the number `•••• •••• •••• ••••`. The bank and mada SVGs and the network label stay as drawn;
+  - `presentation/pages/session/fuel_result_view.dart`: header `result.header` and `today_at`; the status pill; the card per data-model §7.4; `paid_to_station` only when completed; rows for liters, price per liter, `source` = `owner_card`, and `authorization` = the amount; **Back to home** (`result-home`) with the home SVG;
+  - the result header's Close in `fuel_session_page.dart` calls `onHome`.
+
+### 17.4 User Story 2: the owner's wallet card on Fuel home (P1)
+
+**Independent test**: quickstart §8 step 12 in ar and en.
+
+- [X] T312 [P] [US2] Widget tests in `test/features/ciro_fuel/presentation/pages/fuel_home_page_owner_test.dart` and `fuel_home_sides_test.dart`:
+  - the logo image is centered and the avatar ring holds the person icon;
+  - `wallet-balance` and both month figures are masked together, and `balance-toggle` shows them together;
+  - `top-up` opens top-up;
+  - no bank SVG anywhere in the home tree;
+  - the sides and the switch are unchanged.
+- [X] T313 [US2] `_TopBar` in `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart` (PU-090):
+  - Back 40×40, white, radius 12, 8 % shadow and a 0.4 border;
+  - `FuelLogo(height: 30)` centered;
+  - an avatar ring: green 20, white 18, and `Icons.person_rounded` on `primaryLight` 16.
+- [X] T314 [US2] Wallet card (PU-091–PU-093) in `lib/features/ciro_fuel/presentation/widgets/fuel_wallet_card.dart`:
+  - port `WalletCardBackgroundPainter` and `WalletIconPainter` from `PROTO/lib/features/home/widgets/wallet_card_painters.dart`;
+  - lay it out like the prototype's `wallet_card.dart`, `wallet_balance_section.dart` and `wallet_statistics_row.dart`: radius 28, `fuel_nozzle.png`, `home.wallet_title`, the eye, a white **Top up** pill with `plus.svg`, a divider and two stats;
+  - `MaskedValue` for the balance and both figures;
+  - no bank name or bank icon.
+- [X] T315 [US2] The rest of the owner and driver sides (PU-094) in `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart`, `presentation/widgets/home_side_switch.dart`, `car_tile.dart`, `driver_tile.dart`, `transaction_tile.dart` and `section_header.dart`:
+  - padding 18, card radius 22, section titles 18 w700;
+  - the prototype icons where §9.3 has one;
+  - keep every key.
+
+### 17.5 Other screens, checks and exit
+
+- [X] T316 [P] PU-100 restyle pass. The tokens already reach these files; fix the hard-coded sizes and radii, and the Material icons §9.3 replaces. Leave `pages/dev/` as it is. Files, under `lib/features/ciro_fuel/presentation/`:
+  - `pages/cars/car_form_page.dart`, `car_detail_page.dart`, `invite_driver_page.dart`;
+  - `pages/driver/invitations_page.dart`;
+  - `pages/history/fuel_transactions_page.dart`, `fuel_transaction_detail_page.dart`, `evidence_viewer_page.dart`, `rejection_detail_page.dart`;
+  - `pages/info/fuel_prices_page.dart`, `stations_page.dart`;
+  - `pages/top_up/fuel_top_up_page.dart`, `fuel_checkout_webview_page.dart`;
+  - `pages/start/fuel_qr_scan_page.dart`;
+  - `pages/session/session_expired_view.dart`, `finishing_view.dart`;
+  - `widgets/close_session_dialog.dart`, `low_balance_hint.dart`, `pump_warning_list.dart`, `rejection_reason_text.dart`, `fuel_error_text.dart`, `session_summary_card.dart`, `icon_box.dart`, `person_avatar.dart`, `car_photo.dart`, `evidence_image.dart`.
+- [ ] T317 Frosted-glass frame check (R36, quickstart §8 step 5) on a mid-range Android phone. If raster time breaks SC-006, set `kFuelFrostedCamera = false` in `lib/features/ciro_fuel/presentation/widgets/fuel_style.dart`. Record the result under R36 in `specs/027-ciro-fuel/research.md`.
+- [ ] T318 Phase 17 exit:
+  - `flutter analyze` is clean and `flutter test test/features/ciro_fuel` passes;
+  - quickstart §8 steps 1–14 pass on Android and on an iPhone;
+  - screenshots of the 9 prototype screens in ar and en are in `specs/027-ciro-fuel/screenshots/phase-17/`;
+  - the SC-015 side-by-side review is done;
+  - SC-016: none of the prototype's sample values (`48,215`, `44.72`, `104.20`, `4417`, `كامري`, `أحمد علي`) appears in `lib/` or `assets/translations/`;
+  - the product team's sign-off on the receipt's bank marks is noted here.
+  - **Progress (2026-12-17)**: done here are analyze (no errors or warnings), `flutter test test/features/ciro_fuel` (1248 pass, 1 skipped; `fuel_error_messages_test` fails because it needs the backend source, as before Phase 17) and the SC-016 search (no matches; doc-comment examples were changed). Still open: quickstart §8 on Android and iPhone, the screenshots, the SC-015 review, the bank-mark sign-off, and T317.
+
+**Checkpoint**: a driver fuels a car through screens that match the prototype side by side, every step is still sent online and on its own, and the owner sees the prototype's wallet card on Fuel home.
+
+---
+
+## Phase 18: Photo check, gauge reading and Ciro code (2026-12-18)
+
+**Purpose**: fix what the 2026-12-18 laptop-screen test showed. The odometer read 5 km, the gauge and the Ciro code weren't read, and a photo of a screen passed as a live photo.
+- Spec: [Session 2026-12-18](spec.md#session-2026-12-18), FR-044, FR-048, FR-049, FR-090 to FR-095, SC-018 to SC-022.
+- Plan: [Photo check, gauge reading and Ciro code](plan.md#photo-check-gauge-reading-and-ciro-code-2026-12-18).
+- Research: R47–R50. Data model: §8. Quickstart: §9. Backend: B-27, B-28.
+
+**Rules for every task**: tests come first and fail first; widget tests run in en and ar at 2× text; every new text exists in both `assets/translations/en.json` and `ar.json`; every write is online only (FR-006).
+
+### 18.1 Odometer fix (R50, FR-049, SC-022)
+
+- [ ] T319 [US1] Export the 2026-12-18 frame (manual, on a device): in a release build with `ENABLE_DEV_TOOLS`, open the Smart camera lab, point it at the same laptop photo, and **Export**. Copy `{frame.jpg, ocr.json, expected.json}` to `test/features/ciro_fuel/data/ocr/fixtures/eval/2026-12-18-laptop/`, with the real odometer in `expected.json`. Record in R50 what ML Kit read, which confirms or corrects the split.
+- [x] T320 [P] [US1] Parser tests in `test/features/ciro_fuel/data/ocr/dashboard_text_parser_test.dart`, with fixtures `fixtures/dashboard/split_*.json`:
+  - `0482 5 km` on one line → 4825;
+  - `0482` and `5 km` as two elements on one row → 4825;
+  - `0482`, a `•` element, then `5 km` → 4825;
+  - `ODO 12345 km` with `85 km` → odometer 12345, D.T.E. 85;
+  - a `km` number of 1–2 digits never becomes the odometer when a number of 4 or more digits sits on the same row;
+  - `TRIP 345.6` beside an odometer is still ignored;
+  - the T319 frame (once exported) reads its full value. *(Open until T319; the display in the 2026-12-18 photo, `0482 15 km`, is covered by fixtures 49 and 50.)*
+- [x] T321 [US1] Join split digits and rank long over short in `lib/features/ciro_fuel/data/ocr/dashboard_text_parser.dart` (and `number_normalizer.dart` if the join lives there), as R50 says. Makes T320 pass; T077 still passes. *(2026-12-19: a display in three parts (`0482 1 5 km`, the thin `1` apart) is joined too, up to 7 digits; it gave 4821 before. The iPhone test still locked on `5 km`: of the text variants tried, only `5 km` alone gives 5, so ML Kit missed `0482` there. T319's export will say why. Since then an odometer needs at least 3 digits as read, leading zeros included (`000005 km` reads 5): `5 km` or `ODO 0 km` alone gives no candidate and the camera keeps reading (R50). After the third iPhone test's debug log: 3 digits join a short number before `km` (`482 15 km` → 48215), and a number with a short one right after it that wasn't joined is never an odometer (`g482 15` gave 9482).)*
+- [x] T322 [P] [US1] Registered-km warning (FR-049):
+  - `OdometerCheck.belowRegistered` in `lib/features/ciro_fuel/domain/rules/odometer_check.dart`, tested in `test/features/ciro_fuel/domain/rules/odometer_check_test.dart`;
+  - `PumpWarning.odometerBelowRegistered` raised by `DashboardCaptureCubit` on both dashboard steps from the session car's `lifetimeKm`, next to `odometerDrop`;
+  - the warning row on the step 1 review and the step 4 recap;
+  - text `fuel.capture.warn_odometer_below_registered` in en and ar;
+  - cubit and widget tests.
+
+### 18.2 Lab sets (R47, R48)
+
+- [ ] T323 [US1] Lab export (`lib/features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart`, `pages/dev/smart_camera_lab_page.dart`): *(2026-12-19: `frame_luma.png`, `photo_check.json`, the `recaptured` label and the live photo check numbers are done; `gaugeEighths` waits for 18.5.)*
+  - write `frame_luma.png`, the raw luma plane, lossless, beside `frame.jpg`;
+  - `expected.json` gains `recaptured` (bool) and `gaugeEighths` (0–8 or null), set with two controls on the page before **Export**;
+  - `smart_camera_lab_cubit_test.dart` covers both.
+- [ ] T324 [US1] Collect the sets on both reference phones (manual):
+  - `test/features/ciro_fuel/data/ocr/fixtures/eval/photo_check/`: at least 100 photos of screens (laptop, phone, tablet; dashboards and pumps; about 20, 40 and 70 cm; with and without 2× zoom) and at least 200 real frames (analog and digital dashboards, LCD and color-screen pumps, day and night);
+  - `test/features/ciro_fuel/data/ocr/fixtures/eval/gauge/`: at least 100 step 1 frames with needle gauges marked E and F, labelled.
+
+### 18.3 Photo check (R47, FR-090 to FR-092, SC-018)
+
+- [x] T325 [P] [US1] `lib/features/ciro_fuel/data/ocr/fft.dart`: radix-2 1D and 2D FFT on `Float64List`, with `test/features/ciro_fuel/data/ocr/fft_test.dart` (a sine's peak lands in the right bin; 2D grid patterns give their peaks).
+- [x] T326 [P] [US1] `test/features/ciro_fuel/data/ocr/photo_check_test.dart`, on synthetic luma frames:
+  - a 3-px grid over the whole frame → suspected;
+  - a grid only inside the guide box (a digital dashboard) → not suspected;
+  - random texture → not suspected;
+  - horizontal bands plus one grid patch → suspected;
+  - a flat dark frame (fewer than 3 usable patches) → not suspected.
+- [x] T327 [US1] `lib/features/ciro_fuel/data/ocr/photo_check.dart` (`PhotoCheck.inspect` → `PhotoCheckResult`, constants `T1`, `T2` and the patch layout). Makes T326 pass. *(2026-12-19: `t1` 12, `t2` 20 from the synthetic set; T329 replaces them with the lab set's.)*
+- [x] T328 [US1] Pipeline hook: *(`photoCheck` seam on both readers; `PhotoCheck.run` returns at once for a frame smaller than one patch.)*
+  - `MeterScanPipeline._onLock` runs the check in `Isolate.run` on the raw full frame, before the evidence is written, when `AppConstants.kFuelPhotoCheck` (new in `lib/core/theme/app_constants.dart`);
+  - `PipelineUpdate.photoSuspected`, carried by both reader services into `DashboardReading` and `PumpReading` (data-model §8);
+  - tests in `dashboard_reader_service_test.dart` and `pump_reader_service_test.dart` with a fake check.
+- [ ] T329 [US1] `test/features/ciro_fuel/data/ocr/photo_check_eval_test.dart` (skipped when T324's folder is empty). It prints the catch rate and the false-alarm rate. Set `T1` and `T2` from it, record the numbers under R47, and apply the SC-018 gate: if it fails, `kFuelPhotoCheck = false`. *(2026-12-19: the test is written and skipped until T324 exports frames; setting `T1`/`T2` from it and the gate are still open. `kFuelPhotoCheck` is off by default since the iPhone test, where a laptop screen passed: switch it on only when this gate passes and T334–T337 ship.)*
+- [x] T330 [P] [US1] Capture Cubit tests in `dashboard_capture_cubit_test.dart` and `pump_capture_cubit_test.dart`: *(In `capture_photo_check_test.dart`, for both Cubits.)*
+  - suspected locks 1–3 → `CaptureSuspected(attempt)`, evidence deleted, scanning again;
+  - the 4th → `CaptureLocked` with `photoSuspected: true`;
+  - the count restarts when the step changes and doesn't touch failed attempts (FR-026);
+  - a session already marked → accepted at once;
+  - the owner's own car → the 4th accepted with no review call.
+- [x] T331 [US1] `CaptureSuspected` in `presentation/bloc/capture_state.dart`; the count in `capture_cubit_base.dart`. Makes T330 pass. *(2026-12-19: built as `CaptureScanning.suspectedAttempt` plus `CaptureLocked.review` (`ReviewMark`), not a separate `CaptureSuspected` state, so the field chips keep updating under the message; data-model §8.3.)*
+- [x] T332 [US1] Mark for review (FR-091): *(The backend answers 200, not 409, for a session already marked, so no special case is needed.)*
+  - `FuelApi` route and `SessionRemoteDataSource.requestManualReview(id, reason)` → `POST /payment-verification/:id/manual-review`;
+  - `FuelSessionRepository.requestOwnerReview(sessionId, CaptureStep)` with `ReviewReason.encode` (`domain/rules/review_reason.dart`); a 409 "already awaiting review" counts as marked;
+  - the capture Cubits' submit marks first, then sends the step; a failed or offline mark sends nothing and keeps the locked state (FR-006);
+  - tests for the body, the mapping and the order.
+- [x] T333 [US1] Driver UI: *(Widget tests in `suspected_photo_ui_test.dart`. The result screen also says why it waits for the owner: `fuel.result.awaiting_owner_photo_body`.)*
+  - `widgets/suspected_photo_banner.dart` over the camera, with the dashboard or pump wording (FR-090);
+  - the locked review's header rule (FR-092, PU-030): "Data verified" only with no warning and no suspected photo, otherwise "Check the data"; a suspected photo shows the owner-review line instead of "Live camera photo";
+  - the "needs the owner's review" notice after the 4th;
+  - texts `fuel.capture.suspected_*` and `fuel.review.*` in en and ar;
+  - widget tests.
+
+### 18.4 Owner review (FR-093 to FR-095, SC-021)
+
+- [ ] T334 [P] [US1] Domain and data:
+  - `OwnerReview` (`domain/entities/owner_review.dart`), `FuelSession.ownerReview`, and `FuelSessionModel` reading `manualReview`;
+  - `ReviewReason.decode` and its tests;
+  - `FuelApi` routes and `SessionRemoteDataSource` methods for `GET /payment-verification/owner/reviews`, `GET /owner/reviews/:id`, and `POST /:id/manual-review/approve` and `/reject`;
+  - repository `ownerReviews()`, `ownerReview(id)`, `approveReview(id, litersMl)`, `rejectReview(id, note)`;
+  - `FuelErrorCode.reviewExpired` (410) and `reviewDecided` (409);
+  - fixtures from API.md §9.
+- [ ] T335 [US1] Driver result (FR-093, FR-095) in `fuel_result_cubit.dart` and `pages/session/fuel_result_view.dart`:
+  - `manualReviewPending` shows the time left from `expiresAt` and keeps polling;
+  - approved → payment;
+  - `manual-review-rejected` → the owner's note plus FR-052;
+  - expired → "the owner didn't answer in time";
+  - `fake_async` tests.
+- [ ] T336 [US1] Owner list (FR-094): `OwnerReviewsCubit` and a waiting-reviews banner at the top of the owner side of `fuel_home_page.dart`, refreshed on open and on the push; tests.
+- [ ] T337 [US1] Review page (FR-094) `pages/reviews/owner_review_page.dart`, `OwnerReviewCubit` and the route `fuelOwnerReview` in `lib/core/routing/app_router.dart`:
+  - car, driver, station, when it was sent and a countdown;
+  - the reason, through `ReviewReason.decode`, in the app's own words or neutral words;
+  - the three photos through `EvidenceImage`, opening the evidence viewer, and the read values;
+  - **Approve** with liters filled in from the session (more than 0, up to 3 decimals, not above the tank capacity), showing the amount from `totalHalalas`;
+  - **Reject** with an optional note (at most 500 characters);
+  - decided and expired end states; online only;
+  - cubit and widget tests.
+- [ ] T338 [US1] Pushes: `ciroFuel.manualReviewRequested` (owner → review page) and `ciroFuel.manualReviewDecided` (driver → refresh the result) in the app's push handling, with tests.
+- [ ] T339 [US4] "Approved by the owner after review", with when, on the transaction detail and as a badge on history rows (FR-095). It comes from `GET /payment-verification/owner/reviews/:id` by the transaction's `paymentVerificationId`. Tests.
+
+### 18.5 Gauge reading (R48, FR-048, SC-019)
+
+- [x] T340 [P] [US1] `test/features/ciro_fuel/data/ocr/gauge_reader_test.dart`, on synthetic crops with E and F elements: *(2026-12-19: also a half-circle gauge, an orange needle, tick marks, a white face, a sweep from E to F on three gauge shapes (never above ⌊8 × level − ½⌋, at most one eighth under) and `UprightCrop` turns. With T341's half-eighth margin, E, ½ and F read 0, 3 and 7, and 8/8 needs the tip past F.)*
+  - a red needle at E, ½ and F, and at 3/8 → eighths 0, 4, 8 and 3 (rounded down);
+  - no E/F pair → `null`;
+  - a `½` that doesn't sit mid-sweep → `null`;
+  - a white needle on a dark face;
+  - an upright gauge (E below F).
+- [x] T341 [US1] `lib/features/ciro_fuel/data/ocr/gauge_reader.dart` (`GaugeReader.read` → `GaugeCandidate?`). Makes T340 pass. *(2026-12-19: pixels through `data/ocr/pixel_source.dart` (`UprightCrop`, the crop in the text's coordinates). Beyond R48: the E–F line may lean up to 30°; bright pixels are tried when no red group is needle-shaped (a red band at E); near ½, where the needle runs along the bisector, the pivot comes from the needle's length (or the `½`'s side) instead of the crossing; levels are rounded down after taking half an eighth off (⌊8 × level − ½⌋: the 2026-12-19 iPhone frame read 1/8 at E with an allowance below each mark, and still 1/8 rounded strictly down, because the letters sit about 7–8° wider than the ticks; it now reads 0/8, so a needle on a mark reads the eighth below it); with the pivot on E–F (a half circle), the `½` tells the arc's side; a tip more than 0.15 past E or F is no reading. About 0.8 ms a frame on a desktop; T351 measures the phones.)*
+- [x] T342 [US1] Pipeline and stabilizer: *(2026-12-19: `MeterScanPipeline.enrich` runs `readGaugeOf` on frames with an odometer; `DashboardReader.start(readGauge:)`. The stabilizer's give-up now keeps optional fields that are stable, so a flickering gauge doesn't cost a steady D.T.E. The lab always reads the gauge, in the taller box.)*
+  - `ScanField.fuelGauge`, optional with the D.T.E. rule;
+  - `DashboardCandidate.gauge`, read only on step 1 and only with `AppConstants.kFuelGaugeReading`;
+  - `DashboardReading.gauge` (`GaugeLevel`) and `MarkedValue.fuelGauge`;
+  - tests in `reading_stabilizer_test.dart` (a flickering gauge locks without it; a steady one locks with it) and in `dashboard_reader_service_test.dart`.
+- [x] T343 [US1] Step 1 UI: *(2026-12-19: behind `AppConstants.kFuelGaugeReading`, off until T344 (`--dart-define=FUEL_GAUGE_READING=true`); `GuideBox.dashboardWithGauge`; `GaugeReadRow` with ⅛ ⅜ ⅝ ⅞ for the odd eighths and the picker's words for the quarters; texts `hint_dashboard_gauge`, `field_fuel_gauge`, `gauge_read_note`.)*
+  - the guide box grows to about 86 % × 46 % on step 1 only, with the new hint;
+  - a fuel gauge chip on step 1 (PU-021);
+  - the gauge row read-only with its liters when read, the pick otherwise (PU-031, `widgets/gauge_picker.dart`);
+  - the tank level from `GaugeLevel.levelMl`, saved in `before_reading_json.gaugeEighths`;
+  - widget and cubit tests.
+- [ ] T344 [US1] `test/features/ciro_fuel/data/ocr/gauge_eval_test.dart` on T324's gauge set. Record the read rate and the error under R48, and apply the SC-019 gate: if it fails, `kFuelGaugeReading = false`.
+
+### 18.6 Ciro code required (R49, FR-044, SC-020)
+
+- [ ] T345 [US2] B-27 backend in `../ciro-app-backend-local/src/modules/ciro-fuel/cars`:
+  - `requireDashboardQr` (boolean, default `false`) on the car schema, `create-car.dto.ts` and update (main owner only);
+  - returned by `/cars/me`, `/cars/me/driving`, `/cars/driving` and `/cars/:id`;
+  - service, controller and e2e tests; API.md §5 updated.
+- [ ] T346 [P] [US2] App data:
+  - `Car.requireCiroCode`, `CarDraft.requireCiroCode`;
+  - `CarModel` reads `requireDashboardQr`; when it is missing, the value is `false` and the setting is marked unavailable;
+  - `CarsRemoteDataSource` sends it;
+  - cache schema 6 `fuel_cars.require_ciro_code`, with an upgrade test (data-model §8.4).
+- [ ] T347 [US2] **Require the Ciro code** switch on `car_form_page.dart` and `car_detail_page.dart`, main owner only, hidden while the setting is unavailable; `CarFormCubit` and `CarDetailCubit`; online only; texts; tests.
+- [ ] T348 [US1] Required reading (`DashboardReaderService`, `MeterScanPipeline`):
+  - when the code is required, keep streaming after a values lock without the car's code;
+  - try `analyzeImage` on later same-value frames, at most one every 700 ms;
+  - lock on the first frame with the car's code, which becomes the evidence;
+  - `CiroCodeState` on `CaptureScanning`, with the hint after 3 s;
+  - tests with a fake QR reader: missing → no lock; another car's code → `wrongCar` and no lock; a match → lock on that frame; `startId == null` → any code accepted (`readUnverified`); not required → unchanged.
+- [ ] T349 [US1] Chips and review: the Ciro code chip's states (PU-021), and the vehicle row "matches" or "Ciro code read" (PU-032); widget tests.
+
+### 18.6a Field test fixes (2026-12-19)
+
+- [x] T353 [US1] Move-closer hint (R51, PU-022): `data/ocr/text_size.dart` (`TextSize.tooSmall`, `TextSizeHint`), `PipelineUpdate`/`ScanProgress`/`CaptureScanning.textTooSmall`, the pill text `move_closer` / `move_closer_zoom` as a live region, and step 1's gauge hint "Fill the frame with…". Tests in `text_size_test.dart`, `dashboard_reader_service_test.dart`, `dashboard_capture_cubit_test.dart` and `dashboard_capture_view_test.dart` (en and ar at 2×).
+- [x] T354 [US1] Debug log of the recognized text (R51): `MeterScanPipeline` prints each new text with each line's position and height, the parser's candidate and the lock, in debug builds only. Tested with an overridden `debugPrint`.
+- [x] T355 [US1] Focus (R52, PU-025): continuous autofocus and exposure when the camera opens; `ScanCamera.focusAt`; `CaptureCubitBase.focusAt`; `TapToFocus` with its ring; the `fuel.tips.focus` tip in the can't-read sheet (en, ar). Tests in `scan_camera_test.dart`, `tap_to_focus_test.dart`, `dashboard_capture_cubit_test.dart` and `dashboard_capture_view_test.dart`.
+- [x] T356 [US1] The preview follows `ScanCamera.live`, so a rebuild while the camera is closed (app in the background) draws nothing instead of throwing (R52). Test in `scan_camera_test.dart`.
+- [x] T357 [US1] Dashboard steps held sideways (R53, PU-026): capture locked to portrait up; `MeterScanPipeline.start(turnDegrees)`; `DashboardReader.start(sideways)`; `GuideBox.dashboardSideways` and `onPortraitPreview`; `SidewaysLayout`; `ClusterOutlinePainter`; `CaptureScreen(sideways)` with the turned header, controls column, chips and message, the turn cue while starting, and the turned tips card; `kFuelSidewaysDashboard`; strings `hint_dashboard_sideways` and `turn_phone` (en, ar). Tests in `scan_camera_test.dart`, `frame_cropper_test.dart`, `dashboard_reader_service_test.dart`, `dashboard_capture_cubit_test.dart`, `sideways_layout_test.dart` and `dashboard_capture_view_test.dart` (en and ar at 2×).
+- [x] T358 [US1] 1080p for the dashboard steps behind `kFuelHdDashboard` (R54): `CaptureCubitBase.cameraPreset`, `veryHigh` in `DashboardCaptureCubit` when on. Test in `dashboard_capture_cubit_test.dart`.
+- [x] T359 [US1] Bar fuel gauges (R54, FR-048): `BarGaugeReader`, tried before the needle; E–F pairs up to 16 glyph heights apart. Tests in `bar_gauge_reader_test.dart`, with the 2026-12-19 frame as a fixture.
+- [ ] T360 [US1] On both reference phones: the frame time and heat with `FUEL_HD_DASHBOARD=true` (T110 method), and the bar reader's time per frame (≤ 6 ms, as T351). Turn `kFuelHdDashboard` on only if the frame time stays within SC-006. Record the numbers under R54.
+
+### 18.7 Contracts, performance and exit
+
+- [ ] T350 [P] Update the contracts:
+  - `contracts/smart-camera.md`: §3 reader stream (gauge, `photoSuspected`, code retries), §4 lock rule (optional gauge, the code rule) and §5 states (`CaptureSuspected`, `ciroCode`);
+  - `contracts/push-notifications.md`: the two review pushes;
+  - `contracts/rest-api.md`: the manual review routes the app uses, and `requireDashboardQr`.
+- [ ] T351 Performance on both reference phones (T110 method): the photo check per lock (target < 100 ms, in an isolate) and the gauge finder per frame (≤ 6 ms). Record the numbers under R47 and R48.
+- [ ] T352 Phase 18 exit:
+  - `flutter analyze` is clean and `flutter test test/features/ciro_fuel` passes;
+  - backend tests for B-27 pass;
+  - quickstart §9 steps 1–9 pass on Android and on an iPhone;
+  - the 2026-12-18 laptop test, repeated, ends in owner review on the 4th try, and its odometer reads in full;
+  - the SC-018 and SC-019 results are recorded, or their flags are off.
+
+**Checkpoint**: a photo of a screen can't pass without the owner seeing it, the gauge fills the tank level on its own on common needle gauges, owners can require their car's Ciro code, and the odometer no longer locks on part of its number.
+
+---
+
 ## Later / optional (not scheduled)
 
 No tasks are scheduled here. Each item starts only when its gate is met.
@@ -1281,6 +1699,9 @@ No tasks are scheduled here. Each item starts only when its gate is met.
   - **Training data**: 3–5k labelled dashboard frames from consenting evidence photos, which exist only once B-01 stores them.
   - **Start when**: field data from US1 shows the gauge pick is often wrong, or product wants an automatic check.
   - **Accept when**: the estimate is within ±⅛ tank in 90 % of a held-out set on the reference phones.
+- *2026-12-18*: needle fuel gauges are read in Phase 18 (R48) without a model; the YOLO-nano item above stays for bar and digital gauges.
+- **Recapture classifier** (research R47): a TFLite model, trained on T324's lab exports, that adds printed pictures to the photo check. Start when SC-018's printed-picture numbers show they get through.
+- Backend, later: **B-28** (G-40): dashboard-before takes `dashboardQrValue` and `odometerKm`, checks the code when it is required, and compares the odometer with the car's last session.
 - Seven-segment TFLite digit reader for the pump crop: only if the T112 go / no-go fails (plan Risk #1).
 - Backend, later: B-19 (prices unavailable → 404), B-20 (server-side history paging, filters and totals; active and nearby stations), B-22 (asynchronous server re-check of pump numbers; needs sign-off), B-24 (a dedicated car-photo upload).
 - Backend, conditional: B-21 (`qrCode` on start), only if printed stickers don't carry the tag id.
@@ -1312,6 +1733,8 @@ No tasks are scheduled here. Each item starts only when its gate is met.
 | 14 API.md | Phase 13 | T262 waits for the backend team. |
 | 15 Home sides | Phase 13 | |
 | 16 Owner pairs the tag | Phase 6 (US2) and T268 (B-26) | T269–T274 run against the B-26 backend. |
+| 17 Prototype UI | Phases 13–16 | 17.1 → 17.2 → 17.3 and 17.4 (independent of each other) → 17.5. T278 comes before T310. No backend task. |
+| 18 Photo check, gauge, Ciro code | Phase 17; T345 (B-27) for 18.6 | 18.1 has no dependency. 18.2 comes before the gates T329 and T344. 18.4 needs T332. 18.6's app tasks need T345. T352 is last. |
 
 ### Story independence
 
@@ -1379,6 +1802,16 @@ T208 · T209 · T210 tests → T211 entities · T212 model → T213 → T214 evi
 
 ---
 
+### Phase 17 (prototype UI)
+
+```text
+After T279 (tokens), in parallel: T280 tests, then T281–T290, one shared widget each.
+After 17.2, two people:
+  A (US1): T291–T296 tests → T297 → T298–T302 (data) → T303–T304 → T305–T311 (screens)
+  B (US2): T312 tests → T313–T315
+T277 (texts) and T278 (image access check) run in parallel with all of 17.2.
+```
+
 ## Implementation strategy
 
 ### MVP first (User Story 1)
@@ -1427,6 +1860,21 @@ T208 · T209 · T210 tests → T211 entities · T212 model → T213 → T214 evi
 | SC-003, SC-004 (accuracy, sent = photo) | T108, T112 (lab), T244 (audit) |
 | SC-011 (no queued sends) | T116, T138 |
 | Constitution V-A step 8 | T001, T021, T025, T038, T039, T243 |
+| PU-001–PU-007 (look, language, headers) | T276, T277, T279–T290, T316 |
+| PU-010–PU-013 (start) | T289, T304, T305 |
+| PU-020–PU-024 (cameras) | T283–T286, T298–T300, T306, T317 |
+| PU-030–PU-032 (step 1 review) | T297–T299, T302, T307 |
+| PU-040–PU-041 (fueling) | T297, T303, T308 |
+| PU-050–PU-053 (pump and step 4 reviews) | T278, T301, T309, T310 |
+| PU-080–PU-083 (receipt) | T290, T311 |
+| PU-090–PU-094 (home) | T281, T288, T313–T315 |
+| PU-100–PU-101, SC-015–SC-017 | T316, T318 |
+| FR-044, SC-020 (Ciro code required) | T345–T349 |
+| FR-048, SC-019 (gauge reading), FR-030, FR-045 changes | T323, T324, T340–T344 |
+| FR-049, SC-022 (odometer fix) | T319–T322 |
+| FR-090–FR-092, SC-018 (photo check) | T323–T333, T351 |
+| FR-093–FR-095, SC-021 (owner review) | T332, T334–T339 |
+| Phase 18 contracts and exit | T350, T352 |
 
 ---
 
@@ -1434,6 +1882,6 @@ T208 · T209 · T210 tests → T211 entities · T212 model → T213 → T214 evi
 
 - [P] = different files and no unfinished dependency inside the section.
 - Every backend task names a path under `../ciro-app-backend-local` (see "Repos" at the top for why not `../chat-app-backend`).
-- No task adds manual entry for the driver. The only typed numbers are the owner's pump entry (T236).
+- No task adds manual entry for the driver. The only typed numbers are the owner's pump entry (T236) and the liters the owner approves in a review (T337).
 - Regenerate `injection.config.dart` after adding injectable classes (T016, T043, T158, T183, T203, T220).
 - Commit after each task or logical group. Stop at any checkpoint to check that story on its own.

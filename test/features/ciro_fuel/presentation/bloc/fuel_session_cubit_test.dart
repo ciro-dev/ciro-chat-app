@@ -226,9 +226,9 @@ void main() {
     });
 
     test('failure → false, the step stays and the error shows', () async {
-      when(
-        () => repo.cancel('v1'),
-      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.notFound)));
+      when(() => repo.cancel('v1')).thenAnswer(
+        (_) async => left(const FuelFailure(FuelErrorCode.notFound)),
+      );
       final c = await open();
       stream.add(started(SessionStatus.pumpDone));
       await pumpEventQueue();

@@ -27,55 +27,59 @@ class AllowanceDevRepositoryImpl implements AllowanceDevRepository {
     required String merchantName,
     required SpendingCategory category,
     required Money amount,
-  }) =>
-      guardAllowance(_tag, () async {
-        final result = await _remote.simulatePurchase(
-          childId: childId,
-          merchantName: merchantName,
-          category: category,
-          amount: amount,
-        );
-        await _cacheSummary(childId, result.summary);
-        return result;
-      });
+  }) => guardAllowance(_tag, () async {
+    final result = await _remote.simulatePurchase(
+      childId: childId,
+      merchantName: merchantName,
+      category: category,
+      amount: amount,
+    );
+    await _cacheSummary(childId, result.summary);
+    return result;
+  });
 
   @override
   Future<Either<Failure, SimulatedRefund>> simulateRefund({
     String? childId,
     required String originalTransactionId,
     required Money amount,
-  }) =>
-      guardAllowance(_tag, () async {
-        final result = await _remote.simulateRefund(
-          childId: childId,
-          originalTransactionId: originalTransactionId,
-          amount: amount,
-        );
-        await _cacheSummary(childId, result.summary);
-        return result;
-      });
+  }) => guardAllowance(_tag, () async {
+    final result = await _remote.simulateRefund(
+      childId: childId,
+      originalTransactionId: originalTransactionId,
+      amount: amount,
+    );
+    await _cacheSummary(childId, result.summary);
+    return result;
+  });
 
   @override
   Future<Either<Failure, ParentTopUp>> simulateParentTopUp({
     required Money amount,
     required String idempotencyKey,
-  }) =>
-      guardAllowance(_tag, () async {
-        final result = await _remote.simulateParentTopUp(amount: amount, idempotencyKey: idempotencyKey);
-        final wallet = await _local.getParentWallet();
-        if (wallet != null) {
-          await _local.upsertParentWallet(ParentWallet(
-            accountId: wallet.accountId,
-            balance: result.balance,
-            frozen: wallet.frozen,
-          ));
-        }
-        return result;
-      });
+  }) => guardAllowance(_tag, () async {
+    final result = await _remote.simulateParentTopUp(
+      amount: amount,
+      idempotencyKey: idempotencyKey,
+    );
+    final wallet = await _local.getParentWallet();
+    if (wallet != null) {
+      await _local.upsertParentWallet(
+        ParentWallet(
+          accountId: wallet.accountId,
+          balance: result.balance,
+          frozen: wallet.frozen,
+        ),
+      );
+    }
+    return result;
+  });
 
   @override
-  Future<Either<Failure, JobRun>> runJob({required String job, DateTime? asOf}) =>
-      guardAllowance(_tag, () => _remote.runJob(job: job, asOf: asOf));
+  Future<Either<Failure, JobRun>> runJob({
+    required String job,
+    DateTime? asOf,
+  }) => guardAllowance(_tag, () => _remote.runJob(job: job, asOf: asOf));
 
   /// A parent acting for [childId] feeds the children cache; a child acting
   /// on their own card feeds their own cache.

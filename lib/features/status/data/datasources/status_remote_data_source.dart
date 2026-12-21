@@ -46,12 +46,14 @@ abstract class StatusRemoteDataSource {
 class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
   final SocketService socketService;
   final DioClient dioClient;
-  final StreamController<StatusModel> _statusStreamController = StreamController.broadcast();
-  final StreamController<Map<String, dynamic>> _statusUploadedController = StreamController.broadcast();
-  final StreamController<({String statusId, StatusViewer viewer})> _viewerAddedController =
+  final StreamController<StatusModel> _statusStreamController =
       StreamController.broadcast();
-  final StreamController<({String statusId, StatusReaction reaction})> _reactedController =
+  final StreamController<Map<String, dynamic>> _statusUploadedController =
       StreamController.broadcast();
+  final StreamController<({String statusId, StatusViewer viewer})>
+  _viewerAddedController = StreamController.broadcast();
+  final StreamController<({String statusId, StatusReaction reaction})>
+  _reactedController = StreamController.broadcast();
 
   StatusRemoteDataSourceImpl(this.socketService, this.dioClient) {
     socketService.onStatusReceived = (data) {
@@ -98,7 +100,8 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
   Stream<StatusModel> get onStatusReceived => _statusStreamController.stream;
 
   @override
-  Stream<Map<String, dynamic>> get onStatusUploaded => _statusUploadedController.stream;
+  Stream<Map<String, dynamic>> get onStatusUploaded =>
+      _statusUploadedController.stream;
 
   @override
   Stream<({String statusId, StatusViewer viewer})> get onStatusViewerAdded =>
@@ -110,7 +113,8 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
 
   @override
   Future<Map<String, dynamic>?> uploadStatus(StatusModel status) async {
-    final isMedia = status.contentType == StatusContentType.image ||
+    final isMedia =
+        status.contentType == StatusContentType.image ||
         status.contentType == StatusContentType.video ||
         status.contentType == StatusContentType.voice;
 
@@ -119,19 +123,26 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
         'clientStatusId': status.clientStatusId,
         'contentType': status.contentType.name,
         'privacy': status.privacy.name,
-        if (status.backgroundColor != null) 'backgroundColor': status.backgroundColor!,
+        if (status.backgroundColor != null)
+          'backgroundColor': status.backgroundColor!,
         if (status.fontStyle != null) 'fontStyle': status.fontStyle!,
         if (status.musicTrackId != null) 'musicTrackId': status.musicTrackId!,
         if (status.caption != null) 'caption': status.caption!,
-        if (status.privacy == StatusPrivacy.private) 'audience': jsonEncode(status.audience),
-        if (status.privacy == StatusPrivacy.showOnMap) 'longitude': status.longitude!,
-        if (status.privacy == StatusPrivacy.showOnMap) 'latitude': status.latitude!,
+        if (status.privacy == StatusPrivacy.private)
+          'audience': jsonEncode(status.audience),
+        if (status.privacy == StatusPrivacy.showOnMap)
+          'longitude': status.longitude!,
+        if (status.privacy == StatusPrivacy.showOnMap)
+          'latitude': status.latitude!,
       };
       final formData = FormData.fromMap({
         ...fields,
         'file': await MultipartFile.fromFile(status.mediaUrl!),
       });
-      final response = await dioClient.dio.post('/status/upload', data: formData);
+      final response = await dioClient.dio.post(
+        '/status/upload',
+        data: formData,
+      );
       return Map<String, dynamic>.from(response.data as Map);
     }
 
@@ -141,8 +152,10 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
       'textContent': status.textContent,
       'privacy': status.privacy.name,
       if (status.privacy == StatusPrivacy.private) 'audience': status.audience,
-      if (status.privacy == StatusPrivacy.showOnMap) 'longitude': status.longitude,
-      if (status.privacy == StatusPrivacy.showOnMap) 'latitude': status.latitude,
+      if (status.privacy == StatusPrivacy.showOnMap)
+        'longitude': status.longitude,
+      if (status.privacy == StatusPrivacy.showOnMap)
+        'latitude': status.latitude,
     });
     return null;
   }
@@ -154,18 +167,27 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
 
   @override
   Future<void> react(String statusId, String reaction) async {
-    await dioClient.dio.post('/status/$statusId/react', data: {'reaction': reaction});
+    await dioClient.dio.post(
+      '/status/$statusId/react',
+      data: {'reaction': reaction},
+    );
   }
 
   @override
   Future<Map<String, dynamic>> reply(String statusId, String message) async {
-    final response = await dioClient.dio.post('/status/$statusId/reply', data: {'message': message});
+    final response = await dioClient.dio.post(
+      '/status/$statusId/reply',
+      data: {'message': message},
+    );
     return Map<String, dynamic>.from(response.data as Map);
   }
 
   @override
   Future<AIImageResultModel> generateAIImage(String prompt) async {
-    final response = await dioClient.dio.post('/ai/generate-image', data: {'prompt': prompt});
+    final response = await dioClient.dio.post(
+      '/ai/generate-image',
+      data: {'prompt': prompt},
+    );
     return AIImageResultModel.fromJson(response.data);
   }
 
@@ -230,7 +252,9 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
     // specs/021-reels-video-feed/contracts/reels-api.md ("Response envelope").
     final data = response.data as List<dynamic>;
     return data
-        .map((e) => StatusAudienceContactModel.fromJson(e as Map<String, dynamic>))
+        .map(
+          (e) => StatusAudienceContactModel.fromJson(e as Map<String, dynamic>),
+        )
         .toList();
   }
 }

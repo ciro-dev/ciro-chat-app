@@ -24,16 +24,21 @@ void main() {
 
   Future<void> pump() => Future<void>.delayed(Duration.zero);
 
-  Station station(String id, String name, double lat, double lng, {bool active = true}) =>
-      Station(
-        id: id,
-        name: name,
-        address: '$name street',
-        lat: lat,
-        lng: lng,
-        fuelTypes: const {FuelType.gasoline95},
-        isActive: active,
-      );
+  Station station(
+    String id,
+    String name,
+    double lat,
+    double lng, {
+    bool active = true,
+  }) => Station(
+    id: id,
+    name: name,
+    address: '$name street',
+    lat: lat,
+    lng: lng,
+    fuelTypes: const {FuelType.gasoline95},
+    isActive: active,
+  );
 
   // Roughly 0.9 km, 4.4 km and 11 km north of (24.70, 46.70).
   final near = station('near', 'Zed Station', 24.708, 46.70);
@@ -49,7 +54,9 @@ void main() {
     await c.open();
     repo.stations.add([near, inactive, mid]);
     await pump();
-    expect([for (final e in c.state.entries) e.station.id], isNot(contains('off')));
+    expect([
+      for (final e in c.state.entries) e.station.id,
+    ], isNot(contains('off')));
     expect(c.state.entries, hasLength(2));
     await c.close();
   });
@@ -61,7 +68,10 @@ void main() {
     await pump();
     expect(c.state.locationKnown, isTrue);
     expect(c.state.locationResolved, isTrue);
-    expect([for (final e in c.state.entries) e.station.id], ['near', 'mid', 'far']);
+    expect(
+      [for (final e in c.state.entries) e.station.id],
+      ['near', 'mid', 'far'],
+    );
     final d = [for (final e in c.state.entries) e.distanceM!];
     expect(d[0], inInclusiveRange(850, 920));
     expect(d[1], inInclusiveRange(4400, 4500));
@@ -76,11 +86,10 @@ void main() {
     await pump();
     expect(c.state.locationKnown, isFalse);
     expect(c.state.locationResolved, isTrue);
-    expect([for (final e in c.state.entries) e.station.name], [
-      'Alpha Station',
-      'Mid Station',
-      'Zed Station',
-    ]);
+    expect(
+      [for (final e in c.state.entries) e.station.name],
+      ['Alpha Station', 'Mid Station', 'Zed Station'],
+    );
     expect(c.state.entries.every((e) => e.distanceM == null), isTrue);
     await c.close();
   });
@@ -127,6 +136,9 @@ void main() {
 
   test('distance is great-circle meters', () {
     expect(StationsCubit.distanceMeters(24.7, 46.7, 24.7, 46.7), 0);
-    expect(StationsCubit.distanceMeters(24.7, 46.7, 24.8, 46.7), inInclusiveRange(11050, 11200));
+    expect(
+      StationsCubit.distanceMeters(24.7, 46.7, 24.8, 46.7),
+      inInclusiveRange(11050, 11200),
+    );
   });
 }

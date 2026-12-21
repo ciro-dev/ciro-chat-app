@@ -17,7 +17,8 @@ class LinkToParentScanPage extends StatefulWidget {
   State<LinkToParentScanPage> createState() => _LinkToParentScanPageState();
 }
 
-class _LinkToParentScanPageState extends State<LinkToParentScanPage> with WidgetsBindingObserver {
+class _LinkToParentScanPageState extends State<LinkToParentScanPage>
+    with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
     formats: const [BarcodeFormat.qrCode],
     detectionSpeed: DetectionSpeed.noDuplicates,
@@ -58,7 +59,9 @@ class _LinkToParentScanPageState extends State<LinkToParentScanPage> with Widget
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<LinkToParentCubit, LinkToParentState>(
-      listenWhen: (a, b) => (a.status == LinkToParentStatus.scanning) != (b.status == LinkToParentStatus.scanning),
+      listenWhen: (a, b) =>
+          (a.status == LinkToParentStatus.scanning) !=
+          (b.status == LinkToParentStatus.scanning),
       listener: (context, state) {
         if (state.status == LinkToParentStatus.scanning) {
           _controller.start();
@@ -75,7 +78,10 @@ class _LinkToParentScanPageState extends State<LinkToParentScanPage> with Widget
             backgroundColor: scanning ? Colors.transparent : null,
             foregroundColor: scanning ? Colors.white : null,
             elevation: 0,
-            leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => context.pop(),
+            ),
             title: Text('allowance.link.title'.tr()),
           ),
           body: scanning
@@ -100,7 +106,10 @@ class _LinkToParentScanPageState extends State<LinkToParentScanPage> with Widget
                         width: 250,
                         height: 250,
                         decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.primary, width: 3),
+                          border: Border.all(
+                            color: AppColors.primary,
+                            width: 3,
+                          ),
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
@@ -112,7 +121,10 @@ class _LinkToParentScanPageState extends State<LinkToParentScanPage> with Widget
                       child: Text(
                         'allowance.link.scanHint'.tr(),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
                   ],

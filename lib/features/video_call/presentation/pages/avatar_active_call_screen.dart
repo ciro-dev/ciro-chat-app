@@ -85,7 +85,7 @@ class AvatarActiveCallScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    
+
                     // Center: Info and Avatar
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -164,7 +164,9 @@ class AvatarActiveCallScreen extends StatelessWidget {
                 width: 100.resR,
                 height: 170.resR,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF35C8D), // Matches the image PIP background
+                  color: const Color(
+                    0xFFF35C8D,
+                  ), // Matches the image PIP background
                   borderRadius: BorderRadius.circular(24.resR),
                 ),
                 alignment: Alignment.center,
@@ -193,7 +195,9 @@ class AvatarActiveCallScreen extends StatelessWidget {
                 height: 280.resR,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.black.withOpacity(0.12), // More visible darker circle
+                  color: Colors.black.withOpacity(
+                    0.12,
+                  ), // More visible darker circle
                 ),
                 alignment: Alignment.center,
                 child: CircleAvatar(
@@ -313,8 +317,8 @@ class AvatarActiveCallScreen extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: Icon(
-          icon, 
-          color: hasBackground ? Colors.white : Colors.white.withOpacity(0.6), 
+          icon,
+          color: hasBackground ? Colors.white : Colors.white.withOpacity(0.6),
           size: 26.resR,
         ),
       ),

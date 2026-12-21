@@ -2,10 +2,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection.dart';
-import 'fuel_style.dart';
 import '../../../../core/utils/url_utils.dart';
 import '../../data/datasources/fuel_evidence_cache_manager.dart';
 import '../../domain/entities/fuel_enums.dart';
+import 'fuel_style.dart';
 
 /// The path part of an evidence photo for [step] (contracts §1.7).
 String evidenceTypeOf(CaptureStep step) => switch (step) {
@@ -65,7 +65,10 @@ class EvidenceImage extends StatelessWidget {
         width: double.infinity,
         color: FuelColors.primaryLight,
         alignment: Alignment.center,
-        child: const Icon(Icons.broken_image_outlined, color: FuelColors.textSecondary),
+        child: const Icon(
+          Icons.broken_image_outlined,
+          color: FuelColors.textSecondary,
+        ),
       ),
     );
   }

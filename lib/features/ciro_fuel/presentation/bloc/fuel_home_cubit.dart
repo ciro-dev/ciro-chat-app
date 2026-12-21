@@ -100,7 +100,8 @@ class FuelHomeState extends Equatable {
   /// owner side first.
   FuelHomeSide get side {
     final picked = pickedSide;
-    if (picked == FuelHomeSide.driver && hasDriverSide) return FuelHomeSide.driver;
+    if (picked == FuelHomeSide.driver && hasDriverSide)
+      return FuelHomeSide.driver;
     if (picked == FuelHomeSide.owner && hasOwnerSide) return FuelHomeSide.owner;
     return hasOwnerSide ? FuelHomeSide.owner : FuelHomeSide.driver;
   }

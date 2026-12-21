@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Size;
+import 'dart:ui' show Offset, Size;
 
+import 'package:camera/camera.dart' show ResolutionPreset;
 import 'package:ciro_chat_app/core/services/scan_camera.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/readings.dart';
@@ -49,9 +50,18 @@ MockScanCamera mockCamera(CallLog log) {
   when(
     cam.requestPermission,
   ).thenAnswer((_) async => CameraPermissionResult.granted);
-  when(cam.open).thenAnswer((_) async => log.add('camera.open'));
+  registerFallbackValue(ResolutionPreset.high);
+  when(
+    () => cam.open(preset: any(named: 'preset')),
+  ).thenAnswer((_) async => log.add('camera.open'));
   when(cam.close).thenAnswer((_) async => log.add('camera.close'));
   when(() => cam.setTorch(any())).thenAnswer((_) async {});
+  when(cam.maxZoom).thenAnswer((_) async => 8.0);
+  registerFallbackValue(Offset.zero);
+  when(() => cam.focusAt(any())).thenAnswer((_) async => true);
+  when(
+    () => cam.setZoom(any()),
+  ).thenAnswer((i) async => i.positionalArguments.first as double);
   return cam;
 }
 
@@ -68,6 +78,9 @@ class FakeDashboardReader implements DashboardReader {
   StreamController<ScanProgress<DashboardReading>>? controller;
   int starts = 0;
   bool? lastReadQr;
+  bool? lastReadGauge;
+  bool? lastSideways;
+  GuideBox? lastBox;
   String? lastStep;
 
   @override
@@ -75,11 +88,16 @@ class FakeDashboardReader implements DashboardReader {
     GuideBox box, {
     required Size previewSize,
     required bool readQr,
+    bool readGauge = false,
+    bool sideways = false,
     required String sessionId,
     required String step,
   }) {
     starts++;
     lastReadQr = readQr;
+    lastReadGauge = readGauge;
+    lastSideways = sideways;
+    lastBox = box;
     lastStep = step;
     controller = StreamController<ScanProgress<DashboardReading>>(
       onCancel: () => log.add('sub.cancel'),
@@ -143,4 +161,5 @@ void registerCaptureFallbacks() {
   registerFallbackValue(pumpReading);
   registerFallbackValue(evidenceAt('/x.jpg'));
   registerFallbackValue(FuelType.gasoline95);
+  registerFallbackValue(CaptureStep.pump);
 }

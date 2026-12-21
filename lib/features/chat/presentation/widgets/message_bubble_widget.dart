@@ -111,7 +111,8 @@ class MessageBubbleWidget extends StatelessWidget {
 
   Widget _buildFooter(BuildContext context) {
     final formattedTime = DateFormat(
-      'hh:mm a', context.locale.languageCode
+      'hh:mm a',
+      context.locale.languageCode,
     ).format(message.timestamp.toLocal());
     return Container(
       height: 19.resH,

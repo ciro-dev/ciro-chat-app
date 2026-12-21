@@ -45,7 +45,8 @@ bool readBool(dynamic value, [bool fallback = false]) {
 
 DateTime? readDate(dynamic value) {
   if (value is DateTime) return value;
-  if (value is int) return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+  if (value is int)
+    return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
   if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
   return null;
 }

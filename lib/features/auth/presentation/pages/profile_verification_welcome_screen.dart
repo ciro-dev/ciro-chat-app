@@ -38,7 +38,7 @@ class ProfileVerificationWelcomeScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     const Spacer(flex: 2),
-                    
+
                     // Invoice Image
                     Center(
                       child: Image.asset(
@@ -48,68 +48,68 @@ class ProfileVerificationWelcomeScreen extends StatelessWidget {
                         fit: BoxFit.contain,
                       ),
                     ),
-              
-              SizedBox(height: 32.resH),
-              
-              // Title
-              Text(
-                'profile_verification_welcome_title'.tr(),
-                textAlign: TextAlign.center,
-                style: AppTypography.headline1.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 28.resSp,
-                  color: Colors.black,
+
+                    SizedBox(height: 32.resH),
+
+                    // Title
+                    Text(
+                      'profile_verification_welcome_title'.tr(),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.headline1.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 28.resSp,
+                        color: Colors.black,
+                      ),
+                    ),
+
+                    SizedBox(height: 16.resH),
+
+                    // Subtitle
+                    Text(
+                      'profile_verification_welcome_subtitle'.tr(),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body1.copyWith(
+                        fontSize: 15.resSp,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+
+                    const Spacer(flex: 3),
+
+                    // Bottom Actions
+                    PrimaryButton(
+                      onPressed: () {
+                        context.push(AppRouterName.profileVerificationFlow);
+                      },
+                      text: 'profile_verification_get_started'.tr(),
+                    ),
+
+                    SizedBox(height: 16.resH),
+
+                    TextButton(
+                      onPressed: () {
+                        context.go(AppRouterName.home);
+                      },
+                      style: TextButton.styleFrom(
+                        minimumSize: Size(double.infinity, 56.resH),
+                      ),
+                      child: Text(
+                        'profile_verification_skip'.tr(),
+                        style: AppTypography.body1.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 32.resH),
+                  ],
                 ),
               ),
-              
-              SizedBox(height: 16.resH),
-              
-              // Subtitle
-              Text(
-                'profile_verification_welcome_subtitle'.tr(),
-                textAlign: TextAlign.center,
-                style: AppTypography.body1.copyWith(
-                  fontSize: 15.resSp,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              
-              const Spacer(flex: 3),
-              
-              // Bottom Actions
-              PrimaryButton(
-                onPressed: () {
-                  context.push(AppRouterName.profileVerificationFlow);
-                },
-                text: 'profile_verification_get_started'.tr(),
-              ),
-              
-              SizedBox(height: 16.resH),
-              
-              TextButton(
-                onPressed: () {
-                  context.go(AppRouterName.home);
-                },
-                style: TextButton.styleFrom(
-                  minimumSize: Size(double.infinity, 56.resH),
-                ),
-                child: Text(
-                  'profile_verification_skip'.tr(),
-                  style: AppTypography.body1.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w600,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-              ),
-              SizedBox(height: 32.resH),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    ],
-  ),
-),
     );
   }
 }

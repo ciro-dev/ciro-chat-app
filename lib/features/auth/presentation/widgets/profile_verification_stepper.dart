@@ -26,7 +26,9 @@ class ProfileVerificationStepper extends StatelessWidget {
             final isCompleted = stepIndex < currentStep;
             return Expanded(
               child: Container(
-                margin: EdgeInsets.only(top: 14.resH), // Align with center of the circle (which is 28x28)
+                margin: EdgeInsets.only(
+                  top: 14.resH,
+                ), // Align with center of the circle (which is 28x28)
                 height: 2.resH,
                 color: isCompleted ? AppColors.primary : AppColors.border,
               ),
@@ -38,7 +40,8 @@ class ProfileVerificationStepper extends StatelessWidget {
             final isActive = stepIndex == currentStep;
 
             return SizedBox(
-              width: 60.resW, // Fixed width to accommodate text wrapping if needed, but keeping it tight
+              width: 60
+                  .resW, // Fixed width to accommodate text wrapping if needed, but keeping it tight
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -47,9 +50,13 @@ class ProfileVerificationStepper extends StatelessWidget {
                     height: 28.resW,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isCompleted || isActive ? AppColors.primary : AppColors.surface,
+                      color: isCompleted || isActive
+                          ? AppColors.primary
+                          : AppColors.surface,
                       border: Border.all(
-                        color: isCompleted || isActive ? AppColors.primary : AppColors.border,
+                        color: isCompleted || isActive
+                            ? AppColors.primary
+                            : AppColors.border,
                         width: 1.5,
                       ),
                     ),
@@ -59,7 +66,9 @@ class ProfileVerificationStepper extends StatelessWidget {
                         : Text(
                             '${stepIndex + 1}',
                             style: AppTypography.body2.copyWith(
-                              color: isCompleted || isActive ? Colors.white : AppColors.textSecondary,
+                              color: isCompleted || isActive
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -72,7 +81,9 @@ class ProfileVerificationStepper extends StatelessWidget {
                     style: AppTypography.caption.copyWith(
                       color: isActive
                           ? AppColors.primary
-                          : (isCompleted ? AppColors.textPrimary : AppColors.textSecondary),
+                          : (isCompleted
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary),
                       fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
                       fontSize: 11.resSp,
                     ),

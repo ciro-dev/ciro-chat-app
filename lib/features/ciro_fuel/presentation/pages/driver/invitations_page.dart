@@ -2,13 +2,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/driver_invitation.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/invitations_cubit.dart';
 import '../../widgets/car_photo.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/person_avatar.dart';
 
 /// Invitations to drive someone's car: who invited you, which car, and
@@ -33,7 +33,7 @@ class InvitationsPage extends StatelessWidget {
                   ? const Center(child: CircularProgressIndicator())
                   : ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(20),
+                      padding: FuelSizes.page,
                       children: [
                         if (state.error != null) ...[
                           FuelErrorText(state.error!),
@@ -118,7 +118,7 @@ class _InvitationCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: FuelColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(FuelRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

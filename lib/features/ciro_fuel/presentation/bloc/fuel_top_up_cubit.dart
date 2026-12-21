@@ -129,14 +129,23 @@ class FuelTopUpCubit extends Cubit<FuelTopUpState> {
     if (state.busy || state.step == TopUpStep.needsEmail) return;
     final next = state.amountInput == '0' ? digit : state.amountInput + digit;
     if (next.length > maxDigits) return;
-    emit(state.copyWith(amountInput: next, clearError: true, step: TopUpStep.amount));
+    emit(
+      state.copyWith(
+        amountInput: next,
+        clearError: true,
+        step: TopUpStep.amount,
+      ),
+    );
   }
 
   void backspace() {
     if (state.busy || state.amountInput.isEmpty) return;
     emit(
       state.copyWith(
-        amountInput: state.amountInput.substring(0, state.amountInput.length - 1),
+        amountInput: state.amountInput.substring(
+          0,
+          state.amountInput.length - 1,
+        ),
         clearError: true,
         step: TopUpStep.amount,
       ),
@@ -232,7 +241,13 @@ class FuelTopUpCubit extends Cubit<FuelTopUpState> {
       emit(state.copyWith(step: TopUpStep.amount));
       return;
     }
-    emit(state.copyWith(step: TopUpStep.confirming, clearRedirect: true, clearError: true));
+    emit(
+      state.copyWith(
+        step: TopUpStep.confirming,
+        clearRedirect: true,
+        clearError: true,
+      ),
+    );
     _poller?.dispose();
     _poller = BackoffPoller(poll: () => _poll(id), delays: pollDelays)..start();
     _giveUp?.cancel();
@@ -279,7 +294,13 @@ class FuelTopUpCubit extends Cubit<FuelTopUpState> {
   /// Starts over after a failure.
   void retry() {
     _key = null;
-    emit(state.copyWith(step: TopUpStep.amount, clearError: true, clearRedirect: true));
+    emit(
+      state.copyWith(
+        step: TopUpStep.amount,
+        clearError: true,
+        clearRedirect: true,
+      ),
+    );
   }
 
   void _stopWaiting() {

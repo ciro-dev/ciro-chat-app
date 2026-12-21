@@ -1,0 +1,44 @@
+{
+ "source": "2026-12-18 laptop test (R50): an LCD showing 0482 15 km, the km too small to read, with the speedometer scale in the box",
+ "lines": [
+  {
+   "text": "160",
+   "box": {
+    "l": 10,
+    "t": 10,
+    "r": 50,
+    "b": 40
+   }
+  },
+  {
+   "text": "180",
+   "box": {
+    "l": 10,
+    "t": 60,
+    "r": 50,
+    "b": 90
+   }
+  },
+  {
+   "text": "1/2",
+   "box": {
+    "l": 160,
+    "t": 10,
+    "r": 190,
+    "b": 30
+   }
+  },
+  {
+   "text": "0482 15",
+   "box": {
+    "l": 150,
+    "t": 120,
+    "r": 260,
+    "b": 150
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 48215
+ }
+}

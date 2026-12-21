@@ -1,4 +1,6 @@
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/dashboard_text_parser.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/gauge_reader.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/ocr_snapshot.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/pump_text_parser.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/reading_stabilizer.dart';
@@ -7,12 +9,24 @@ import 'package:flutter_test/flutter_test.dart';
 DashboardCandidate d(int odo, [int? dte]) =>
     DashboardCandidate(odometerKm: odo, dteKm: dte);
 
+/// With a fuel gauge at [eighths] (null: not read).
+DashboardCandidate dg(int odo, int? dte, int? eighths) => DashboardCandidate(
+  odometerKm: odo,
+  dteKm: dte,
+  gauge: eighths == null
+      ? null
+      : GaugeCandidate(
+          eighths: eighths,
+          needleBox: IntRect(0, 0, 10, 10 + eighths),
+        ),
+);
+
 PumpCandidate p(int ml, int milli, int total, {int dec = 2}) => PumpCandidate(
-      litersMl: ml,
-      litersDecimals: dec,
-      unitPriceMilli: milli,
-      totalHalalas: total,
-    );
+  litersMl: ml,
+  litersDecimals: dec,
+  unitPriceMilli: milli,
+  totalHalalas: total,
+);
 
 void main() {
   group('dashboard', () {
@@ -76,21 +90,23 @@ void main() {
       expect(s.add(d(100)).locked, d(100));
     });
 
-    test('flickering D.T.E. locks with dteKm null after 6 stable odometers',
-        () {
-      final s = ReadingStabilizer.dashboard();
-      DashboardCandidate? locked;
-      var frame = 0;
-      final dtes = [80, null, 81, null, 80, 82]; // never 3 equal in a row
-      for (final dte in dtes) {
-        frame++;
-        final step = s.add(d(100, dte));
-        locked = step.locked;
-        if (frame < 6) expect(locked, isNull, reason: 'frame $frame');
-      }
-      expect(locked, d(100));
-      expect(locked!.dteKm, isNull);
-    });
+    test(
+      'flickering D.T.E. locks with dteKm null after 6 stable odometers',
+      () {
+        final s = ReadingStabilizer.dashboard();
+        DashboardCandidate? locked;
+        var frame = 0;
+        final dtes = [80, null, 81, null, 80, 82]; // never 3 equal in a row
+        for (final dte in dtes) {
+          frame++;
+          final step = s.add(d(100, dte));
+          locked = step.locked;
+          if (frame < 6) expect(locked, isNull, reason: 'frame $frame');
+        }
+        expect(locked, d(100));
+        expect(locked!.dteKm, isNull);
+      },
+    );
 
     test('field states go notFound → reading → locked', () {
       final s = ReadingStabilizer.dashboard();
@@ -125,6 +141,68 @@ void main() {
     });
   });
 
+  group('dashboard with the fuel gauge (FR-048, R48)', () {
+    test('off: the gauge is ignored, as before', () {
+      final s = ReadingStabilizer.dashboard();
+      s.add(dg(100, 80, 2));
+      s.add(dg(100, 80, 3));
+      final step = s.add(dg(100, 80, 4));
+      expect(step.locked, d(100, 80));
+      expect(step.fields.containsKey(ScanField.fuelGauge), isFalse);
+    });
+
+    test('a steady gauge locks with the odometer and the D.T.E.', () {
+      final s = ReadingStabilizer.dashboard(readGauge: true);
+      s.add(dg(100, 80, 3));
+      s.add(dg(100, 80, 3));
+      final step = s.add(dg(100, 80, 3));
+      expect(step.locked?.gauge?.eighths, 3);
+      expect(step.locked?.dteKm, 80);
+      expect(step.fields[ScanField.fuelGauge], ScanFieldState.locked);
+      // The needle box is the locking frame's.
+      expect(step.locked?.gauge?.needleBox, const IntRect(0, 0, 10, 13));
+    });
+
+    test('a gauge read in the last 3 frames must also be the same', () {
+      final s = ReadingStabilizer.dashboard(readGauge: true);
+      s.add(dg(100, 80, 3));
+      s.add(dg(100, 80, 3));
+      final step = s.add(dg(100, 80, 4));
+      expect(step.locked, isNull);
+      expect(step.fields[ScanField.fuelGauge], ScanFieldState.reading);
+    });
+
+    test('a flickering gauge locks without it after 6 stable odometers, '
+        'keeping a steady D.T.E.', () {
+      final s = ReadingStabilizer.dashboard(readGauge: true);
+      for (var i = 0; i < 5; i++) {
+        expect(s.add(dg(100, 80, i.isEven ? 2 : 3)).locked, isNull);
+      }
+      final step = s.add(dg(100, 80, 3));
+      expect(step.locked?.odometerKm, 100);
+      expect(step.locked?.dteKm, 80);
+      expect(step.locked?.gauge, isNull);
+      expect(step.fields[ScanField.dte], ScanFieldState.locked);
+      expect(step.fields.containsKey(ScanField.fuelGauge), isFalse);
+    });
+
+    test('a gauge never read does not hold the lock back', () {
+      final s = ReadingStabilizer.dashboard(readGauge: true);
+      s.add(dg(100, null, null));
+      s.add(dg(100, null, null));
+      final step = s.add(dg(100, null, null));
+      expect(step.locked, d(100));
+    });
+
+    test('a gauge seen once then lost no longer blocks after 3 frames', () {
+      final s = ReadingStabilizer.dashboard(readGauge: true);
+      s.add(dg(100, 80, 3));
+      s.add(dg(100, 80, null));
+      expect(s.add(dg(100, 80, null)).locked, isNull);
+      expect(s.add(dg(100, 80, null)).locked?.gauge, isNull);
+    });
+  });
+
   group('pump', () {
     test('locks only when liters, price and total are each equal 3 times', () {
       final s = ReadingStabilizer.pump();
@@ -155,8 +233,11 @@ void main() {
     test('all three field chips are reported', () {
       final s = ReadingStabilizer.pump();
       final a = s.add(p(44720, 2330, 10420));
-      expect(a.fields.keys.toSet(),
-          {ScanField.liters, ScanField.unitPrice, ScanField.total});
+      expect(a.fields.keys.toSet(), {
+        ScanField.liters,
+        ScanField.unitPrice,
+        ScanField.total,
+      });
       expect(a.fields.values.toSet(), {ScanFieldState.reading});
     });
 

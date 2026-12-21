@@ -32,6 +32,7 @@ import '../../../translation/presentation/widgets/subtitle_overlay_widget.dart';
 import '../../../translation/presentation/widgets/translation_toggle_sheet.dart';
 
 import 'dart:ui';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Palette (matches the mockup exactly)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -125,7 +126,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     final leftX = 16.resW;
     final rightX = size.width - _pipW.resR - 16.resW;
     final topY = 130.resH; // below the status bar + top bar
-    final bottomY = size.height - _pipH.resR - 130.resH; // above the control bar
+    final bottomY =
+        size.height - _pipH.resR - 130.resH; // above the control bar
     final centerX = _pipOffset.dx + _pipW.resR / 2;
     final centerY = _pipOffset.dy + _pipH.resR / 2;
     setState(() {
@@ -154,10 +156,13 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     });
 
     // Resolve the group's display name from the local chat session.
-    getIt<ChatLocalDataSource>().getRoomById(widget.roomId).then((session) {
-      final name = session?.name ?? '';
-      if (mounted && name.isNotEmpty) setState(() => _groupName = name);
-    }).catchError((_) {});
+    getIt<ChatLocalDataSource>()
+        .getRoomById(widget.roomId)
+        .then((session) {
+          final name = session?.name ?? '';
+          if (mounted && name.isNotEmpty) setState(() => _groupName = name);
+        })
+        .catchError((_) {});
 
     final authState = getIt<AuthCubit>().state;
     if (authState is Authenticated) {
@@ -565,99 +570,104 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
           onTap: _toggleControls,
           behavior: HitTestBehavior.opaque,
           child: Stack(
-          children: [
-            Positioned.fill(
-              child: isWaiting
-                  ? _buildWaitingCenter()
-                  : _buildParticipantGrid(
-                      remoteParticipants,
-                      remoteShareTrack: remoteShareTrack,
-                      remoteSharerName: remoteSharerName,
-                      remoteSharerUserId: remoteSharerUserId,
-                      remoteSharerHasAudio: remoteSharerHasAudio,
-                      isMutedLocally: isMutedLocally,
-                      showRemoteTile: remoteSharerUserId.isNotEmpty,
+            children: [
+              Positioned.fill(
+                child: isWaiting
+                    ? _buildWaitingCenter()
+                    : _buildParticipantGrid(
+                        remoteParticipants,
+                        remoteShareTrack: remoteShareTrack,
+                        remoteSharerName: remoteSharerName,
+                        remoteSharerUserId: remoteSharerUserId,
+                        remoteSharerHasAudio: remoteSharerHasAudio,
+                        isMutedLocally: isMutedLocally,
+                        showRemoteTile: remoteSharerUserId.isNotEmpty,
+                        isSharing: isSharing,
+                        localShareTrack: localShareTrack,
+                      ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 100, // Above controls
+                child: IgnorePointer(
+                  child: SubtitleOverlayWidget(
+                    transcript: _translationCubit.transcriptList,
+                    participants: remoteParticipants,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.of(context).padding.top,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: AnimatedOpacity(
+                    opacity: _controlsVisible ? 1 : 0,
+                    duration: const Duration(milliseconds: 220),
+                    child: _buildHeader(
+                      groupName: groupName,
+                      isWaiting: isWaiting,
+                      participantCount: participantCount,
+                      isRecording: isRecording,
                       isSharing: isSharing,
-                      localShareTrack: localShareTrack,
-                    ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 100, // Above controls
-              child: IgnorePointer(
-                child: SubtitleOverlayWidget(
-                  transcript: _translationCubit.transcriptList,
-                  participants: remoteParticipants,
-                ),
-              ),
-            ),
-            Positioned(
-              top: MediaQuery.of(context).padding.top,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                ignoring: !_controlsVisible,
-                child: AnimatedOpacity(
-                  opacity: _controlsVisible ? 1 : 0,
-                  duration: const Duration(milliseconds: 220),
-                  child: _buildHeader(
-                    groupName: groupName,
-                    isWaiting: isWaiting,
-                    participantCount: participantCount,
-                    isRecording: isRecording,
-                    isSharing: isSharing,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                ignoring: !_controlsVisible,
-                child: AnimatedOpacity(
-                  opacity: _controlsVisible ? 1 : 0,
-                  duration: const Duration(milliseconds: 220),
-                  child: SafeArea(
-                    top: false,
-                    child: _buildControls(isSharing: isSharing),
-                  ),
-                ),
-              ),
-            ),
-            // Local "You" — draggable, corner-snapping floating PIP (like 1:1).
-            if (!isWaiting)
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                left: _pipOffset.dx,
-                top: _pipOffset.dy,
-                child: GestureDetector(
-                  onPanUpdate: (d) {
-                    final size = MediaQuery.of(context).size;
-                    setState(() {
-                      _pipOffset = Offset(
-                        (_pipOffset.dx + d.delta.dx)
-                            .clamp(0.0, size.width - _pipW.resR),
-                        (_pipOffset.dy + d.delta.dy)
-                            .clamp(0.0, size.height - _pipH.resR),
-                      );
-                    });
-                  },
-                  onPanEnd: (_) => _snapPipToCorner(MediaQuery.of(context).size),
-                  child: SizedBox(
-                    width: _pipW.resR,
-                    height: _pipH.resR,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16.resR),
-                      child: _buildLocalTile(),
                     ),
                   ),
                 ),
               ),
-          ],
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: AnimatedOpacity(
+                    opacity: _controlsVisible ? 1 : 0,
+                    duration: const Duration(milliseconds: 220),
+                    child: SafeArea(
+                      top: false,
+                      child: _buildControls(isSharing: isSharing),
+                    ),
+                  ),
+                ),
+              ),
+              // Local "You" — draggable, corner-snapping floating PIP (like 1:1).
+              if (!isWaiting)
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  left: _pipOffset.dx,
+                  top: _pipOffset.dy,
+                  child: GestureDetector(
+                    onPanUpdate: (d) {
+                      final size = MediaQuery.of(context).size;
+                      setState(() {
+                        _pipOffset = Offset(
+                          (_pipOffset.dx + d.delta.dx).clamp(
+                            0.0,
+                            size.width - _pipW.resR,
+                          ),
+                          (_pipOffset.dy + d.delta.dy).clamp(
+                            0.0,
+                            size.height - _pipH.resR,
+                          ),
+                        );
+                      });
+                    },
+                    onPanEnd: (_) =>
+                        _snapPipToCorner(MediaQuery.of(context).size),
+                    child: SizedBox(
+                      width: _pipW.resR,
+                      height: _pipH.resR,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16.resR),
+                        child: _buildLocalTile(),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },
@@ -691,8 +701,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
           children: [
             GestureDetector(
               onTap: _minimizeCall,
-              child: const Icon(Icons.keyboard_arrow_down,
-                  color: Colors.white, size: 28),
+              child: const Icon(
+                Icons.keyboard_arrow_down,
+                color: Colors.white,
+                size: 28,
+              ),
             ),
             SizedBox(width: 8.resW),
             CircleAvatar(
@@ -832,7 +845,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     if (count == 4) return _buildGrid2x2Layout(all);
     if (count == 5) return _buildGrid5Layout(all);
     if (count == 6) return _buildGrid3x2Layout(all);
-    
+
     return GridView.builder(
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
@@ -953,12 +966,14 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
             SizedBox(height: 20.resH),
             GestureDetector(
               onTap: () => context.read<CallCubit>().stopScreenShare(
-                    localUserId: _localUserId,
-                    localUserName: _localUserName,
-                  ),
+                localUserId: _localUserId,
+                localUserName: _localUserName,
+              ),
               child: Container(
                 padding: EdgeInsets.symmetric(
-                    horizontal: 22.resW, vertical: 12.resH),
+                  horizontal: 22.resW,
+                  vertical: 12.resH,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white24,
                   borderRadius: BorderRadius.circular(24.resR),
@@ -973,8 +988,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                         color: Colors.white,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.close,
-                          size: 16.resR, color: Colors.black),
+                      child: Icon(
+                        Icons.close,
+                        size: 16.resR,
+                        color: Colors.black,
+                      ),
                     ),
                     SizedBox(width: 10.resW),
                     Text(
@@ -1215,28 +1233,39 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     // Same bottom bar as the 1:1 video screen: camera · flip · mic · emoji · ≡.
     // (Speaker + End live in the top bar.)
     return Padding(
-      padding: EdgeInsets.only(bottom: 24.resH, left: 16.resW, right: 16.resW, top: 8.resH),
+      padding: EdgeInsets.only(
+        bottom: 24.resH,
+        left: 16.resW,
+        right: 16.resW,
+        top: 8.resH,
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(40),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-            ),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.15)),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildIconBtn2(
-                  icon: _isCameraDisabled ? Icons.videocam_off : Icons.videocam_outlined,
+                  icon: _isCameraDisabled
+                      ? Icons.videocam_off
+                      : Icons.videocam_outlined,
                   isActive: _isCameraDisabled,
                   onTap: () async {
                     final target = _isCameraDisabled;
                     if (target) {
-                      final granted = await PermissionService.requestSingle(Permission.camera);
+                      final granted = await PermissionService.requestSingle(
+                        Permission.camera,
+                      );
                       if (!granted && mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Camera permission required.')));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Camera permission required.'),
+                          ),
+                        );
                         return;
                       }
                     }
@@ -1249,15 +1278,26 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                   isActive: false,
                   onTap: () async {
                     try {
-                      final track = _room?.localParticipant?.videoTrackPublications.firstOrNull?.track;
+                      final track = _room
+                          ?.localParticipant
+                          ?.videoTrackPublications
+                          .firstOrNull
+                          ?.track;
                       if (track is LocalVideoTrack) {
                         _isFrontCamera = !_isFrontCamera;
-                        final options = CameraCaptureOptions(cameraPosition: _isFrontCamera ? CameraPosition.front : CameraPosition.back);
+                        final options = CameraCaptureOptions(
+                          cameraPosition: _isFrontCamera
+                              ? CameraPosition.front
+                              : CameraPosition.back,
+                        );
                         await track.restartTrack(options);
                         setState(() {});
                       }
                     } catch (e) {
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                      if (mounted)
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text('Failed: $e')));
                     }
                   },
                 ),
@@ -1267,8 +1307,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                   onTap: () async {
                     final targetMuted = !_isMicMuted;
                     setState(() => _isMicMuted = targetMuted);
-                    await _room?.localParticipant?.setMicrophoneEnabled(!targetMuted);
-                    if (mounted) context.read<CallCubit>().reportLocalMute(targetMuted);
+                    await _room?.localParticipant?.setMicrophoneEnabled(
+                      !targetMuted,
+                    );
+                    if (mounted)
+                      context.read<CallCubit>().reportLocalMute(targetMuted);
                   },
                 ),
                 _buildIconBtn2(
@@ -1317,7 +1360,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
               s.activeSharerUserId.isNotEmpty &&
               s.activeSharerUserId != _localUserId) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${s.activeSharerName} is already sharing')),
+              SnackBar(
+                content: Text('${s.activeSharerName} is already sharing'),
+              ),
             );
             return;
           }
@@ -1332,23 +1377,27 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     );
   }
 
-  Widget _buildIconBtn2({required IconData icon, required VoidCallback onTap, bool isActive = false}) {
+  Widget _buildIconBtn2({
+    required IconData icon,
+    required VoidCallback onTap,
+    bool isActive = false,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 52.resR,
         height: 52.resR,
         decoration: BoxDecoration(
-          color: isActive ? Colors.white.withOpacity(0.4) : Colors.white.withOpacity(0.2),
+          color: isActive
+              ? Colors.white.withOpacity(0.4)
+              : Colors.white.withOpacity(0.2),
           shape: BoxShape.circle,
         ),
         child: Icon(icon, color: Colors.white, size: 24.resR),
       ),
     );
   }
-
 }
-
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Participant Tile
@@ -1394,114 +1443,108 @@ class _ParticipantTile extends StatelessWidget {
       clipBehavior: Clip.hardEdge,
       child: Stack(
         fit: StackFit.expand,
+        children: [
+          // Avatar letter + name
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Avatar letter + name
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    initial,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 44,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    style: const TextStyle(color: Colors.white, fontSize: 15),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+              Text(
+                initial,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 44,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-
-              // Video overlay (if camera is on) — fill the whole tile.
-              if (videoTrack != null)
-                Positioned.fill(
-                  child: VideoTrackRenderer(
-                    videoTrack!,
-                    fit: VideoViewFit.cover,
-                  ),
-                ),
-
-              // Muted badge (top-right)
-              if (isMuted)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.mic_off,
-                      size: 16,
-                      color: Colors.grey.shade700,
-                    ),
-                  ),
-                ),
-
-              // CC (translation) toggle — bottom-left, clear of the status bar
-              // and the floating top bar (better UX than the previous top-left).
-              if (onTapTranslate != null)
-                Positioned(
-                  bottom: 12,
-                  left: 12,
-                  child: GestureDetector(
-                    onTap: onTapTranslate,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: isTranslationLive
-                            ? _kGreen
-                            : Colors.black.withValues(alpha: 0.45),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.closed_caption,
-                        size: 22,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-
-              // "Translation unavailable" badge (FR-002/FR-014)
-              if (translationStatus == TranslationStatus.unavailable)
-                Positioned(
-                  bottom: 60,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'translation_unavailable_badge'.tr(),
-                      style: const TextStyle(color: Colors.white, fontSize: 10),
-                    ),
-                  ),
-                ),
-
-              // Live translation caption (FR-004/FR-009/FR-011) — above the CC.
-              if (caption != null)
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  bottom: 62,
-                  child: CaptionOverlay(caption: caption!),
-                ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: const TextStyle(color: Colors.white, fontSize: 15),
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
+
+          // Video overlay (if camera is on) — fill the whole tile.
+          if (videoTrack != null)
+            Positioned.fill(
+              child: VideoTrackRenderer(videoTrack!, fit: VideoViewFit.cover),
+            ),
+
+          // Muted badge (top-right)
+          if (isMuted)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.mic_off,
+                  size: 16,
+                  color: Colors.grey.shade700,
+                ),
+              ),
+            ),
+
+          // CC (translation) toggle — bottom-left, clear of the status bar
+          // and the floating top bar (better UX than the previous top-left).
+          if (onTapTranslate != null)
+            Positioned(
+              bottom: 12,
+              left: 12,
+              child: GestureDetector(
+                onTap: onTapTranslate,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: isTranslationLive
+                        ? _kGreen
+                        : Colors.black.withValues(alpha: 0.45),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.closed_caption,
+                    size: 22,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+
+          // "Translation unavailable" badge (FR-002/FR-014)
+          if (translationStatus == TranslationStatus.unavailable)
+            Positioned(
+              bottom: 60,
+              left: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'translation_unavailable_badge'.tr(),
+                  style: const TextStyle(color: Colors.white, fontSize: 10),
+                ),
+              ),
+            ),
+
+          // Live translation caption (FR-004/FR-009/FR-011) — above the CC.
+          if (caption != null)
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 62,
+              child: CaptionOverlay(caption: caption!),
+            ),
+        ],
+      ),
     );
   }
 }

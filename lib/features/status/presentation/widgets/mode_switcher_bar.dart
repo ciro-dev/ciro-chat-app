@@ -30,7 +30,11 @@ class ModeSwitcherBar extends StatelessWidget {
     );
   }
 
-  Widget _buildModeItem(BuildContext context, StatusContentType mode, String label) {
+  Widget _buildModeItem(
+    BuildContext context,
+    StatusContentType mode,
+    String label,
+  ) {
     final isSelected = activeMode == mode;
     return GestureDetector(
       onTap: () => onModeChanged(mode),

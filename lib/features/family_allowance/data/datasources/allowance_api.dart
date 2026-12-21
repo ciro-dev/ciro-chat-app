@@ -15,7 +15,8 @@ class AllowanceApiException implements Exception {
   const AllowanceApiException(this.failure);
 
   @override
-  String toString() => 'AllowanceApiException(${failure.code ?? failure.message})';
+  String toString() =>
+      'AllowanceApiException(${failure.code ?? failure.message})';
 }
 
 /// Shared HTTP helper for the allowance remote data sources. It uses the app's
@@ -33,17 +34,45 @@ class AllowanceApi {
 
   Dio get _dio => _client.dio;
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query, Map<String, String>? headers}) =>
-      _send(() => _dio.get<dynamic>(path, queryParameters: query, options: Options(headers: headers)));
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? query,
+    Map<String, String>? headers,
+  }) => _send(
+    () => _dio.get<dynamic>(
+      path,
+      queryParameters: query,
+      options: Options(headers: headers),
+    ),
+  );
 
-  Future<dynamic> post(String path, {Object? body, Map<String, String>? headers}) =>
-      _send(() => _dio.post<dynamic>(path, data: body, options: Options(headers: headers)));
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) => _send(
+    () => _dio.post<dynamic>(
+      path,
+      data: body,
+      options: Options(headers: headers),
+    ),
+  );
 
-  Future<dynamic> put(String path, {Object? body, Map<String, String>? headers}) =>
-      _send(() => _dio.put<dynamic>(path, data: body, options: Options(headers: headers)));
+  Future<dynamic> put(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) => _send(
+    () => _dio.put<dynamic>(
+      path,
+      data: body,
+      options: Options(headers: headers),
+    ),
+  );
 
-  Future<dynamic> delete(String path, {Map<String, String>? headers}) =>
-      _send(() => _dio.delete<dynamic>(path, options: Options(headers: headers)));
+  Future<dynamic> delete(String path, {Map<String, String>? headers}) => _send(
+    () => _dio.delete<dynamic>(path, options: Options(headers: headers)),
+  );
 
   /// Reads a JSON object payload, throwing a generic failure otherwise.
   static Map<String, dynamic> requireMap(dynamic data) {
@@ -67,7 +96,9 @@ class AllowanceApi {
   static dynamic unwrap(dynamic body) {
     if (body is Map && body.containsKey('success')) {
       if (body['success'] == false) {
-        throw AllowanceApiException(ServerFailure.fromResponse(readIntOrNull(body['statusCode']), body));
+        throw AllowanceApiException(
+          ServerFailure.fromResponse(readIntOrNull(body['statusCode']), body),
+        );
       }
       return body['data'];
     }
@@ -91,7 +122,11 @@ class AllowanceApi {
         final status = e.response?.statusCode;
         final failure = ServerFailure.fromResponse(status, e.response);
         if (failure.code == null && status == 429) {
-          return ServerFailure(failure.message, code: rateLimitedCode, statusCode: status);
+          return ServerFailure(
+            failure.message,
+            code: rateLimitedCode,
+            statusCode: status,
+          );
         }
         return failure;
       case DioExceptionType.badCertificate:

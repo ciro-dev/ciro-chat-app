@@ -22,7 +22,9 @@ class AllowanceRequestModel extends AllowanceRequest {
   });
 
   factory AllowanceRequestModel.fromJson(Map<String, dynamic> json) {
-    final createdAt = readDate(json['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    final createdAt =
+        readDate(json['createdAt']) ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     return AllowanceRequestModel(
       id: readString(json['id'] ?? json['_id']),
       childId: readString(json['childId']),
@@ -34,7 +36,9 @@ class AllowanceRequestModel extends AllowanceRequest {
       approvedAmount: readMoneyOrNull(json['approvedAmountHalalas']),
       parentNote: readStringOrNull(json['parentNote']),
       createdAt: createdAt,
-      expiresAt: readDate(json['expiresAt']) ?? createdAt.add(const Duration(hours: 24)),
+      expiresAt:
+          readDate(json['expiresAt']) ??
+          createdAt.add(const Duration(hours: 24)),
       resolvedAt: readDate(json['resolvedAt']),
       exceedsPerPurchaseMax: readBool(json['exceedsPerPurchaseMax']),
       parentUserId: readStringOrNull(json['parentUserId']),
@@ -61,38 +65,38 @@ class AllowanceRequestModel extends AllowanceRequest {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'childId': childId,
-        'childName': childName,
-        'amountHalalas': amount.halalas,
-        'currency': 'SAR',
-        'reason': reason.wireName,
-        'source': source.wireName,
-        'status': status.wireName,
-        'approvedAmountHalalas': approvedAmount?.halalas,
-        'parentNote': parentNote,
-        'createdAt': writeDate(createdAt),
-        'expiresAt': writeDate(expiresAt),
-        'resolvedAt': writeDate(resolvedAt),
-        'exceedsPerPurchaseMax': exceedsPerPurchaseMax,
-      };
+    'id': id,
+    'childId': childId,
+    'childName': childName,
+    'amountHalalas': amount.halalas,
+    'currency': 'SAR',
+    'reason': reason.wireName,
+    'source': source.wireName,
+    'status': status.wireName,
+    'approvedAmountHalalas': approvedAmount?.halalas,
+    'parentNote': parentNote,
+    'createdAt': writeDate(createdAt),
+    'expiresAt': writeDate(expiresAt),
+    'resolvedAt': writeDate(resolvedAt),
+    'exceedsPerPurchaseMax': exceedsPerPurchaseMax,
+  };
 
   Map<String, Object?> toDbMap() => {
-        'id': id,
-        'child_user_id': childId,
-        'child_name': childName,
-        'parent_user_id': parentUserId,
-        'amount_halalas': amount.halalas,
-        'reason': reason.wireName,
-        'status': status.wireName,
-        'approved_amount_halalas': approvedAmount?.halalas,
-        'parent_note': parentNote,
-        'source': source.wireName,
-        'exceeds_per_purchase_max': exceedsPerPurchaseMax ? 1 : 0,
-        'created_at': toMillis(createdAt),
-        'expires_at': toMillis(expiresAt),
-        'resolved_at': toMillis(resolvedAt),
-      };
+    'id': id,
+    'child_user_id': childId,
+    'child_name': childName,
+    'parent_user_id': parentUserId,
+    'amount_halalas': amount.halalas,
+    'reason': reason.wireName,
+    'status': status.wireName,
+    'approved_amount_halalas': approvedAmount?.halalas,
+    'parent_note': parentNote,
+    'source': source.wireName,
+    'exceeds_per_purchase_max': exceedsPerPurchaseMax ? 1 : 0,
+    'created_at': toMillis(createdAt),
+    'expires_at': toMillis(expiresAt),
+    'resolved_at': toMillis(resolvedAt),
+  };
 
   factory AllowanceRequestModel.fromDbMap(Map<String, Object?> row) {
     return AllowanceRequestModel(
@@ -107,8 +111,12 @@ class AllowanceRequestModel extends AllowanceRequest {
       approvedAmount: readMoneyOrNull(row['approved_amount_halalas']),
       parentNote: readStringOrNull(row['parent_note']),
       exceedsPerPurchaseMax: readBool(row['exceeds_per_purchase_max']),
-      createdAt: readDate(row['created_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-      expiresAt: readDate(row['expires_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      createdAt:
+          readDate(row['created_at']) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      expiresAt:
+          readDate(row['expires_at']) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       resolvedAt: readDate(row['resolved_at']),
     );
   }

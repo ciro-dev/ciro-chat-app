@@ -44,7 +44,7 @@ class AllowanceLocalDataSource {
 
   @visibleForTesting
   AllowanceLocalDataSource.withOpener(Future<Database> Function() opener)
-      : _opener = opener;
+    : _opener = opener;
 
   static const String databaseName = 'ciro_allowance.db';
   static const int schemaVersion = 1;
@@ -178,10 +178,9 @@ class AllowanceLocalDataSource {
     final triggers = StreamController<void>();
     controller = StreamController<T>(
       onListen: () {
-        readsSub = triggers.stream.asyncMap((_) => read()).listen(
-              controller.add,
-              onError: controller.addError,
-            );
+        readsSub = triggers.stream
+            .asyncMap((_) => read())
+            .listen(controller.add, onError: controller.addError);
         changesSub = _changes.stream.where(tables.contains).listen((_) {
           if (!triggers.isClosed) triggers.add(null);
         });
@@ -204,13 +203,16 @@ class AllowanceLocalDataSource {
     final db = await _database;
     final rows = await db.query('family_state', where: 'id = 1');
     final children = await _readChildren(db);
-    return FamilyStateModel.fromDbMap(rows.isEmpty ? null : rows.first, children);
+    return FamilyStateModel.fromDbMap(
+      rows.isEmpty ? null : rows.first,
+      children,
+    );
   }
 
-  Stream<FamilyState> watchFamilyState() => _watch(
-        {AllowanceTable.familyState, AllowanceTable.children},
-        getFamilyState,
-      );
+  Stream<FamilyState> watchFamilyState() => _watch({
+    AllowanceTable.familyState,
+    AllowanceTable.children,
+  }, getFamilyState);
 
   /// Writes the `GET /family/me` result: role, parent and the children list.
   /// Children no longer in the list are removed with their cached rows, and
@@ -233,7 +235,11 @@ class AllowanceLocalDataSource {
         parent: model.parent,
         syncedAt: syncedAt,
       ).toDbMap();
-      await txn.insert('family_state', row, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert(
+        'family_state',
+        row,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
 
       final keep = <String>{};
       for (final item in model.childModels) {
@@ -270,12 +276,24 @@ class AllowanceLocalDataSource {
         ? FamilyStateModel(role: role).toDbMap()
         : (Map<String, Object?>.from(current.first)..['role'] = role.wireName);
     row['synced_at'] = _now;
-    await db.insert('family_state', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(
+      'family_state',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
     _notify(const [AllowanceTable.familyState]);
   }
 
-  Future<void> _upsertChildItem(DatabaseExecutor txn, ChildListItemModel item, DateTime syncedAt) async {
-    final rows = await txn.query('children', where: 'child_user_id = ?', whereArgs: [item.childId]);
+  Future<void> _upsertChildItem(
+    DatabaseExecutor txn,
+    ChildListItemModel item,
+    DateTime syncedAt,
+  ) async {
+    final rows = await txn.query(
+      'children',
+      where: 'child_user_id = ?',
+      whereArgs: [item.childId],
+    );
     if (rows.isEmpty) {
       await txn.insert('children', item.toDbMap(syncedAt: syncedAt));
       return;
@@ -307,24 +325,51 @@ class AllowanceLocalDataSource {
             cardStatus: item.cardStatus,
             hasPendingRequest: item.hasPendingRequest,
           );
-    await db.transaction((txn) => _upsertChildItem(txn, model, DateTime.fromMillisecondsSinceEpoch(_now)));
+    await db.transaction(
+      (txn) => _upsertChildItem(
+        txn,
+        model,
+        DateTime.fromMillisecondsSinceEpoch(_now),
+      ),
+    );
     _notify(const [AllowanceTable.children]);
   }
 
   Future<List<ChildListItem>> _readChildren(DatabaseExecutor db) async {
     final rows = await db.query('children', orderBy: 'name COLLATE NOCASE ASC');
-    return rows.map(ChildListItemModel.fromDbMap).whereType<ChildListItem>().toList(growable: false);
+    return rows
+        .map(ChildListItemModel.fromDbMap)
+        .whereType<ChildListItem>()
+        .toList(growable: false);
   }
 
-  Future<List<ChildListItem>> getChildren() async => _readChildren(await _database);
+  Future<List<ChildListItem>> getChildren() async =>
+      _readChildren(await _database);
 
-  Stream<List<ChildListItem>> watchChildren() => _watch({AllowanceTable.children}, getChildren);
+  Stream<List<ChildListItem>> watchChildren() =>
+      _watch({AllowanceTable.children}, getChildren);
 
   Future<void> _deleteChildRows(DatabaseExecutor txn, String childId) async {
-    await txn.delete('children', where: 'child_user_id = ?', whereArgs: [childId]);
-    await txn.delete('allowance_settings', where: 'child_user_id = ?', whereArgs: [childId]);
-    await txn.delete('allowance_transactions', where: 'child_user_id = ?', whereArgs: [childId]);
-    await txn.delete('allowance_requests', where: 'child_user_id = ?', whereArgs: [childId]);
+    await txn.delete(
+      'children',
+      where: 'child_user_id = ?',
+      whereArgs: [childId],
+    );
+    await txn.delete(
+      'allowance_settings',
+      where: 'child_user_id = ?',
+      whereArgs: [childId],
+    );
+    await txn.delete(
+      'allowance_transactions',
+      where: 'child_user_id = ?',
+      whereArgs: [childId],
+    );
+    await txn.delete(
+      'allowance_requests',
+      where: 'child_user_id = ?',
+      whereArgs: [childId],
+    );
   }
 
   /// Parent side: forget a child and everything cached about them (unlink).
@@ -350,8 +395,16 @@ class AllowanceLocalDataSource {
       syncedAt: DateTime.fromMillisecondsSinceEpoch(_now),
     );
     await db.transaction((txn) async {
-      await txn.delete('parent_wallet', where: 'account_id != ?', whereArgs: [wallet.accountId]);
-      await txn.insert('parent_wallet', model.toDbMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.delete(
+        'parent_wallet',
+        where: 'account_id != ?',
+        whereArgs: [wallet.accountId],
+      );
+      await txn.insert(
+        'parent_wallet',
+        model.toDbMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
     });
     _notify(const [AllowanceTable.parentWallet]);
   }
@@ -376,9 +429,15 @@ class AllowanceLocalDataSource {
     final model = ChildSummaryModel.fromEntity(summary, syncedAt: syncedAt);
     var written = false;
     await db.transaction((txn) async {
-      final rows = await txn.query('children', where: 'child_user_id = ?', whereArgs: [summary.childId]);
+      final rows = await txn.query(
+        'children',
+        where: 'child_user_id = ?',
+        whereArgs: [summary.childId],
+      );
       if (rows.isNotEmpty && summary.rev < readInt(rows.first['rev'])) return;
-      final existingItem = rows.isEmpty ? null : ChildListItemModel.fromDbMap(rows.first);
+      final existingItem = rows.isEmpty
+          ? null
+          : ChildListItemModel.fromDbMap(rows.first);
       final item = ChildListItemModel.mergeSummary(
         existingItem ??
             ChildListItemModel(
@@ -392,11 +451,10 @@ class AllowanceLocalDataSource {
             ),
         summary,
       );
-      await txn.insert(
-        'children',
-        {...item.toDbMap(syncedAt: syncedAt), ...model.toDbMap()},
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert('children', {
+        ...item.toDbMap(syncedAt: syncedAt),
+        ...model.toDbMap(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       written = true;
     });
     if (written) _notify(const [AllowanceTable.children]);
@@ -405,7 +463,11 @@ class AllowanceLocalDataSource {
 
   Future<ChildSummary?> getChildSummary(String childId) async {
     final db = await _database;
-    final rows = await db.query('children', where: 'child_user_id = ?', whereArgs: [childId]);
+    final rows = await db.query(
+      'children',
+      where: 'child_user_id = ?',
+      whereArgs: [childId],
+    );
     return rows.isEmpty ? null : ChildSummaryModel.fromDbMap(rows.first);
   }
 
@@ -425,17 +487,13 @@ class AllowanceLocalDataSource {
         final row = rows.first;
         final sameChild = readString(row['child_user_id']) == summary.childId;
         if (sameChild && summary.rev < readInt(row['rev'])) return;
-        await txn.update(
-          'child_self',
-          {
-            'child_user_id': summary.childId,
-            'summary_json': model.toDbMap()['summary_json'],
-            'settings_json': sameChild ? row['settings_json'] : null,
-            'rev': summary.rev,
-            'synced_at': syncedAt,
-          },
-          where: 'id = 1',
-        );
+        await txn.update('child_self', {
+          'child_user_id': summary.childId,
+          'summary_json': model.toDbMap()['summary_json'],
+          'settings_json': sameChild ? row['settings_json'] : null,
+          'rev': summary.rev,
+          'synced_at': syncedAt,
+        }, where: 'id = 1');
       } else {
         await txn.insert('child_self', {
           'id': 1,
@@ -453,7 +511,9 @@ class AllowanceLocalDataSource {
 
   Future<void> upsertChildSelfSettings(AllowanceSettings settings) async {
     final db = await _database;
-    final json = AllowanceSettingsModel.fromEntity(settings).toDbMap()['settings_json'];
+    final json = AllowanceSettingsModel.fromEntity(
+      settings,
+    ).toDbMap()['settings_json'];
     await db.transaction((txn) async {
       final rows = await txn.query('child_self', where: 'id = 1');
       if (rows.isEmpty) {
@@ -465,7 +525,10 @@ class AllowanceLocalDataSource {
           'synced_at': _now,
         });
       } else {
-        await txn.update('child_self', {'settings_json': json, 'synced_at': _now}, where: 'id = 1');
+        await txn.update('child_self', {
+          'settings_json': json,
+          'synced_at': _now,
+        }, where: 'id = 1');
       }
     });
     _notify(const [AllowanceTable.childSelf]);
@@ -484,7 +547,8 @@ class AllowanceLocalDataSource {
     );
   }
 
-  Stream<ChildSelf?> watchChildSelf() => _watch({AllowanceTable.childSelf}, getChildSelf);
+  Stream<ChildSelf?> watchChildSelf() =>
+      _watch({AllowanceTable.childSelf}, getChildSelf);
 
   Future<void> clearChildSelf() async {
     final db = await _database;
@@ -498,8 +562,9 @@ class AllowanceLocalDataSource {
     final db = await _database;
     await db.insert(
       'allowance_settings',
-      AllowanceSettingsModel.fromEntity(settings)
-          .toDbMap(syncedAt: DateTime.fromMillisecondsSinceEpoch(_now)),
+      AllowanceSettingsModel.fromEntity(
+        settings,
+      ).toDbMap(syncedAt: DateTime.fromMillisecondsSinceEpoch(_now)),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
     _notify(const [AllowanceTable.settings]);
@@ -507,7 +572,11 @@ class AllowanceLocalDataSource {
 
   Future<AllowanceSettings?> getSettings(String childId) async {
     final db = await _database;
-    final rows = await db.query('allowance_settings', where: 'child_user_id = ?', whereArgs: [childId]);
+    final rows = await db.query(
+      'allowance_settings',
+      where: 'child_user_id = ?',
+      whereArgs: [childId],
+    );
     return rows.isEmpty ? null : AllowanceSettingsModel.fromDbMap(rows.first);
   }
 
@@ -538,13 +607,20 @@ class AllowanceLocalDataSource {
               note: item.note,
               initiator: item.initiator,
             );
-      batch.insert('allowance_transactions', model.toDbMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      batch.insert(
+        'allowance_transactions',
+        model.toDbMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
     }
     await batch.commit(noResult: true);
     _notify(const [AllowanceTable.transactions]);
   }
 
-  Future<List<ActivityItem>> getTransactions(String childId, {int? limit}) async {
+  Future<List<ActivityItem>> getTransactions(
+    String childId, {
+    int? limit,
+  }) async {
     final db = await _database;
     final rows = await db.query(
       'allowance_transactions',
@@ -557,7 +633,9 @@ class AllowanceLocalDataSource {
   }
 
   Stream<List<ActivityItem>> watchTransactions(String childId, {int? limit}) =>
-      _watch({AllowanceTable.transactions}, () => getTransactions(childId, limit: limit));
+      _watch({
+        AllowanceTable.transactions,
+      }, () => getTransactions(childId, limit: limit));
 
   // ── Requests ────────────────────────────────────────────────────────────
 
@@ -569,10 +647,16 @@ class AllowanceLocalDataSource {
     await db.transaction((txn) async {
       for (final request in requests) {
         if (!request.status.isTerminal) {
-          final rows = await txn.query('allowance_requests',
-              columns: ['status'], where: 'id = ?', whereArgs: [request.id]);
+          final rows = await txn.query(
+            'allowance_requests',
+            columns: ['status'],
+            where: 'id = ?',
+            whereArgs: [request.id],
+          );
           if (rows.isNotEmpty &&
-              RequestStatus.fromWire(readStringOrNull(rows.first['status'])).isTerminal) {
+              RequestStatus.fromWire(
+                readStringOrNull(rows.first['status']),
+              ).isTerminal) {
             continue;
           }
         }
@@ -588,7 +672,12 @@ class AllowanceLocalDataSource {
 
   Future<AllowanceRequest?> getRequest(String id) async {
     final db = await _database;
-    final rows = await db.query('allowance_requests', where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows = await db.query(
+      'allowance_requests',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
     return rows.isEmpty ? null : AllowanceRequestModel.fromDbMap(rows.first);
   }
 
@@ -597,13 +686,24 @@ class AllowanceLocalDataSource {
   /// expired while this device was away).
   Future<void> pruneMissingPending(Set<String> keepIds) async {
     final db = await _database;
-    final rows = await db.query('allowance_requests',
-        columns: ['id'], where: 'status = ?', whereArgs: [RequestStatus.pending.wireName]);
-    final stale = rows.map((r) => readString(r['id'])).where((id) => !keepIds.contains(id)).toList();
+    final rows = await db.query(
+      'allowance_requests',
+      columns: ['id'],
+      where: 'status = ?',
+      whereArgs: [RequestStatus.pending.wireName],
+    );
+    final stale = rows
+        .map((r) => readString(r['id']))
+        .where((id) => !keepIds.contains(id))
+        .toList();
     if (stale.isEmpty) return;
     await db.transaction((txn) async {
       for (final id in stale) {
-        await txn.delete('allowance_requests', where: 'id = ?', whereArgs: [id]);
+        await txn.delete(
+          'allowance_requests',
+          where: 'id = ?',
+          whereArgs: [id],
+        );
       }
     });
     _notify(const [AllowanceTable.requests]);
@@ -611,8 +711,12 @@ class AllowanceLocalDataSource {
 
   Future<List<AllowanceRequest>> getPendingRequests() async {
     final db = await _database;
-    final rows = await db.query('allowance_requests',
-        where: 'status = ?', whereArgs: [RequestStatus.pending.wireName], orderBy: 'created_at DESC');
+    final rows = await db.query(
+      'allowance_requests',
+      where: 'status = ?',
+      whereArgs: [RequestStatus.pending.wireName],
+      orderBy: 'created_at DESC',
+    );
     return rows.map(AllowanceRequestModel.fromDbMap).toList(growable: false);
   }
 
@@ -629,8 +733,10 @@ class AllowanceLocalDataSource {
     return rows.map(AllowanceRequestModel.fromDbMap).toList(growable: false);
   }
 
-  Stream<List<AllowanceRequest>> watchMyRequests() =>
-      _watch({AllowanceTable.requests, AllowanceTable.childSelf}, getMyRequests);
+  Stream<List<AllowanceRequest>> watchMyRequests() => _watch({
+    AllowanceTable.requests,
+    AllowanceTable.childSelf,
+  }, getMyRequests);
 
   // ── Logout ──────────────────────────────────────────────────────────────
 

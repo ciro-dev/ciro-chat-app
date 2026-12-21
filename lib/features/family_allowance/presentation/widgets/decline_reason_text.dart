@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/activity_item.dart';
 
 /// Localized text for a decline reason (`allowance.declineReasons.*`).
-String declineReasonText(DeclineReason reason) => 'allowance.declineReasons.${reason.wireName}'.tr();
+String declineReasonText(DeclineReason reason) =>
+    'allowance.declineReasons.${reason.wireName}'.tr();
 
 class DeclineReasonText extends StatelessWidget {
   final DeclineReason reason;
@@ -13,5 +14,6 @@ class DeclineReasonText extends StatelessWidget {
   const DeclineReasonText(this.reason, {super.key, this.style});
 
   @override
-  Widget build(BuildContext context) => Text(declineReasonText(reason), style: style);
+  Widget build(BuildContext context) =>
+      Text(declineReasonText(reason), style: style);
 }

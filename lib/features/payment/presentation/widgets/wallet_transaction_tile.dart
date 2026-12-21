@@ -17,7 +17,9 @@ class WalletTransactionTile extends StatelessWidget {
     final bool isPositive =
         transaction.direction == WalletTransactionDirection.incoming;
     final String amountPrefix = isPositive ? '+' : '';
-    final Color amountColor = isPositive ? AppColors.primary : const Color(0xFF1A1A1A);
+    final Color amountColor = isPositive
+        ? AppColors.primary
+        : const Color(0xFF1A1A1A);
 
     return InkWell(
       onTap: onTap,

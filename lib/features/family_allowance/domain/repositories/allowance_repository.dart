@@ -22,12 +22,16 @@ abstract class AllowanceRepository {
 
   Future<Either<Failure, ChildSummary>> refreshMySummary();
 
-  Future<Either<Failure, AllowanceSettings>> refreshChildSettings(String childId);
+  Future<Either<Failure, AllowanceSettings>> refreshChildSettings(
+    String childId,
+  );
 
   Future<Either<Failure, AllowanceSettings>> refreshMySettings();
 
   /// Online-only write (constitution III): no queue, no optimistic update.
-  Future<Either<Failure, AllowanceSettings>> updateSettings(AllowanceSettings settings);
+  Future<Either<Failure, AllowanceSettings>> updateSettings(
+    AllowanceSettings settings,
+  );
 
   // ── US4/US7: the activity list ──────────────────────────────────────────
 
@@ -39,7 +43,10 @@ abstract class AllowanceRepository {
   Future<Either<Failure, ActivityPage>> fetchMyTransactions({String? cursor});
 
   /// Parent side: one page of a child's list.
-  Future<Either<Failure, ActivityPage>> fetchChildTransactions(String childId, {String? cursor});
+  Future<Either<Failure, ActivityPage>> fetchChildTransactions(
+    String childId, {
+    String? cursor,
+  });
 
   // ── US6: the parent's real wallet, money controls and the card ──────────
 
@@ -50,9 +57,17 @@ abstract class AllowanceRepository {
 
   /// Online-only (constitution III). [idempotencyKey] is created once per
   /// intent by the caller and reused on retry.
-  Future<Either<Failure, MoneyMoveResult>> topUp(String childId, Money amount, String idempotencyKey);
+  Future<Either<Failure, MoneyMoveResult>> topUp(
+    String childId,
+    Money amount,
+    String idempotencyKey,
+  );
 
-  Future<Either<Failure, MoneyMoveResult>> pullBack(String childId, Money amount, String idempotencyKey);
+  Future<Either<Failure, MoneyMoveResult>> pullBack(
+    String childId,
+    Money amount,
+    String idempotencyKey,
+  );
 
   Future<Either<Failure, CardInfo>> getChildCard(String childId);
 

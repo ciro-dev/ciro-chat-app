@@ -2,8 +2,8 @@
 class LitersDisplay {
   const LitersDisplay._();
 
-  /// A value read from the pump keeps its own [decimals]: `44.72` stays
-  /// `44.72`, `30.000` stays `30.000`. A value from the server (no decimals
+  /// A value read from the pump keeps its own [decimals]: `38.45` stays
+  /// `38.45`, `30.000` stays `30.000`. A value from the server (no decimals
   /// known) shows 3 decimals when `ml % 10 != 0`, otherwise 2.
   static String format(int ml, {int? decimals}) {
     final d = decimals ?? (ml % 10 != 0 ? 3 : 2);

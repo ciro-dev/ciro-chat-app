@@ -53,7 +53,9 @@ class AuthRepositoryImpl implements AuthRepository {
         await _localDataSource.setLoggedInStatus(true);
         return Right(response);
       } else {
-        return const Left(AuthFailure('Invalid token payload. Expected "accessToken"'));
+        return const Left(
+          AuthFailure('Invalid token payload. Expected "accessToken"'),
+        );
       }
     } catch (e) {
       return Left(ServerFailure(e.toString()));

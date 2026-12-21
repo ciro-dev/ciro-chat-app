@@ -77,7 +77,8 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
       Future.delayed(const Duration(milliseconds: 600), () {
         if (!mounted) return;
         final s = getIt<CallCubit>().state;
-        final hasLiveCall = s is CallIncoming ||
+        final hasLiveCall =
+            s is CallIncoming ||
             s is CallOutgoing ||
             s is CallConnecting ||
             s is CallActive;
@@ -200,7 +201,10 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
             'startWithCamera': state.isVideo,
           };
           replace
-              ? navContext.pushReplacement(AppRouterName.videoCall, extra: extra)
+              ? navContext.pushReplacement(
+                  AppRouterName.videoCall,
+                  extra: extra,
+                )
               : navContext.push(AppRouterName.videoCall, extra: extra);
         } else if (state is CallEnded || state is CallIdle) {
           // ── Call ended / cleared elsewhere → tear down any call UI ──────────

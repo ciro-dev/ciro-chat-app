@@ -31,7 +31,10 @@ class ChildListItemModel extends ChildListItem {
   }
 
   /// Keeps a list row in step with a newer summary for the same child.
-  factory ChildListItemModel.mergeSummary(ChildListItem item, ChildSummary summary) {
+  factory ChildListItemModel.mergeSummary(
+    ChildListItem item,
+    ChildSummary summary,
+  ) {
     return ChildListItemModel(
       childId: item.childId,
       name: summary.childName.isNotEmpty ? summary.childName : item.name,
@@ -46,27 +49,27 @@ class ChildListItemModel extends ChildListItem {
   }
 
   Map<String, dynamic> toJson() => {
-        'childId': childId,
-        'name': name,
-        'phoneNumber': phoneNumber,
-        'avatarUrl': avatarUrl,
-        'rev': rev,
-        'balanceHalalas': balance.halalas,
-        'spentTodayHalalas': spentToday.halalas,
-        'currency': 'SAR',
-        'cardStatus': cardStatus.wireName,
-        'hasPendingRequest': hasPendingRequest,
-      };
+    'childId': childId,
+    'name': name,
+    'phoneNumber': phoneNumber,
+    'avatarUrl': avatarUrl,
+    'rev': rev,
+    'balanceHalalas': balance.halalas,
+    'spentTodayHalalas': spentToday.halalas,
+    'currency': 'SAR',
+    'cardStatus': cardStatus.wireName,
+    'hasPendingRequest': hasPendingRequest,
+  };
 
   Map<String, Object?> toDbMap({DateTime? syncedAt}) => {
-        'child_user_id': childId,
-        'name': name,
-        'phone': phoneNumber,
-        'avatar_url': avatarUrl,
-        'item_json': jsonEncode(toJson()),
-        'rev': rev,
-        'synced_at': toMillis(syncedAt),
-      };
+    'child_user_id': childId,
+    'name': name,
+    'phone': phoneNumber,
+    'avatar_url': avatarUrl,
+    'item_json': jsonEncode(toJson()),
+    'rev': rev,
+    'synced_at': toMillis(syncedAt),
+  };
 
   static ChildListItemModel? fromDbMap(Map<String, Object?> row) {
     final json = decodeJsonMap(row['item_json']);

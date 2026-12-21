@@ -13,7 +13,11 @@ class DevToolsTapTarget extends StatefulWidget {
   final Widget child;
   final int tapsNeeded;
 
-  const DevToolsTapTarget({super.key, required this.child, this.tapsNeeded = 7});
+  const DevToolsTapTarget({
+    super.key,
+    required this.child,
+    this.tapsNeeded = 7,
+  });
 
   @override
   State<DevToolsTapTarget> createState() => _DevToolsTapTargetState();

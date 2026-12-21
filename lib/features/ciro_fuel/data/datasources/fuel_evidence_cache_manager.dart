@@ -9,10 +9,12 @@ import 'dio_file_service.dart';
 @lazySingleton
 class FuelEvidenceCacheManager extends CacheManager {
   FuelEvidenceCacheManager(DioClient client)
-      : super(Config(
+    : super(
+        Config(
           'ciroFuelEvidence',
           stalePeriod: const Duration(days: 1),
           maxNrOfCacheObjects: 120,
           fileService: DioFileService(client),
-        ));
+        ),
+      );
 }

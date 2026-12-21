@@ -69,12 +69,12 @@ void main() {
         visible: visible,
         onToggleVisibility: onToggle ?? () {},
         onTopUp: onTopUp ?? () {},
-        spent: figures ? const Text('150.50 SAR') : null,
-        liters: figures ? const Text('60.25 L') : null,
+        spentHalalas: figures ? 15050 : null,
+        litersMl: figures ? 60250 : null,
       ),
     );
 
-    testWidgets('the eye hides the balance only; the month stays visible', (
+    testWidgets('the eye hides the balance and the month together', (
       tester,
     ) async {
       var toggles = 0;
@@ -83,16 +83,30 @@ void main() {
         card(visible: false, onToggle: () => toggles++),
         scaffold: true,
       );
-      expect(find.text('****'), findsOneWidget);
+      // PU-092 (replaces R-10): all three are masked, with their units.
+      expect(find.textContaining('****', findRichText: true), findsNWidgets(3));
       expect(find.textContaining('1,250'), findsNothing);
-      // R-10: this month's figures are not hidden with the balance (FR-083).
-      expect(find.text('150.50 SAR'), findsOneWidget);
-      expect(find.text('60.25 L'), findsOneWidget);
+      expect(find.textContaining('150.50'), findsNothing);
+      expect(find.textContaining('60.25'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('balance-toggle')));
       expect(toggles, 1);
 
       await pumpUi(tester, card(visible: true), scaffold: true);
-      expect(find.textContaining('1,250.50'), findsOneWidget);
+      expect(
+        find.textContaining('1,250.50', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('150.50', findRichText: true), findsOneWidget);
+      expect(find.textContaining('60.25', findRichText: true), findsOneWidget);
+      expect(find.textContaining('****', findRichText: true), findsNothing);
+    });
+
+    testWidgets('no figures for a user with no car of their own', (
+      tester,
+    ) async {
+      await pumpUi(tester, card(visible: true, figures: false), scaffold: true);
+      expect(find.byKey(const ValueKey('month-spent')), findsNothing);
+      expect(find.byKey(const ValueKey('month-liters')), findsNothing);
     });
 
     testWidgets('Top up calls back; no bank marks, the Ciro logo', (
@@ -340,7 +354,9 @@ void main() {
       expect(find.text('Sara'), findsOneWidget);
       expect(find.byType(CategoryChip), findsNWidgets(2));
       expect(
-        find.text(tr(const Locale('en'), 'fuel.cars.ownership_category.family')),
+        find.text(
+          tr(const Locale('en'), 'fuel.cars.ownership_category.family'),
+        ),
         findsOneWidget,
       );
     });

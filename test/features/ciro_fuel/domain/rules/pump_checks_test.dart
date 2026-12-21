@@ -6,16 +6,13 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/rules/pump_checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  PumpReading reading({
-    int ml = 44720,
-    int milli = 2330,
-    int total = 10420,
-  }) => PumpReading(
-    litersMl: ml,
-    litersDecimals: 2,
-    unitPriceMilli: milli,
-    totalHalalas: total,
-  );
+  PumpReading reading({int ml = 44720, int milli = 2330, int total = 10420}) =>
+      PumpReading(
+        litersMl: ml,
+        litersDecimals: 2,
+        unitPriceMilli: milli,
+        totalHalalas: total,
+      );
 
   Station station(Set<FuelType> types) => Station(
     id: 's',
@@ -48,11 +45,7 @@ void main() {
 
   test('44.72 L × 2.33 = 104.20 gives no warning', () {
     expect(
-      run(
-        reading(),
-        st: station({FuelType.gasoline95}),
-        p: prices,
-      ),
+      run(reading(), st: station({FuelType.gasoline95}), p: prices),
       isEmpty,
     );
   });
@@ -64,15 +57,19 @@ void main() {
   });
 
   test('stationFuelUnsupported alone', () {
-    expect(
-      run(reading(), st: station({FuelType.diesel}), p: prices),
-      {PumpWarning.stationFuelUnsupported},
-    );
+    expect(run(reading(), st: station({FuelType.diesel}), p: prices), {
+      PumpWarning.stationFuelUnsupported,
+    });
   });
 
   test('litersOverTank alone', () {
     expect(
-      run(reading(ml: 44720), tank: 40000, st: station({FuelType.gasoline95}), p: prices),
+      run(
+        reading(ml: 44720),
+        tank: 40000,
+        st: station({FuelType.gasoline95}),
+        p: prices,
+      ),
       {PumpWarning.litersOverTank},
     );
   });
@@ -113,6 +110,9 @@ void main() {
     expect(run(reading()), isEmpty);
     // Without prices the total is checked against the pump's own price.
     expect(run(reading(total: 10500)), {PumpWarning.totalMismatch});
-    expect(run(reading(milli: 9999)), isNot(contains(PumpWarning.priceMismatch)));
+    expect(
+      run(reading(milli: 9999)),
+      isNot(contains(PumpWarning.priceMismatch)),
+    );
   });
 }

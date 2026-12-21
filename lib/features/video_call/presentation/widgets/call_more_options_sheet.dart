@@ -55,8 +55,11 @@ class CallMoreOptionsSheet extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.view_column_outlined,
-                      color: Colors.white70, size: 20),
+                  const Icon(
+                    Icons.view_column_outlined,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -78,8 +81,11 @@ class CallMoreOptionsSheet extends StatelessWidget {
                         color: Colors.white12,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.close,
-                          color: Colors.white70, size: 16),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white70,
+                        size: 16,
+                      ),
                     ),
                   ),
                 ],

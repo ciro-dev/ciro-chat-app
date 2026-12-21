@@ -8,7 +8,11 @@ import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_interaction
 /// video overlay and the Creator Profile screen so they stay consistent
 /// (FR-028/FR-030). Hidden entirely when [isSelf] is true (FR-031).
 class FollowButton extends StatelessWidget {
-  const FollowButton({super.key, required this.creatorId, required this.isSelf});
+  const FollowButton({
+    super.key,
+    required this.creatorId,
+    required this.isSelf,
+  });
 
   final String creatorId;
   final bool isSelf;
@@ -17,7 +21,11 @@ class FollowButton extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isSelf) return const SizedBox.shrink();
     final cubit = getIt<ReelsInteractionCubit>();
-    return BlocSelector<ReelsInteractionCubit, ReelsInteractionState, FollowEntry?>(
+    return BlocSelector<
+      ReelsInteractionCubit,
+      ReelsInteractionState,
+      FollowEntry?
+    >(
       bloc: cubit,
       selector: (state) => state.follows[creatorId],
       builder: (context, entry) {
@@ -31,7 +39,9 @@ class FollowButton extends StatelessWidget {
               foregroundColor: following ? Colors.white : Colors.black,
               side: const BorderSide(color: Colors.white54),
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
             child: Text(
               following ? 'reels.following'.tr() : 'reels.follow'.tr(),

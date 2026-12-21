@@ -31,7 +31,8 @@ class _MusicSelectorSheetState extends State<MusicSelectorSheet> {
     context.read<MusicCubit>().loadTracks();
 
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 50) {
+      if (_scrollController.position.pixels >=
+          _scrollController.position.maxScrollExtent - 50) {
         context.read<MusicCubit>().loadMore();
       }
     });
@@ -53,9 +54,9 @@ class _MusicSelectorSheetState extends State<MusicSelectorSheet> {
       _selectedCategory = _selectedCategory == category ? null : category;
     });
     context.read<MusicCubit>().loadTracks(
-          query: _searchController.text,
-          category: _selectedCategory,
-        );
+      query: _searchController.text,
+      category: _selectedCategory,
+    );
   }
 
   @override
@@ -72,7 +73,10 @@ class _MusicSelectorSheetState extends State<MusicSelectorSheet> {
           Container(
             width: 40,
             height: 4,
-            margin: const EdgeInsets.only(top: AppConstants.spacingSm, bottom: AppConstants.spacingMd),
+            margin: const EdgeInsets.only(
+              top: AppConstants.spacingSm,
+              bottom: AppConstants.spacingMd,
+            ),
             decoration: BoxDecoration(
               color: Colors.grey.withOpacity(0.3),
               borderRadius: BorderRadius.circular(AppConstants.radiusPill),
@@ -81,7 +85,9 @@ class _MusicSelectorSheetState extends State<MusicSelectorSheet> {
 
           // Search Bar
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.spacingMd,
+            ),
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
@@ -105,9 +111,12 @@ class _MusicSelectorSheetState extends State<MusicSelectorSheet> {
             height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppConstants.spacingMd,
+              ),
               itemCount: _categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: AppConstants.spacingSm),
+              separatorBuilder: (_, __) =>
+                  const SizedBox(width: AppConstants.spacingSm),
               itemBuilder: (context, index) {
                 final category = _categories[index];
                 final isSelected = category == _selectedCategory;
@@ -155,7 +164,9 @@ class _MusicSelectorSheetState extends State<MusicSelectorSheet> {
 
                       return ListTile(
                         leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.radiusSm,
+                          ),
                           child: Image.network(
                             track.thumbnailUrl,
                             width: 50,
@@ -165,24 +176,43 @@ class _MusicSelectorSheetState extends State<MusicSelectorSheet> {
                               width: 50,
                               height: 50,
                               color: Colors.grey[300],
-                              child: const Icon(Icons.music_note, color: Colors.grey),
+                              child: const Icon(
+                                Icons.music_note,
+                                color: Colors.grey,
+                              ),
                             ),
                           ),
                         ),
-                        title: Text(track.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          track.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          track.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: Icon(isPreviewing ? Icons.stop_circle : Icons.play_circle_outline),
-                              color: isPreviewing ? AppColors.primary : Colors.grey,
+                              icon: Icon(
+                                isPreviewing
+                                    ? Icons.stop_circle
+                                    : Icons.play_circle_outline,
+                              ),
+                              color: isPreviewing
+                                  ? AppColors.primary
+                                  : Colors.grey,
                               onPressed: () {
                                 if (isPreviewing) {
                                   context.read<MusicCubit>().stopPreview();
                                   setState(() => _previewingTrack = null);
                                 } else {
-                                  context.read<MusicCubit>().previewTrack(track);
+                                  context.read<MusicCubit>().previewTrack(
+                                    track,
+                                  );
                                   setState(() => _previewingTrack = track);
                                 }
                               },

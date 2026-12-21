@@ -8,8 +8,8 @@ class BackoffPoller {
   BackoffPoller({
     required Future<bool> Function() poll,
     List<Duration> delays = defaultDelays,
-  })  : _poll = poll,
-        _delays = delays;
+  }) : _poll = poll,
+       _delays = delays;
 
   static const List<Duration> defaultDelays = [
     Duration(seconds: 2),

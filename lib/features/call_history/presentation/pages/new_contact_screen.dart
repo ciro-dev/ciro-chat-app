@@ -21,7 +21,8 @@ class _NewContactScreenState extends State<NewContactScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedCountry = CountryService().findByCode('SA') ?? CountryService().getAll().first;
+    _selectedCountry =
+        CountryService().findByCode('SA') ?? CountryService().getAll().first;
   }
 
   @override
@@ -48,16 +49,25 @@ class _NewContactScreenState extends State<NewContactScreen> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 24.resW, vertical: 24.resH),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 24.resW,
+                  vertical: 24.resH,
+                ),
                 child: Column(
                   children: [
                     // First Name Row
                     Row(
                       children: [
-                        Icon(Icons.person_outline, size: 28.resW, color: Colors.grey[700]),
+                        Icon(
+                          Icons.person_outline,
+                          size: 28.resW,
+                          color: Colors.grey[700],
+                        ),
                         SizedBox(width: 16.resW),
                         Expanded(
-                          child: _buildTextField('calls_new_contact_first_name'.tr()),
+                          child: _buildTextField(
+                            'calls_new_contact_first_name'.tr(),
+                          ),
                         ),
                       ],
                     ),
@@ -67,7 +77,9 @@ class _NewContactScreenState extends State<NewContactScreen> {
                       children: [
                         SizedBox(width: 28.resW + 16.resW), // Offset for icon
                         Expanded(
-                          child: _buildTextField('calls_new_contact_last_name'.tr()),
+                          child: _buildTextField(
+                            'calls_new_contact_last_name'.tr(),
+                          ),
                         ),
                       ],
                     ),
@@ -75,7 +87,11 @@ class _NewContactScreenState extends State<NewContactScreen> {
                     // Phone Number Row
                     Row(
                       children: [
-                        Icon(Icons.call_outlined, size: 28.resW, color: Colors.grey[700]),
+                        Icon(
+                          Icons.call_outlined,
+                          size: 28.resW,
+                          color: Colors.grey[700],
+                        ),
                         SizedBox(width: 16.resW),
                         // Country Code Picker
                         GestureDetector(
@@ -100,18 +116,29 @@ class _NewContactScreenState extends State<NewContactScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(_selectedCountry.flagEmoji, style: TextStyle(fontSize: 20.resSp)),
+                                Text(
+                                  _selectedCountry.flagEmoji,
+                                  style: TextStyle(fontSize: 20.resSp),
+                                ),
                                 SizedBox(width: 8.resW),
-                                Text('+${_selectedCountry.phoneCode}', style: AppTypography.body1),
+                                Text(
+                                  '+${_selectedCountry.phoneCode}',
+                                  style: AppTypography.body1,
+                                ),
                                 SizedBox(width: 4.resW),
-                                const Icon(Icons.arrow_drop_down, color: Colors.grey),
+                                const Icon(
+                                  Icons.arrow_drop_down,
+                                  color: Colors.grey,
+                                ),
                               ],
                             ),
                           ),
                         ),
                         SizedBox(width: 8.resW),
                         Expanded(
-                          child: _buildTextField('calls_new_contact_phone'.tr()),
+                          child: _buildTextField(
+                            'calls_new_contact_phone'.tr(),
+                          ),
                         ),
                       ],
                     ),

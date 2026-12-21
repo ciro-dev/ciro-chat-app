@@ -9,7 +9,8 @@ import '../../domain/entities/link_code.dart';
 /// so the repositories never depend on the sync class itself.
 @lazySingleton
 class AllowanceEventBus {
-  final StreamController<LinkClaim> _linkClaims = StreamController<LinkClaim>.broadcast();
+  final StreamController<LinkClaim> _linkClaims =
+      StreamController<LinkClaim>.broadcast();
 
   Stream<LinkClaim> get linkClaims => _linkClaims.stream;
 

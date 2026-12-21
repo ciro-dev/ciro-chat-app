@@ -31,7 +31,8 @@ class CarsRepositoryImpl implements CarsRepository {
   // ── reads: the cache ──────────────────────────────────────────────────
 
   @override
-  Stream<List<Car>> watchOwnedCars() => watchTable(_local, FuelTable.cars, () async {
+  Stream<List<Car>> watchOwnedCars() =>
+      watchTable(_local, FuelTable.cars, () async {
         final rows = await _local.read(
           FuelTable.cars,
           where: 'relation = ?',
@@ -54,7 +55,8 @@ class CarsRepositoryImpl implements CarsRepository {
       });
 
   @override
-  Stream<Car?> watchCar(String id) => watchTable(_local, FuelTable.cars, () async {
+  Stream<Car?> watchCar(String id) =>
+      watchTable(_local, FuelTable.cars, () async {
         final rows = await _local.read(
           FuelTable.cars,
           where: 'id = ?',
@@ -70,18 +72,18 @@ class CarsRepositoryImpl implements CarsRepository {
 
   @override
   Future<Either<FuelFailure, List<Car>>> refreshOwnedCars() => _guard(() async {
-        final raw = await _remote.ownedCars();
-        var cars = [for (final j in raw) CarModel.fromJson(j)];
-        cars = await _withCategories(cars);
-        await _local.replace(
-          FuelTable.cars,
-          [for (final c in cars) CarModel.toRow(c)],
-          where: 'relation = ?',
-          whereArgs: [CarRelation.owner.name],
-        );
-        await _local.markSynced(syncKey);
-        return cars;
-      });
+    final raw = await _remote.ownedCars();
+    var cars = [for (final j in raw) CarModel.fromJson(j)];
+    cars = await _withCategories(cars);
+    await _local.replace(
+      FuelTable.cars,
+      [for (final c in cars) CarModel.toRow(c)],
+      where: 'relation = ?',
+      whereArgs: [CarRelation.owner.name],
+    );
+    await _local.markSynced(syncKey);
+    return cars;
+  });
 
   /// The category is on my ownership record of each car, not on the car
   /// (API.md §6). When the records can't be read, the cached category stays.
@@ -122,47 +124,50 @@ class CarsRepositoryImpl implements CarsRepository {
       );
 
   @override
-  Future<Either<FuelFailure, List<Car>>> refreshDrivingCars() => _guard(() async {
-        final raw = await _remote.drivingCars();
-        final cars = [
-          for (final j in raw)
-            CarModel.fromJson(j, relation: CarRelation.driver),
-        ];
-        await _local.replace(
-          FuelTable.cars,
-          [for (final c in cars) CarModel.toRow(c)],
-          where: 'relation = ?',
-          whereArgs: [CarRelation.driver.name],
-        );
-        await _local.markSynced(drivingSyncKey);
-        return cars;
-      });
+  Future<Either<FuelFailure, List<Car>>> refreshDrivingCars() => _guard(
+    () async {
+      final raw = await _remote.drivingCars();
+      final cars = [
+        for (final j in raw) CarModel.fromJson(j, relation: CarRelation.driver),
+      ];
+      await _local.replace(
+        FuelTable.cars,
+        [for (final c in cars) CarModel.toRow(c)],
+        where: 'relation = ?',
+        whereArgs: [CarRelation.driver.name],
+      );
+      await _local.markSynced(drivingSyncKey);
+      return cars;
+    },
+  );
 
   @override
   Future<Either<FuelFailure, Car>> refreshCar(String id) => _guard(() async {
-        final json = await _remote.getCar(id);
-        if (json == null) throw const FuelFailure(FuelErrorCode.notFound);
-        final me = await _auth.getUserId();
-        final cached = await _cached(id);
-        var car = CarModel.fromJson(
-          json,
-          relation: me != null && readOwner(json) == me
-              ? CarRelation.owner
-              : CarRelation.driver,
-        );
-        if (car.ownershipCategory == null && cached != null) {
-          car = car.copyWith(
-            ownershipCategory: cached.ownershipCategory,
-            ownershipRecordId: cached.ownershipRecordId,
-          );
-        }
-        await _local.upsert(FuelTable.cars, [CarModel.toRow(car)]);
-        return car;
-      });
+    final json = await _remote.getCar(id);
+    if (json == null) throw const FuelFailure(FuelErrorCode.notFound);
+    final me = await _auth.getUserId();
+    final cached = await _cached(id);
+    var car = CarModel.fromJson(
+      json,
+      relation: me != null && readOwner(json) == me
+          ? CarRelation.owner
+          : CarRelation.driver,
+    );
+    if (car.ownershipCategory == null && cached != null) {
+      car = car.copyWith(
+        ownershipCategory: cached.ownershipCategory,
+        ownershipRecordId: cached.ownershipRecordId,
+      );
+    }
+    await _local.upsert(FuelTable.cars, [CarModel.toRow(car)]);
+    return car;
+  });
 
   @visibleForTesting
   static String readOwner(Map<String, dynamic> json) =>
-      (json['ownerId'] ?? (json['owner'] is Map ? (json['owner'] as Map)['id'] : null) ?? '')
+      (json['ownerId'] ??
+              (json['owner'] is Map ? (json['owner'] as Map)['id'] : null) ??
+              '')
           .toString();
 
   // ── writes: the server first ──────────────────────────────────────────
@@ -172,32 +177,32 @@ class CarsRepositoryImpl implements CarsRepository {
   /// the category can't be set, it stays `private` and a log line says why.
   @override
   Future<Either<FuelFailure, Car>> addCar(CarDraft draft) => _guard(() async {
-        final raw = await _remote.createCar(_body(draft));
-        if (raw == null) throw const FuelFailure(FuelErrorCode.unknown);
-        var car = CarModel.fromJson(raw);
-        OwnershipCategory? category = OwnershipCategory.private;
-        String? recordId;
-        try {
-          final record = (await _myOwnerships())[car.id];
-          recordId = record?.id;
-          category = record?.category ?? category;
-          if (record != null && draft.ownershipCategory != category) {
-            await _remote.patchOwnership(
-              record.id,
-              FuelEnumCodec.ownershipToWire(draft.ownershipCategory),
-            );
-            category = draft.ownershipCategory;
-          }
-        } on FuelFailure catch (f) {
-          debugPrint('[CarsRepository] category not set: ${f.code.name}');
-        }
-        car = car.copyWith(
-          ownershipCategory: category,
-          ownershipRecordId: recordId,
+    final raw = await _remote.createCar(_body(draft));
+    if (raw == null) throw const FuelFailure(FuelErrorCode.unknown);
+    var car = CarModel.fromJson(raw);
+    OwnershipCategory? category = OwnershipCategory.private;
+    String? recordId;
+    try {
+      final record = (await _myOwnerships())[car.id];
+      recordId = record?.id;
+      category = record?.category ?? category;
+      if (record != null && draft.ownershipCategory != category) {
+        await _remote.patchOwnership(
+          record.id,
+          FuelEnumCodec.ownershipToWire(draft.ownershipCategory),
         );
-        await _local.upsert(FuelTable.cars, [CarModel.toRow(car)]);
-        return car;
-      });
+        category = draft.ownershipCategory;
+      }
+    } on FuelFailure catch (f) {
+      debugPrint('[CarsRepository] category not set: ${f.code.name}');
+    }
+    car = car.copyWith(
+      ownershipCategory: category,
+      ownershipRecordId: recordId,
+    );
+    await _local.upsert(FuelTable.cars, [CarModel.toRow(car)]);
+    return car;
+  });
 
   @override
   Future<Either<FuelFailure, Car>> updateCar(String id, CarDraft draft) =>
@@ -217,40 +222,40 @@ class CarsRepositoryImpl implements CarsRepository {
     Car car,
     OwnershipCategory category,
   ) => _guard(() async {
-        // `PATCH /car-ownerships/:id` on my record of this car (API.md §6).
-        final recordId =
-            car.ownershipRecordId ?? (await _myOwnerships())[car.id]?.id;
-        if (recordId == null) throw const FuelFailure(FuelErrorCode.notFound);
-        await _remote.patchOwnership(
-          recordId,
-          FuelEnumCodec.ownershipToWire(category),
-        );
-        final updated = car.copyWith(
-          ownershipCategory: category,
-          ownershipRecordId: recordId,
-        );
-        await _local.upsert(FuelTable.cars, [CarModel.toRow(updated)]);
-        return updated;
-      });
+    // `PATCH /car-ownerships/:id` on my record of this car (API.md §6).
+    final recordId =
+        car.ownershipRecordId ?? (await _myOwnerships())[car.id]?.id;
+    if (recordId == null) throw const FuelFailure(FuelErrorCode.notFound);
+    await _remote.patchOwnership(
+      recordId,
+      FuelEnumCodec.ownershipToWire(category),
+    );
+    final updated = car.copyWith(
+      ownershipCategory: category,
+      ownershipRecordId: recordId,
+    );
+    await _local.upsert(FuelTable.cars, [CarModel.toRow(updated)]);
+    return updated;
+  });
 
   @override
   Future<Either<FuelFailure, Car>> unpairTag(String id) => _guard(() async {
-        final raw = await _remote.unpairTag(id);
-        if (raw == null) throw const FuelFailure(FuelErrorCode.notFound);
-        final cached = await _cached(id);
-        return _store(
-          raw,
-          fallbackCategory: cached?.ownershipCategory,
-          recordId: cached?.ownershipRecordId,
-        );
-      });
+    final raw = await _remote.unpairTag(id);
+    if (raw == null) throw const FuelFailure(FuelErrorCode.notFound);
+    final cached = await _cached(id);
+    return _store(
+      raw,
+      fallbackCategory: cached?.ownershipCategory,
+      recordId: cached?.ownershipRecordId,
+    );
+  });
 
   @override
   Future<Either<FuelFailure, Unit>> deleteCar(String id) => _guard(() async {
-        await _remote.deleteCar(id);
-        await _local.delete(FuelTable.cars, where: 'id = ?', whereArgs: [id]);
-        return unit;
-      });
+    await _remote.deleteCar(id);
+    await _local.delete(FuelTable.cars, where: 'id = ?', whereArgs: [id]);
+    return unit;
+  });
 
   // ── helpers ───────────────────────────────────────────────────────────
 
@@ -298,7 +303,9 @@ class CarsRepositoryImpl implements CarsRepository {
       'brand': d.brand.trim(),
       'model': d.model.trim(),
       'licensePlate': plate.normalized,
-      'vehicleCategory': FuelEnumCodec.vehicleCategoryToWire(d.vehicleCategory!),
+      'vehicleCategory': FuelEnumCodec.vehicleCategoryToWire(
+        d.vehicleCategory!,
+      ),
       'fuelType': FuelEnumCodec.fuelTypeToWire(d.fuelType!),
       'lifeTimeKilometers': km.value,
       'tankCapacity': tank.value! / 1000,

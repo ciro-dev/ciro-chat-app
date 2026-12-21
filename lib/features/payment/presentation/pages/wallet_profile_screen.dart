@@ -121,10 +121,7 @@ class WalletProfileScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               user.phoneNumber,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF8A8A8A),
-              ),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF8A8A8A)),
             ),
             const SizedBox(height: 24),
             WalletProfileInfoCard(user: user),

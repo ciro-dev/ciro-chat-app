@@ -72,7 +72,9 @@ class DriverTile extends StatelessWidget {
         : categories.isEmpty
         ? null
         : 'fuel.drivers.drives'.tr(
-            namedArgs: {'categories': categories.map(ownershipLabel).join(', ')},
+            namedArgs: {
+              'categories': categories.map(ownershipLabel).join(', '),
+            },
           );
     final action = inv == null ? onRemove : (inv.isPending ? onCancel : null);
     return Container(

@@ -37,7 +37,8 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
     final parts = name.trim().split(RegExp(r'\s+'));
     final initials = parts.length == 1
         ? parts.first.substring(0, 1).toUpperCase()
-        : (parts.first.substring(0, 1) + parts.last.substring(0, 1)).toUpperCase();
+        : (parts.first.substring(0, 1) + parts.last.substring(0, 1))
+              .toUpperCase();
     setState(() => _userInitials = initials);
   }
 
@@ -89,7 +90,8 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
       await _audioPlayer.pause();
       setState(() => _isPlaying = false);
     } else {
-      if (_audioPlayer.processingState == ProcessingState.completed || _audioPlayer.processingState == ProcessingState.idle) {
+      if (_audioPlayer.processingState == ProcessingState.completed ||
+          _audioPlayer.processingState == ProcessingState.idle) {
         await _audioPlayer.setFilePath(_recordedPath!);
       }
       _audioPlayer.play();
@@ -114,8 +116,13 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
       children: [
         Center(
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: AppConstants.spacingXl),
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd, vertical: AppConstants.spacingMd),
+            margin: const EdgeInsets.symmetric(
+              horizontal: AppConstants.spacingXl,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.spacingMd,
+              vertical: AppConstants.spacingMd,
+            ),
             decoration: BoxDecoration(
               color: Colors.black45,
               borderRadius: BorderRadius.circular(AppConstants.radiusMd),
@@ -127,7 +134,13 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
                     CircleAvatar(
                       radius: 20,
                       backgroundColor: Colors.blue,
-                      child: Text(_userInitials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        _userInitials,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     Positioned(
                       bottom: 0,
@@ -138,7 +151,11 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
                           color: Colors.white,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.mic, size: 10, color: Colors.black),
+                        child: const Icon(
+                          Icons.mic,
+                          size: 10,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
                   ],
@@ -151,24 +168,38 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
                           isRecording: isRecording,
                         )
                       : Text(
-                          _recordedPath != null ? 'status.preview'.tr() : '.......................................',
-                          style: const TextStyle(color: Colors.white70, fontSize: 18),
+                          _recordedPath != null
+                              ? 'status.preview'.tr()
+                              : '.......................................',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 18,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.clip,
                         ),
                 ),
                 if (_recordedPath != null)
                   IconButton(
-                    icon: Icon(_isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled),
+                    icon: Icon(
+                      _isPlaying
+                          ? Icons.pause_circle_filled
+                          : Icons.play_circle_filled,
+                    ),
                     color: Colors.white,
                     onPressed: _togglePlayback,
                   ),
                 if (isRecording)
                   Padding(
-                    padding: const EdgeInsets.only(left: AppConstants.spacingSm),
+                    padding: const EdgeInsets.only(
+                      left: AppConstants.spacingSm,
+                    ),
                     child: Text(
                       _formatDuration(_recordDuration),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
               ],

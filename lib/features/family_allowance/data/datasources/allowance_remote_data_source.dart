@@ -16,7 +16,9 @@ class AllowanceRemoteDataSource {
   final AllowanceApi _api;
 
   Future<ChildSummaryModel> getChildSummary(String childId) async {
-    final data = await _api.get('/allowance/children/${Uri.encodeComponent(childId)}/summary');
+    final data = await _api.get(
+      '/allowance/children/${Uri.encodeComponent(childId)}/summary',
+    );
     return ChildSummaryModel.fromJson(AllowanceApi.requireMap(data));
   }
 
@@ -26,7 +28,9 @@ class AllowanceRemoteDataSource {
   }
 
   Future<AllowanceSettingsModel> getChildSettings(String childId) async {
-    final data = await _api.get('/allowance/children/${Uri.encodeComponent(childId)}/settings');
+    final data = await _api.get(
+      '/allowance/children/${Uri.encodeComponent(childId)}/settings',
+    );
     return AllowanceSettingsModel.fromJson(AllowanceApi.requireMap(data));
   }
 
@@ -35,7 +39,9 @@ class AllowanceRemoteDataSource {
     return AllowanceSettingsModel.fromJson(AllowanceApi.requireMap(data));
   }
 
-  Future<AllowanceSettingsModel> updateSettings(AllowanceSettingsModel settings) async {
+  Future<AllowanceSettingsModel> updateSettings(
+    AllowanceSettingsModel settings,
+  ) async {
     final data = await _api.put(
       '/allowance/children/${Uri.encodeComponent(settings.childId)}/settings',
       body: settings.toRequestJson(),
@@ -45,23 +51,40 @@ class AllowanceRemoteDataSource {
 
   // ── US4/US7: the activity list ─────────────────────────────────────────
 
-  Future<ActivityPageModel> getMyTransactions({required String childId, String? cursor, int? limit}) async {
-    final data = await _api.get('/allowance/me/transactions', query: _page(cursor, limit));
-    return ActivityPageModel.fromJson(AllowanceApi.requireMap(data), childId: childId);
+  Future<ActivityPageModel> getMyTransactions({
+    required String childId,
+    String? cursor,
+    int? limit,
+  }) async {
+    final data = await _api.get(
+      '/allowance/me/transactions',
+      query: _page(cursor, limit),
+    );
+    return ActivityPageModel.fromJson(
+      AllowanceApi.requireMap(data),
+      childId: childId,
+    );
   }
 
-  Future<ActivityPageModel> getChildTransactions(String childId, {String? cursor, int? limit}) async {
+  Future<ActivityPageModel> getChildTransactions(
+    String childId, {
+    String? cursor,
+    int? limit,
+  }) async {
     final data = await _api.get(
       '/allowance/children/${Uri.encodeComponent(childId)}/transactions',
       query: _page(cursor, limit),
     );
-    return ActivityPageModel.fromJson(AllowanceApi.requireMap(data), childId: childId);
+    return ActivityPageModel.fromJson(
+      AllowanceApi.requireMap(data),
+      childId: childId,
+    );
   }
 
   static Map<String, dynamic> _page(String? cursor, int? limit) => {
-        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
-        if (limit != null) 'limit': limit,
-      };
+    if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    if (limit != null) 'limit': limit,
+  };
 
   // ── US6: money controls and card ────────────────────────────────────────
 
@@ -71,13 +94,24 @@ class AllowanceRemoteDataSource {
     return WalletBalanceModel.fromJson(AllowanceApi.requireMap(data));
   }
 
-  Future<MoneyMoveResultModel> topUp(String childId, Money amount, String idempotencyKey) =>
-      _move('top-ups', childId, amount, idempotencyKey);
+  Future<MoneyMoveResultModel> topUp(
+    String childId,
+    Money amount,
+    String idempotencyKey,
+  ) => _move('top-ups', childId, amount, idempotencyKey);
 
-  Future<MoneyMoveResultModel> pullBack(String childId, Money amount, String idempotencyKey) =>
-      _move('pull-backs', childId, amount, idempotencyKey);
+  Future<MoneyMoveResultModel> pullBack(
+    String childId,
+    Money amount,
+    String idempotencyKey,
+  ) => _move('pull-backs', childId, amount, idempotencyKey);
 
-  Future<MoneyMoveResultModel> _move(String route, String childId, Money amount, String key) async {
+  Future<MoneyMoveResultModel> _move(
+    String route,
+    String childId,
+    Money amount,
+    String key,
+  ) async {
     final data = await _api.post(
       '/allowance/children/${Uri.encodeComponent(childId)}/$route',
       body: {'amountHalalas': amount.halalas},
@@ -87,7 +121,9 @@ class AllowanceRemoteDataSource {
   }
 
   Future<CardInfoModel> getChildCard(String childId) async {
-    final data = await _api.get('/cards/children/${Uri.encodeComponent(childId)}');
+    final data = await _api.get(
+      '/cards/children/${Uri.encodeComponent(childId)}',
+    );
     return CardInfoModel.fromJson(AllowanceApi.requireMap(data));
   }
 
@@ -96,8 +132,12 @@ class AllowanceRemoteDataSource {
   Future<CardStatus> resumeCard(String childId) => _setCard(childId, 'resume');
 
   Future<CardStatus> _setCard(String childId, String op) async {
-    final data = await _api.post('/cards/children/${Uri.encodeComponent(childId)}/$op');
-    return CardStatus.fromWire(AllowanceApi.requireMap(data)['status'] as String?);
+    final data = await _api.post(
+      '/cards/children/${Uri.encodeComponent(childId)}/$op',
+    );
+    return CardStatus.fromWire(
+      AllowanceApi.requireMap(data)['status'] as String?,
+    );
   }
 
   // ── US3: Pay now ────────────────────────────────────────────────────────

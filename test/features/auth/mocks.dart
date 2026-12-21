@@ -10,12 +10,21 @@ import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.d
 import 'package:ciro_chat_app/features/chat/data/datasources/chat_local_data_source.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
+
 class MockAuthRemoteDataSource extends Mock implements AuthRemoteDataSource {}
+
 class MockAuthLocalDataSource extends Mock implements AuthLocalDataSource {}
+
 class MockFlutterSecureStorage extends Mock implements FlutterSecureStorage {}
+
 class MockDio extends Mock implements Dio {}
+
 class MockResponse extends Mock implements Response {}
+
 class MockSocketService extends Mock implements SocketService {}
+
 class MockChatCubit extends Mock implements ChatCubit {}
+
 class MockCallCubit extends Mock implements CallCubit {}
+
 class MockChatLocalDataSource extends Mock implements ChatLocalDataSource {}

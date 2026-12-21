@@ -70,7 +70,8 @@ class ServerFailure extends Failure {
     if (statusCode == 400 || statusCode == 401 || statusCode == 403) {
       String? message;
       if (responseData is Map) {
-        final dynamic raw = responseData['message'] ??
+        final dynamic raw =
+            responseData['message'] ??
             (responseData['error'] is Map
                 ? responseData['error']['message']
                 : null);
@@ -140,7 +141,9 @@ class AuthFailure extends Failure {
 }
 
 class ScreenShareDeniedFailure extends Failure {
-  const ScreenShareDeniedFailure([super.message = 'Screen-share permission denied']);
+  const ScreenShareDeniedFailure([
+    super.message = 'Screen-share permission denied',
+  ]);
 }
 
 class SocketFailure extends Failure {

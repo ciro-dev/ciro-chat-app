@@ -34,24 +34,27 @@ enum FuelTable {
 @lazySingleton
 class FuelLocalDataSource {
   FuelLocalDataSource(FuelEvidenceCacheManager evidenceCache)
-      : _opener = _openDefault,
-        _clearEvidenceCache = evidenceCache.emptyCache,
-        _tempDir = getTemporaryDirectory;
+    : _opener = _openDefault,
+      _clearEvidenceCache = evidenceCache.emptyCache,
+      _tempDir = getTemporaryDirectory;
 
   @visibleForTesting
   FuelLocalDataSource.withOpener(
     Future<Database> Function() opener, {
     required Future<void> Function() clearEvidenceCache,
     required Future<Directory> Function() tempDir,
-  })  : _opener = opener,
-        _clearEvidenceCache = clearEvidenceCache,
-        _tempDir = tempDir;
+  }) : _opener = opener,
+       _clearEvidenceCache = clearEvidenceCache,
+       _tempDir = tempDir;
 
   static const String databaseName = 'ciro_fuel.db';
+
   /// 2: `fuel_active_session.tank_level_before_ml`.
   /// 3: `fuel_prefs` (the Fuel home side, FR-002).
   /// 4: `fuel_cars.tag_suffix` (the owner's paired tag, FR-069).
-  static const int schemaVersion = 4;
+  /// 5: `fuel_active_session.before_reading_json`, the step 1 values this
+  /// phone sent, for the step 4 review (R40). Never the car's code (G-38).
+  static const int schemaVersion = 5;
   static const String evidenceFolder = 'fuel_evidence';
 
   final Future<Database> Function() _opener;
@@ -157,7 +160,8 @@ class FuelLocalDataSource {
       accepted_readings_json TEXT,
       started_by_owner INTEGER NOT NULL,
       saved_at INTEGER NOT NULL,
-      tank_level_before_ml INTEGER
+      tank_level_before_ml INTEGER,
+      before_reading_json TEXT
     )''',
     _prefsTable,
     '''
@@ -193,6 +197,11 @@ class FuelLocalDataSource {
     if (from < 4 && to >= 4) {
       await db.execute('ALTER TABLE fuel_cars ADD COLUMN tag_suffix TEXT');
     }
+    if (from < 5 && to >= 5) {
+      await db.execute(
+        'ALTER TABLE fuel_active_session ADD COLUMN before_reading_json TEXT',
+      );
+    }
   }
 
   Future<Database> get _database async {
@@ -218,8 +227,12 @@ class FuelLocalDataSource {
     String? orderBy,
   }) async {
     final db = await _database;
-    return db.query(table.sqlName,
-        where: where, whereArgs: whereArgs, orderBy: orderBy);
+    return db.query(
+      table.sqlName,
+      where: where,
+      whereArgs: whereArgs,
+      orderBy: orderBy,
+    );
   }
 
   Future<void> upsert(FuelTable table, List<Map<String, Object?>> rows) async {
@@ -227,8 +240,11 @@ class FuelLocalDataSource {
     final db = await _database;
     await db.transaction((txn) async {
       for (final row in rows) {
-        await txn.insert(table.sqlName, row,
-            conflictAlgorithm: ConflictAlgorithm.replace);
+        await txn.insert(
+          table.sqlName,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     });
     _emit(table);
@@ -246,15 +262,21 @@ class FuelLocalDataSource {
     await db.transaction((txn) async {
       await txn.delete(table.sqlName, where: where, whereArgs: whereArgs);
       for (final row in rows) {
-        await txn.insert(table.sqlName, row,
-            conflictAlgorithm: ConflictAlgorithm.replace);
+        await txn.insert(
+          table.sqlName,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     });
     _emit(table);
   }
 
-  Future<void> delete(FuelTable table,
-      {String? where, List<Object?>? whereArgs}) async {
+  Future<void> delete(
+    FuelTable table, {
+    String? where,
+    List<Object?>? whereArgs,
+  }) async {
     final db = await _database;
     await db.delete(table.sqlName, where: where, whereArgs: whereArgs);
     _emit(table);
@@ -262,22 +284,23 @@ class FuelLocalDataSource {
 
   Future<void> markSynced(String collection, {DateTime? at}) async {
     final db = await _database;
-    await db.insert(
-      'fuel_sync_meta',
-      {
-        'collection': collection,
-        'last_synced_at': (at ?? DateTime.now()).millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('fuel_sync_meta', {
+      'collection': collection,
+      'last_synced_at': (at ?? DateTime.now()).millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<DateTime?> lastSyncedAt(String collection) async {
     final db = await _database;
-    final rows = await db.query('fuel_sync_meta',
-        where: 'collection = ?', whereArgs: [collection]);
+    final rows = await db.query(
+      'fuel_sync_meta',
+      where: 'collection = ?',
+      whereArgs: [collection],
+    );
     if (rows.isEmpty) return null;
-    return DateTime.fromMillisecondsSinceEpoch(rows.first['last_synced_at']! as int);
+    return DateTime.fromMillisecondsSinceEpoch(
+      rows.first['last_synced_at']! as int,
+    );
   }
 
   /// The single remembered open session (FR-056), or `null`.
@@ -294,12 +317,17 @@ class FuelLocalDataSource {
   /// A choice made on this phone (not server data), or `null`. Emptied by
   /// [clearAll] with the rest.
   Future<String?> readPref(String key) async {
-    final rows = await read(FuelTable.prefs, where: 'key = ?', whereArgs: [key]);
+    final rows = await read(
+      FuelTable.prefs,
+      where: 'key = ?',
+      whereArgs: [key],
+    );
     return rows.isEmpty ? null : rows.first['value'] as String?;
   }
 
-  Future<void> writePref(String key, String value) =>
-      upsert(FuelTable.prefs, [{'key': key, 'value': value}]);
+  Future<void> writePref(String key, String value) => upsert(FuelTable.prefs, [
+    {'key': key, 'value': value},
+  ]);
 
   /// Constitution V-A step 8. Does not close [changes].
   Future<void> clearAll() async {

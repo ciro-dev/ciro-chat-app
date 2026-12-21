@@ -155,23 +155,21 @@ class ChatCubit extends Cubit<ChatState> {
       }
     };
 
-    _socketService.onMessageRead = (
-      clientMessageIds, {
-      int? readByCount,
-      int? participantCount,
-    }) {
-      // INV-2: For GROUP rooms, only promote to 'read' when all members have read.
-      // readByCount and participantCount are present only for GROUP rooms.
-      // For private chats (no counts), promote immediately (existing behaviour).
-      final shouldPromote = readByCount == null ||
-          participantCount == null ||
-          readByCount >= participantCount;
-      if (shouldPromote) {
-        for (final id in clientMessageIds) {
-          handleMessageStatusUpdate(id, MessageStatus.read);
-        }
-      }
-    };
+    _socketService.onMessageRead =
+        (clientMessageIds, {int? readByCount, int? participantCount}) {
+          // INV-2: For GROUP rooms, only promote to 'read' when all members have read.
+          // readByCount and participantCount are present only for GROUP rooms.
+          // For private chats (no counts), promote immediately (existing behaviour).
+          final shouldPromote =
+              readByCount == null ||
+              participantCount == null ||
+              readByCount >= participantCount;
+          if (shouldPromote) {
+            for (final id in clientMessageIds) {
+              handleMessageStatusUpdate(id, MessageStatus.read);
+            }
+          }
+        };
 
     _socketService.addReconnectListener(() {
       debugPrint(
@@ -200,7 +198,8 @@ class ChatCubit extends Cubit<ChatState> {
     _socketService.onGroupCallEnded = (data) {
       final roomId = data['chatRoomId']?.toString() ?? '';
       if (roomId.isEmpty) return;
-      final updated = Map<String, bool>.from(activeCallRoomIds.value)..remove(roomId);
+      final updated = Map<String, bool>.from(activeCallRoomIds.value)
+        ..remove(roomId);
       activeCallRoomIds.value = updated;
     };
 
@@ -263,7 +262,9 @@ class ChatCubit extends Cubit<ChatState> {
           knownRoom = await _localDataSource.getRoomById(incomingRoomId);
         }
         if (knownRoom == null) {
-          debugPrint('[ChatCubit] FR-031: ignoring message for unknown/left room $incomingRoomId');
+          debugPrint(
+            '[ChatCubit] FR-031: ignoring message for unknown/left room $incomingRoomId',
+          );
           return;
         }
       }
@@ -309,7 +310,8 @@ class ChatCubit extends Cubit<ChatState> {
       final String senderName;
       if (rawSender is Map) {
         senderId = (rawSender['_id'] ?? '').toString();
-        senderPhone = (rawSender['phoneNumber'] ?? data['senderPhone'] ?? '').toString();
+        senderPhone = (rawSender['phoneNumber'] ?? data['senderPhone'] ?? '')
+            .toString();
         senderName = (rawSender['name'] ?? '').toString();
       } else {
         senderId = (rawSender ?? '').toString();
@@ -355,7 +357,9 @@ class ChatCubit extends Cubit<ChatState> {
           MessageStatus.read,
         );
       } else if (isActiveRoom && !_isDeliberatelyOpen) {
-        debugPrint('[ChatCubit] Suppressed auto-markRead for ${incoming.clientMessageId} in ${incoming.roomId} (deliberateOpen=false)');
+        debugPrint(
+          '[ChatCubit] Suppressed auto-markRead for ${incoming.clientMessageId} in ${incoming.roomId} (deliberateOpen=false)',
+        );
       }
     };
 
@@ -520,7 +524,9 @@ class ChatCubit extends Cubit<ChatState> {
 
   Future<void> markRoomMessagesRead(String roomId) async {
     if (!_isDeliberatelyOpen) {
-      debugPrint('[ChatCubit] Suppressed markRoomMessagesRead for $roomId (deliberateOpen=false)');
+      debugPrint(
+        '[ChatCubit] Suppressed markRoomMessagesRead for $roomId (deliberateOpen=false)',
+      );
       return;
     }
     final messages = await _localDataSource.getRoomMessages(roomId);
@@ -1405,17 +1411,23 @@ class ChatCubit extends Cubit<ChatState> {
       final result = await _chatRepository.fetchRooms();
       await result.fold(
         (failure) {
-          debugPrint('[ChatCubit] Missed-message sync: fetchRooms failed: $failure');
+          debugPrint(
+            '[ChatCubit] Missed-message sync: fetchRooms failed: $failure',
+          );
         },
         (rooms) async {
           for (final room in rooms) {
-            final localTs = await _localDataSource.getLastMessageTimestamp(room.id);
+            final localTs = await _localDataSource.getLastMessageTimestamp(
+              room.id,
+            );
             final serverTs = room.timestamp;
             if (localTs != null && !serverTs.isAfter(localTs)) continue;
 
             final msgResult = await _chatRepository.fetchRoomMessages(room.id);
             msgResult.fold(
-              (f) => debugPrint('[ChatCubit] Missed-message fetch failed for ${room.id}: $f'),
+              (f) => debugPrint(
+                '[ChatCubit] Missed-message fetch failed for ${room.id}: $f',
+              ),
               (msgs) async {
                 // Messages picked up here arrived while we were backgrounded
                 // and never passed through onNewMessage's live socket path —
@@ -1424,7 +1436,10 @@ class ChatCubit extends Cubit<ChatState> {
                 // eventually mark the room read, jumping straight to "seen".
                 final deliveredIds = <String>[];
                 for (final msg in msgs.reversed) {
-                  await _localDataSource.saveMessage(msg, incrementUnread: true);
+                  await _localDataSource.saveMessage(
+                    msg,
+                    incrementUnread: true,
+                  );
                   if (msg.senderId != currentUserId) {
                     deliveredIds.add(msg.clientMessageId);
                   }
@@ -1435,7 +1450,9 @@ class ChatCubit extends Cubit<ChatState> {
                     messageIds: deliveredIds,
                   );
                 }
-                debugPrint('[ChatCubit] Recovered ${msgs.length} message(s) for ${room.id}');
+                debugPrint(
+                  '[ChatCubit] Recovered ${msgs.length} message(s) for ${room.id}',
+                );
               },
             );
           }
@@ -1685,7 +1702,9 @@ class ChatCubit extends Cubit<ChatState> {
 
   Future<void> leaveGroup(String roomId) async {
     final result = await _chatRepository.leaveGroup(roomId);
-    result.fold((failure) => emit(ChatError(failure.message)), (newAdmin) async {
+    result.fold((failure) => emit(ChatError(failure.message)), (
+      newAdmin,
+    ) async {
       // If a new admin was promoted, update the room's admins list in SQLite
       // so any other participant on this device sees the correct state.
       if (newAdmin != null && newAdmin.isNotEmpty) {
@@ -1701,16 +1720,13 @@ class ChatCubit extends Cubit<ChatState> {
 
   Future<void> updateGroupName(String roomId, String name) async {
     final result = await _chatRepository.updateGroup(roomId, name: name);
-    result.fold(
-      (failure) => emit(ChatError(failure.message)),
-      (_) async {
-        // Optimistic update: patch local SQLite row before server echo.
-        final room = await _localDataSource.getRoomById(roomId);
-        if (room != null) {
-          await _localDataSource.saveRoom(room.copyWith(name: name));
-        }
-      },
-    );
+    result.fold((failure) => emit(ChatError(failure.message)), (_) async {
+      // Optimistic update: patch local SQLite row before server echo.
+      final room = await _localDataSource.getRoomById(roomId);
+      if (room != null) {
+        await _localDataSource.saveRoom(room.copyWith(name: name));
+      }
+    });
   }
 
   Future<void> updateGroupAvatar(String roomId, String avatarUrl) async {
@@ -1718,15 +1734,12 @@ class ChatCubit extends Cubit<ChatState> {
       roomId,
       avatarUrl: avatarUrl,
     );
-    result.fold(
-      (failure) => emit(ChatError(failure.message)),
-      (_) async {
-        final room = await _localDataSource.getRoomById(roomId);
-        if (room != null) {
-          await _localDataSource.saveRoom(room.copyWith(avatarUrl: avatarUrl));
-        }
-      },
-    );
+    result.fold((failure) => emit(ChatError(failure.message)), (_) async {
+      final room = await _localDataSource.getRoomById(roomId);
+      if (room != null) {
+        await _localDataSource.saveRoom(room.copyWith(avatarUrl: avatarUrl));
+      }
+    });
   }
 
   /// Called when the backend broadcasts `chatRoomUpdated` (e.g. admin changed
@@ -1765,7 +1778,8 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   /// Returns true if a group call is currently active for [roomId].
-  bool hasActiveCall(String roomId) => activeCallRoomIds.value.containsKey(roomId);
+  bool hasActiveCall(String roomId) =>
+      activeCallRoomIds.value.containsKey(roomId);
 
   @override
   Future<void> close() {

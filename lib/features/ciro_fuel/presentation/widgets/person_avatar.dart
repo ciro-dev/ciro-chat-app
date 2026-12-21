@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import 'fuel_style.dart';
 import '../../../../core/utils/url_utils.dart';
+import 'fuel_style.dart';
 
 /// A person's photo, or their first letter when there is none.
 class PersonAvatar extends StatelessWidget {
@@ -24,7 +24,11 @@ class PersonAvatar extends StatelessWidget {
       color: FuelColors.primaryLight,
       alignment: Alignment.center,
       child: initial == null
-          ? Icon(Icons.person_outline, size: size * 0.55, color: FuelColors.primary)
+          ? Icon(
+              Icons.person_outline,
+              size: size * 0.55,
+              color: FuelColors.primary,
+            )
           : Text(
               initial,
               style: TextStyle(

@@ -19,7 +19,9 @@ void main() {
   setUp(() {
     mockRepository = MockReelsRepository();
     mockAuthLocalDataSource = MockAuthLocalDataSource();
-    getIt.registerSingleton<ReelsInteractionCubit>(ReelsInteractionCubit(mockRepository));
+    getIt.registerSingleton<ReelsInteractionCubit>(
+      ReelsInteractionCubit(mockRepository),
+    );
     getIt.registerSingleton<AuthLocalDataSource>(mockAuthLocalDataSource);
   });
 
@@ -30,7 +32,9 @@ void main() {
 
   group('RepostButton (FR-073, v4)', () {
     testWidgets('hides itself on the viewer\'s own reel', (tester) async {
-      when(() => mockAuthLocalDataSource.getUserId()).thenAnswer((_) async => 'creator-1');
+      when(
+        () => mockAuthLocalDataSource.getUserId(),
+      ).thenAnswer((_) async => 'creator-1');
 
       await tester.pumpWidget(
         const MaterialApp(
@@ -45,7 +49,9 @@ void main() {
     });
 
     testWidgets('renders on another creator\'s reel', (tester) async {
-      when(() => mockAuthLocalDataSource.getUserId()).thenAnswer((_) async => 'viewer-1');
+      when(
+        () => mockAuthLocalDataSource.getUserId(),
+      ).thenAnswer((_) async => 'viewer-1');
 
       await tester.pumpWidget(
         const MaterialApp(

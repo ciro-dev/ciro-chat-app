@@ -19,7 +19,8 @@ class VoiceWaveformGeometry {
           _listEquals(samples, other.samples);
 
   @override
-  int get hashCode => messageId.hashCode ^ duration.hashCode ^ samples.length.hashCode;
+  int get hashCode =>
+      messageId.hashCode ^ duration.hashCode ^ samples.length.hashCode;
 
   static bool _listEquals(List<double> a, List<double> b) {
     if (a.length != b.length) return false;

@@ -45,7 +45,8 @@ class MapUserModel {
       longitude: lng,
       latitude: lat,
       lastUpdatedAt: rawUpdatedAt != null
-          ? DateTime.tryParse(rawUpdatedAt) ?? DateTime.fromMillisecondsSinceEpoch(0)
+          ? DateTime.tryParse(rawUpdatedAt) ??
+                DateTime.fromMillisecondsSinceEpoch(0)
           : DateTime.fromMillisecondsSinceEpoch(0),
       groupIds: ((json['sharedGroupIds'] as List?) ?? const [])
           .map((e) => e.toString())

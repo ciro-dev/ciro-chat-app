@@ -34,8 +34,14 @@ class SettingsDraft extends Equatable {
   });
 
   @override
-  List<Object?> get props =>
-      [monthly, dailyLimit, perPurchaseMax, payoutDay, blockedCategories, purchaseNotifications];
+  List<Object?> get props => [
+    monthly,
+    dailyLimit,
+    perPurchaseMax,
+    payoutDay,
+    blockedCategories,
+    purchaseNotifications,
+  ];
 }
 
 class ChildSettingsState extends Equatable {
@@ -59,13 +65,12 @@ class ChildSettingsState extends Equatable {
     Map<SettingsField, String>? fieldErrors,
     String? errorCode,
     bool clearError = false,
-  }) =>
-      ChildSettingsState(
-        status: status ?? this.status,
-        settings: settings ?? this.settings,
-        fieldErrors: fieldErrors ?? this.fieldErrors,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-      );
+  }) => ChildSettingsState(
+    status: status ?? this.status,
+    settings: settings ?? this.settings,
+    fieldErrors: fieldErrors ?? this.fieldErrors,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+  );
 
   @override
   List<Object?> get props => [status, settings, fieldErrors, errorCode];
@@ -75,7 +80,8 @@ class ChildSettingsState extends Equatable {
 /// needs the device unlock first (constitution III, FR-014).
 @injectable
 class ChildSettingsCubit extends Cubit<ChildSettingsState> {
-  ChildSettingsCubit(this._repository, this._gate) : super(const ChildSettingsState());
+  ChildSettingsCubit(this._repository, this._gate)
+    : super(const ChildSettingsState());
 
   final AllowanceRepository _repository;
   final BiometricGateService _gate;
@@ -88,10 +94,14 @@ class ChildSettingsCubit extends Cubit<ChildSettingsState> {
     _sub = _repository.watchSettings(childId).listen((settings) {
       if (settings == null) return;
       final busy = state.status == ChildSettingsStatus.saving;
-      emit(state.copyWith(
-        settings: settings,
-        status: busy || state.status == ChildSettingsStatus.saved ? state.status : ChildSettingsStatus.ready,
-      ));
+      emit(
+        state.copyWith(
+          settings: settings,
+          status: busy || state.status == ChildSettingsStatus.saved
+              ? state.status
+              : ChildSettingsStatus.ready,
+        ),
+      );
     });
     _refresh(childId);
   }
@@ -99,17 +109,16 @@ class ChildSettingsCubit extends Cubit<ChildSettingsState> {
   Future<void> _refresh(String childId) async {
     final result = await _repository.refreshChildSettings(childId);
     if (isClosed) return;
-    result.fold(
-      (failure) {
-        if (state.settings == null) {
-          emit(state.copyWith(
+    result.fold((failure) {
+      if (state.settings == null) {
+        emit(
+          state.copyWith(
             status: ChildSettingsStatus.failure,
             errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
-          ));
-        }
-      },
-      (_) {},
-    );
+          ),
+        );
+      }
+    }, (_) {});
   }
 
   Future<void> retry() async {
@@ -152,7 +161,13 @@ class ChildSettingsCubit extends Cubit<ChildSettingsState> {
 
     final errors = validate(draft);
     if (errors.isNotEmpty) {
-      emit(state.copyWith(status: ChildSettingsStatus.ready, fieldErrors: errors, clearError: true));
+      emit(
+        state.copyWith(
+          status: ChildSettingsStatus.ready,
+          fieldErrors: errors,
+          clearError: true,
+        ),
+      );
       return;
     }
     emit(state.copyWith(fieldErrors: const {}, clearError: true));
@@ -164,7 +179,12 @@ class ChildSettingsCubit extends Cubit<ChildSettingsState> {
       return;
     }
     if (gate == BiometricResult.unavailable) {
-      emit(state.copyWith(status: ChildSettingsStatus.failure, errorCode: 'BIOMETRIC_UNAVAILABLE'));
+      emit(
+        state.copyWith(
+          status: ChildSettingsStatus.failure,
+          errorCode: 'BIOMETRIC_UNAVAILABLE',
+        ),
+      );
       return;
     }
 
@@ -185,15 +205,22 @@ class ChildSettingsCubit extends Cubit<ChildSettingsState> {
     result.fold(
       (failure) {
         final code = allowanceErrorCodeOf(failure) ?? 'generic';
-        emit(state.copyWith(
-          status: ChildSettingsStatus.failure,
-          errorCode: code,
-          fieldErrors: code == 'PER_PURCHASE_ABOVE_DAILY_LIMIT'
-              ? const {SettingsField.perPurchaseMax: 'PER_PURCHASE_ABOVE_DAILY_LIMIT'}
-              : null,
-        ));
+        emit(
+          state.copyWith(
+            status: ChildSettingsStatus.failure,
+            errorCode: code,
+            fieldErrors: code == 'PER_PURCHASE_ABOVE_DAILY_LIMIT'
+                ? const {
+                    SettingsField.perPurchaseMax:
+                        'PER_PURCHASE_ABOVE_DAILY_LIMIT',
+                  }
+                : null,
+          ),
+        );
       },
-      (saved) => emit(state.copyWith(status: ChildSettingsStatus.saved, settings: saved)),
+      (saved) => emit(
+        state.copyWith(status: ChildSettingsStatus.saved, settings: saved),
+      ),
     );
   }
 

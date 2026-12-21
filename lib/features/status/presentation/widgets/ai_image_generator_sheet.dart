@@ -43,7 +43,9 @@ class _AIImageGeneratorSheetState extends State<AIImageGeneratorSheet> {
     });
 
     try {
-      final result = await widget.onGenerate(prompt).timeout(const Duration(seconds: 15));
+      final result = await widget
+          .onGenerate(prompt)
+          .timeout(const Duration(seconds: 15));
       if (mounted) {
         setState(() {
           _isGenerating = false;
@@ -74,18 +76,23 @@ class _AIImageGeneratorSheetState extends State<AIImageGeneratorSheet> {
           Container(
             width: 40,
             height: 4,
-            margin: const EdgeInsets.only(top: AppConstants.spacingSm, bottom: AppConstants.spacingMd),
+            margin: const EdgeInsets.only(
+              top: AppConstants.spacingSm,
+              bottom: AppConstants.spacingMd,
+            ),
             decoration: BoxDecoration(
               color: Colors.grey.withOpacity(0.3),
               borderRadius: BorderRadius.circular(AppConstants.radiusPill),
             ),
           ),
-          
+
           Text(
             'status.create_any_image'.tr(),
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
-          
+
           const SizedBox(height: AppConstants.spacingMd),
 
           Expanded(
@@ -101,57 +108,72 @@ class _AIImageGeneratorSheetState extends State<AIImageGeneratorSheet> {
                     ),
                   )
                 : _result != null
-                    ? Column(
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppConstants.spacingMd),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-                                child: Image.network(_result!.imageUrl, fit: BoxFit.cover),
-                              ),
+                ? Column(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppConstants.spacingMd),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.radiusLg,
+                            ),
+                            child: Image.network(
+                              _result!.imageUrl,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.all(AppConstants.spacingMd),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () => setState(() => _result = null),
-                                    child: const Text('Try Again'),
-                                  ),
-                                ),
-                                const SizedBox(width: AppConstants.spacingMd),
-                                Expanded(
-                                  child: ElevatedButton(
-                                    onPressed: () => widget.onImageSelected(_result!.imageUrl),
-                                    child: const Text('Use Image'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        ],
-                      )
-                    : GridView.builder(
+                        ),
+                      ),
+                      Padding(
                         padding: const EdgeInsets.all(AppConstants.spacingMd),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => setState(() => _result = null),
+                                child: const Text('Try Again'),
+                              ),
+                            ),
+                            const SizedBox(width: AppConstants.spacingMd),
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: () =>
+                                    widget.onImageSelected(_result!.imageUrl),
+                                child: const Text('Use Image'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.all(AppConstants.spacingMd),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           crossAxisSpacing: AppConstants.spacingSm,
                           mainAxisSpacing: AppConstants.spacingSm,
                         ),
-                        itemCount: 4, // 4 placeholders/inspirations
-                        itemBuilder: (context, index) {
-                          return Container(
-                            decoration: BoxDecoration(
-                              color: Colors.grey[200],
-                              borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                            ),
-                            child: const Center(child: Icon(Icons.image, color: Colors.grey, size: 48)),
-                          );
-                        },
-                      ),
+                    itemCount: 4, // 4 placeholders/inspirations
+                    itemBuilder: (context, index) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: Colors.grey[200],
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.radiusMd,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.image,
+                            color: Colors.grey,
+                            size: 48,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
 
           if (_error != null)
@@ -165,7 +187,9 @@ class _AIImageGeneratorSheetState extends State<AIImageGeneratorSheet> {
               padding: EdgeInsets.only(
                 left: AppConstants.spacingMd,
                 right: AppConstants.spacingMd,
-                bottom: MediaQuery.of(context).viewInsets.bottom + AppConstants.spacingMd,
+                bottom:
+                    MediaQuery.of(context).viewInsets.bottom +
+                    AppConstants.spacingMd,
               ),
               child: Row(
                 children: [
@@ -177,10 +201,15 @@ class _AIImageGeneratorSheetState extends State<AIImageGeneratorSheet> {
                         filled: true,
                         fillColor: Colors.grey.withOpacity(0.1),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppConstants.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.radiusPill,
+                          ),
                           borderSide: BorderSide.none,
                         ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
                       ),
                       onSubmitted: (_) => _generateImage(),
                     ),

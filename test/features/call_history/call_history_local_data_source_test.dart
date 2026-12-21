@@ -24,16 +24,19 @@ const _schema = '''
   )
 ''';
 
-CallHistoryRecordModel _record(String id, {int startedAt = 0, String contactName = 'Alice'}) =>
-    CallHistoryRecordModel(
-      id: id,
-      contactUserId: id,
-      contactName: contactName,
-      direction: CallDirection.incoming,
-      outcome: CallOutcome.answered,
-      callType: CallType.voice,
-      startedAt: startedAt,
-    );
+CallHistoryRecordModel _record(
+  String id, {
+  int startedAt = 0,
+  String contactName = 'Alice',
+}) => CallHistoryRecordModel(
+  id: id,
+  contactUserId: id,
+  contactName: contactName,
+  direction: CallDirection.incoming,
+  outcome: CallOutcome.answered,
+  callType: CallType.voice,
+  startedAt: startedAt,
+);
 
 void main() {
   setUpAll(() {
@@ -57,42 +60,55 @@ void main() {
     await db.close();
   });
 
-  test('add() then getAll() returns the inserted record sorted by started_at DESC', () async {
-    await dataSource.add(_record('a', startedAt: 100));
-    await dataSource.add(_record('b', startedAt: 200, contactName: 'Bob'));
+  test(
+    'add() then getAll() returns the inserted record sorted by started_at DESC',
+    () async {
+      await dataSource.add(_record('a', startedAt: 100));
+      await dataSource.add(_record('b', startedAt: 200, contactName: 'Bob'));
 
-    final all = await dataSource.getAll();
-    expect(all.map((r) => r.id), ['b', 'a']);
-  });
+      final all = await dataSource.getAll();
+      expect(all.map((r) => r.id), ['b', 'a']);
+    },
+  );
 
   test('add() is idempotent on id (INSERT OR REPLACE)', () async {
     await dataSource.add(_record('a', startedAt: 100, contactName: 'Alice'));
-    await dataSource.add(_record('a', startedAt: 100, contactName: 'Alice Updated'));
+    await dataSource.add(
+      _record('a', startedAt: 100, contactName: 'Alice Updated'),
+    );
 
     final all = await dataSource.getAll();
     expect(all.length, 1);
     expect(all.single.contactName, 'Alice Updated');
   });
 
-  test('search() filters by contact name (case-insensitive substring)', () async {
-    await dataSource.add(_record('a', contactName: 'Alice'));
-    await dataSource.add(_record('b', contactName: 'Bob'));
+  test(
+    'search() filters by contact name (case-insensitive substring)',
+    () async {
+      await dataSource.add(_record('a', contactName: 'Alice'));
+      await dataSource.add(_record('b', contactName: 'Bob'));
 
-    final results = await dataSource.search('ali');
-    expect(results.map((r) => r.contactName), ['Alice']);
-  });
+      final results = await dataSource.search('ali');
+      expect(results.map((r) => r.contactName), ['Alice']);
+    },
+  );
 
-  test('watchAll() emits the current snapshot, then a new snapshot after add()', () async {
-    await dataSource.add(_record('a', contactName: 'Alice'));
+  test(
+    'watchAll() emits the current snapshot, then a new snapshot after add()',
+    () async {
+      await dataSource.add(_record('a', contactName: 'Alice'));
 
-    final emissions = <int>[];
-    final sub = dataSource.watchAll().listen((records) => emissions.add(records.length));
+      final emissions = <int>[];
+      final sub = dataSource.watchAll().listen(
+        (records) => emissions.add(records.length),
+      );
 
-    await Future<void>.delayed(Duration.zero);
-    await dataSource.add(_record('b', contactName: 'Bob'));
-    await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      await dataSource.add(_record('b', contactName: 'Bob'));
+      await Future<void>.delayed(Duration.zero);
 
-    expect(emissions, [1, 2]);
-    await sub.cancel();
-  });
+      expect(emissions, [1, 2]);
+      await sub.cancel();
+    },
+  );
 }

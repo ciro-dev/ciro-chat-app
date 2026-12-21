@@ -5,15 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../repositories/repo_test_harness.dart';
 
-Map<String, dynamic> record(String id, String car, String category, String at) =>
-    {
-      'id': id,
-      'ownerId': 'o1',
-      'carId': car,
-      'category': category,
-      'createdAt': at,
-      'updatedAt': at,
-    };
+Map<String, dynamic> record(
+  String id,
+  String car,
+  String category,
+  String at,
+) => {
+  'id': id,
+  'ownerId': 'o1',
+  'carId': car,
+  'category': category,
+  'createdAt': at,
+  'updatedAt': at,
+};
 
 void main() {
   test('a car ownership record', () {

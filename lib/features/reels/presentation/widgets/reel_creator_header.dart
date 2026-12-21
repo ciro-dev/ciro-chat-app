@@ -22,8 +22,9 @@ class ReelCreatorHeader extends StatelessWidget {
           CircleAvatar(
             radius: 18,
             backgroundColor: Colors.grey.shade800,
-            backgroundImage:
-                creator.avatarUrl.isEmpty ? null : CachedNetworkImageProvider(creator.avatarUrl),
+            backgroundImage: creator.avatarUrl.isEmpty
+                ? null
+                : CachedNetworkImageProvider(creator.avatarUrl),
             child: creator.avatarUrl.isEmpty
                 ? const Icon(Icons.person, color: Colors.white70, size: 18)
                 : null,

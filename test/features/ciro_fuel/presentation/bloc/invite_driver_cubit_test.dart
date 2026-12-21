@@ -23,14 +23,15 @@ void main() {
   late StreamController<Car?> carStream;
   late InviteDriverCubit cubit;
 
-  ChatSession contact(String id, String name, {String phone = ''}) => ChatSession(
-    id: id,
-    name: name,
-    lastMessage: '',
-    timestamp: DateTime.utc(2026),
-    avatarUrl: '',
-    phoneNumber: phone,
-  );
+  ChatSession contact(String id, String name, {String phone = ''}) =>
+      ChatSession(
+        id: id,
+        name: name,
+        lastMessage: '',
+        timestamp: DateTime.utc(2026),
+        avatarUrl: '',
+        phoneNumber: phone,
+      );
 
   Car car({List<String> drivers = const []}) => Car(
     id: 'c1',
@@ -75,33 +76,36 @@ void main() {
     verify(() => contacts.syncContacts()).called(1);
   });
 
-  test('the owner, current drivers and people already invited are hidden', () async {
-    await cubit.open('c1');
-    carStream.add(car(drivers: ['d1']));
-    drivers.sent.add([
-      invitation(
-        id: 's1',
-        direction: InvitationDirection.sent,
-        driverId: 'd2',
-      ),
-      // Rejected: can be invited again.
-      invitation(
-        id: 's2',
-        direction: InvitationDirection.sent,
-        driverId: 'd3',
-        status: InvitationStatus.rejected,
-      ),
-      // Pending for another car: no effect here.
-      invitation(
-        id: 's3',
-        direction: InvitationDirection.sent,
-        driverId: 'd3',
-        carId: 'other',
-      ),
-    ]);
-    await pump();
-    expect(cubit.state.visible.map((c) => c.userId), ['d3']);
-  });
+  test(
+    'the owner, current drivers and people already invited are hidden',
+    () async {
+      await cubit.open('c1');
+      carStream.add(car(drivers: ['d1']));
+      drivers.sent.add([
+        invitation(
+          id: 's1',
+          direction: InvitationDirection.sent,
+          driverId: 'd2',
+        ),
+        // Rejected: can be invited again.
+        invitation(
+          id: 's2',
+          direction: InvitationDirection.sent,
+          driverId: 'd3',
+          status: InvitationStatus.rejected,
+        ),
+        // Pending for another car: no effect here.
+        invitation(
+          id: 's3',
+          direction: InvitationDirection.sent,
+          driverId: 'd3',
+          carId: 'other',
+        ),
+      ]);
+      await pump();
+      expect(cubit.state.visible.map((c) => c.userId), ['d3']);
+    },
+  );
 
   test('search filters by name and phone', () async {
     await cubit.open('c1');
@@ -116,14 +120,16 @@ void main() {
   });
 
   test('a refused permission is reported apart from a failed sync', () async {
-    when(() => contacts.syncContacts()).thenThrow(
-      Exception('Contact permission denied'),
-    );
+    when(
+      () => contacts.syncContacts(),
+    ).thenThrow(Exception('Contact permission denied'));
     await cubit.open('c1');
     expect(cubit.state.contactsDenied, isTrue);
     expect(cubit.state.contactsFailed, isFalse);
 
-    when(() => contacts.syncContacts()).thenThrow(Exception('Failed to synchronize'));
+    when(
+      () => contacts.syncContacts(),
+    ).thenThrow(Exception('Failed to synchronize'));
     await cubit.loadContacts();
     expect(cubit.state.contactsDenied, isFalse);
     expect(cubit.state.contactsFailed, isTrue);
@@ -141,13 +147,16 @@ void main() {
     expect(cubit.state.sendingId, isNull);
   });
 
-  test('send is online-only: offline shows the error and sends nothing', () async {
-    await cubit.open('c1');
-    drivers.failure = const FuelFailure(FuelErrorCode.offline);
-    await cubit.invite(cubit.state.contacts.first);
-    expect(cubit.state.error, FuelErrorCode.offline);
-    expect(cubit.state.sentCount, 0);
-  });
+  test(
+    'send is online-only: offline shows the error and sends nothing',
+    () async {
+      await cubit.open('c1');
+      drivers.failure = const FuelFailure(FuelErrorCode.offline);
+      await cubit.invite(cubit.state.contacts.first);
+      expect(cubit.state.error, FuelErrorCode.offline);
+      expect(cubit.state.sentCount, 0);
+    },
+  );
 
   test('inviteExists is shown as such', () async {
     await cubit.open('c1');

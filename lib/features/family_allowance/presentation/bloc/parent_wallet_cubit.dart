@@ -28,13 +28,12 @@ class ParentWalletState extends Equatable {
     bool? refreshing,
     String? errorCode,
     bool clearError = false,
-  }) =>
-      ParentWalletState(
-        wallet: clearWallet ? null : (wallet ?? this.wallet),
-        loaded: loaded ?? this.loaded,
-        refreshing: refreshing ?? this.refreshing,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-      );
+  }) => ParentWalletState(
+    wallet: clearWallet ? null : (wallet ?? this.wallet),
+    loaded: loaded ?? this.loaded,
+    refreshing: refreshing ?? this.refreshing,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+  );
 
   @override
   List<Object?> get props => [wallet, loaded, refreshing, errorCode];
@@ -54,7 +53,13 @@ class ParentWalletCubit extends Cubit<ParentWalletState> {
   void start() {
     if (_sub != null) return;
     _sub = _repository.watchParentWallet().listen((wallet) {
-      emit(state.copyWith(wallet: wallet, clearWallet: wallet == null, loaded: true));
+      emit(
+        state.copyWith(
+          wallet: wallet,
+          clearWallet: wallet == null,
+          loaded: true,
+        ),
+      );
     });
     refresh();
   }
@@ -64,12 +69,16 @@ class ParentWalletCubit extends Cubit<ParentWalletState> {
     final result = await _repository.refreshMyWallet();
     if (isClosed) return;
     result.fold(
-      (failure) => emit(state.copyWith(
-        refreshing: false,
-        loaded: true,
-        errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
-      )),
-      (_) => emit(state.copyWith(refreshing: false, loaded: true, clearError: true)),
+      (failure) => emit(
+        state.copyWith(
+          refreshing: false,
+          loaded: true,
+          errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
+        ),
+      ),
+      (_) => emit(
+        state.copyWith(refreshing: false, loaded: true, clearError: true),
+      ),
     );
   }
 

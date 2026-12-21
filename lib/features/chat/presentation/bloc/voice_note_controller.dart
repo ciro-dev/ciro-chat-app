@@ -24,7 +24,7 @@ class VoiceNoteController {
     _currentPlayer = controller;
     _currentlyPlayingId = messageId;
     currentlyPlayingIdNotifier.value = messageId;
-    
+
     try {
       await controller.setFinishMode(finishMode: FinishMode.pause);
       await controller.startPlayer();

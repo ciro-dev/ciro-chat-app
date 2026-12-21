@@ -51,11 +51,17 @@ void main() {
     final key = repo.newKey();
     expect(key, isNotEmpty);
     expect(
-      failureOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: key)).code,
+      failureOf(
+        await repo.checkout(amountHalalas: 5000, idempotencyKey: key),
+      ).code,
       FuelErrorCode.checkoutEmailRequired,
     );
     final c = checkoutOf(
-      await repo.checkout(amountHalalas: 5000, idempotencyKey: key, email: 'a@b.co'),
+      await repo.checkout(
+        amountHalalas: 5000,
+        idempotencyKey: key,
+        email: 'a@b.co',
+      ),
     );
     expect(c.redirectUrl, Uri.parse('https://pay.edfapay.com/x'));
     expect(keys, [key, key]);
@@ -68,7 +74,11 @@ void main() {
       return Reply.ok(ok('pending'));
     };
     await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k');
-    await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k', email: 'a@b.co');
+    await repo.checkout(
+      amountHalalas: 5000,
+      idempotencyKey: 'k',
+      email: 'a@b.co',
+    );
     expect(bodies, [
       {'amountHalalas': 5000},
       {'amountHalalas': 5000, 'email': 'a@b.co'},
@@ -84,7 +94,9 @@ void main() {
       ),
     );
     expect(
-      failureOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k')).code,
+      failureOf(
+        await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'),
+      ).code,
       FuelErrorCode.checkoutProfileIncomplete,
     );
   });
@@ -94,10 +106,15 @@ void main() {
     h.adapter.routes['POST /ciro-fuel-payment/checkout'] = (o) {
       keys.add(o.headers['Idempotency-Key'] as String?);
       return keys.length == 1
-          ? Reply.error(409, 'Idempotency key was already used with a different amount')
+          ? Reply.error(
+              409,
+              'Idempotency key was already used with a different amount',
+            )
           : Reply.ok(ok('pending', redirect: 'https://pay.edfapay.com/x'));
     };
-    final c = checkoutOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'old'));
+    final c = checkoutOf(
+      await repo.checkout(amountHalalas: 5000, idempotencyKey: 'old'),
+    );
     expect(c.status, TopUpStatus.pending);
     expect(keys.first, 'old');
     expect(keys.last, isNot('old'));
@@ -114,7 +131,9 @@ void main() {
             )
           : Reply.ok(ok('pending', redirect: 'https://pay.edfapay.com/x'));
     };
-    checkoutOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'same'));
+    checkoutOf(
+      await repo.checkout(amountHalalas: 5000, idempotencyKey: 'same'),
+    );
     expect(keys, ['same', 'same', 'same']);
   });
 
@@ -127,44 +146,66 @@ void main() {
       ),
     );
     repo.inProgressRetries = 2;
-    final f = failureOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'));
+    final f = failureOf(
+      await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'),
+    );
     expect(f.statusCode, 409);
     expect(h.adapter.calls, hasLength(3));
   });
 
   test('502 with a paymentId → checkoutUncertain carrying the id', () async {
     h.adapter.routes['POST /ciro-fuel-payment/checkout'] = (_) => _Uncertain();
-    final f = failureOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'));
+    final f = failureOf(
+      await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'),
+    );
     expect(f.code, FuelErrorCode.checkoutUncertain);
     expect(f.paymentId, 'p9');
   });
 
   test('502 without a paymentId, or 503 → checkoutUnavailable', () async {
-    h.adapter.on('POST /ciro-fuel-payment/checkout', Reply.error(502, 'EdfaPay rejected checkout initialization'));
+    h.adapter.on(
+      'POST /ciro-fuel-payment/checkout',
+      Reply.error(502, 'EdfaPay rejected checkout initialization'),
+    );
     expect(
-      failureOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k')).code,
+      failureOf(
+        await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'),
+      ).code,
       FuelErrorCode.checkoutUnavailable,
     );
-    h.adapter.on('POST /ciro-fuel-payment/checkout', Reply.error(503, 'EdfaPay checkout is not configured'));
+    h.adapter.on(
+      'POST /ciro-fuel-payment/checkout',
+      Reply.error(503, 'EdfaPay checkout is not configured'),
+    );
     expect(
-      failureOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k')).code,
+      failureOf(
+        await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'),
+      ).code,
       FuelErrorCode.checkoutUnavailable,
     );
   });
 
-  test('status: 404 → notFound, offline → offline, found → the checkout', () async {
-    h.adapter.on('GET /ciro-fuel-payment/p1', Reply.error(404, 'Payment order not found'));
-    expect(failureOf(await repo.status('p1')).code, FuelErrorCode.notFound);
-    h.adapter.on('GET /ciro-fuel-payment/p1', Reply.offline());
-    expect(failureOf(await repo.status('p1')).code, FuelErrorCode.offline);
-    h.adapter.on('GET /ciro-fuel-payment/p1', Reply.ok(ok('completed')));
-    expect(checkoutOf(await repo.status('p1')).status, TopUpStatus.completed);
-  });
+  test(
+    'status: 404 → notFound, offline → offline, found → the checkout',
+    () async {
+      h.adapter.on(
+        'GET /ciro-fuel-payment/p1',
+        Reply.error(404, 'Payment order not found'),
+      );
+      expect(failureOf(await repo.status('p1')).code, FuelErrorCode.notFound);
+      h.adapter.on('GET /ciro-fuel-payment/p1', Reply.offline());
+      expect(failureOf(await repo.status('p1')).code, FuelErrorCode.offline);
+      h.adapter.on('GET /ciro-fuel-payment/p1', Reply.ok(ok('completed')));
+      expect(checkoutOf(await repo.status('p1')).status, TopUpStatus.completed);
+    },
+  );
 
   test('checkout offline → offline', () async {
     h.adapter.on('POST /ciro-fuel-payment/checkout', Reply.offline());
     expect(
-      failureOf(await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k')).code,
+      failureOf(
+        await repo.checkout(amountHalalas: 5000, idempotencyKey: 'k'),
+      ).code,
       FuelErrorCode.offline,
     );
   });
@@ -179,7 +220,8 @@ class _Uncertain extends Reply {
     'success': false,
     'statusCode': 502,
     'message': {
-      'message': 'EdfaPay checkout outcome is unknown; check the payment status',
+      'message':
+          'EdfaPay checkout outcome is unknown; check the payment status',
       'paymentId': 'p9',
     },
   };

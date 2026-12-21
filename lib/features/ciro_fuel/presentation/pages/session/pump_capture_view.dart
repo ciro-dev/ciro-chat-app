@@ -5,11 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../../domain/entities/readings.dart';
 import '../../../domain/services/guide_box.dart';
-import '../../bloc/pump_capture_cubit.dart';
 import '../../bloc/capture_state.dart';
+import '../../bloc/pump_capture_cubit.dart';
 import '../../widgets/locked_values_panel.dart';
 import '../../widgets/pump_warning_list.dart';
 import '../../widgets/read_tips_sheet.dart';
+import '../../widgets/suspected_photo_banner.dart';
 import 'capture_screen.dart';
 
 /// Step 2, after fueling: scan liters, price and total on the pump display,
@@ -25,7 +26,7 @@ class PumpCaptureView extends StatelessWidget {
     return CaptureScreen<PumpCaptureCubit, PumpReading>(
       title: 'fuel.capture.pump_title'.tr(),
       step: 2,
-      lockedTitle: 'fuel.capture.review_title'.tr(),
+      lockedTitle: 'fuel.capture.pump_review_title'.tr(),
       box: GuideBox.pump,
       fields: const [ScanField.liters, ScanField.unitPrice, ScanField.total],
       hint: 'fuel.capture.hint_pump'.tr(),
@@ -34,6 +35,8 @@ class PumpCaptureView extends StatelessWidget {
       previewBuilder: previewBuilder,
       lockedBuilder: (context, locked) {
         final cubit = context.read<PumpCaptureCubit>();
+        final suspected = locked.reading.photoSuspected;
+        final review = locked.review != ReviewMark.none;
         return LockedValuesPanel.pump(
           pumpReading: locked.reading,
           carFuelType: locked.carFuelType,
@@ -43,11 +46,17 @@ class PumpCaptureView extends StatelessWidget {
           priceChecked: locked.priceChecked,
           onRescan: cubit.rescan,
           onContinue: cubit.submit,
+          continueLabel: 'fuel.capture.next_photograph_odometer'.tr(),
           sending: locked.submit is SubmitSending,
           error: locked.submit is SubmitFailed
               ? (locked.submit as SubmitFailed).code
               : null,
-          slots: [PumpWarningList(warnings: locked.warnings)],
+          photoSuspected: suspected,
+          ownerReview: review,
+          slots: [
+            if (suspected) SuspectedPhotoNotice(ownerReview: review),
+            PumpWarningList(warnings: locked.warnings),
+          ],
         );
       },
     );

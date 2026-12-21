@@ -1,21 +1,23 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/routing/app_router.dart';
-import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/car.dart';
 import '../../../domain/entities/fuel_enums.dart';
-import '../../../domain/rules/liters_display.dart';
-import '../../bloc/car_detail_cubit.dart';
 import '../../../domain/entities/person.dart';
 import '../../../domain/entities/transaction_item.dart';
+import '../../../domain/rules/liters_display.dart';
+import '../../bloc/car_detail_cubit.dart';
 import '../../widgets/car_photo.dart';
 import '../../widgets/driver_tile.dart';
+import '../../widgets/fuel_assets.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/info_row.dart';
 import '../../widgets/transaction_tile.dart';
 
@@ -81,9 +83,7 @@ class CarDetailPage extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('fuel.drivers.remove_title'.tr()),
-        content: Text(
-          'fuel.drivers.remove_body'.tr(namedArgs: {'name': name}),
-        ),
+        content: Text('fuel.drivers.remove_body'.tr(namedArgs: {'name': name})),
         actions: [
           TextButton(
             key: const ValueKey('remove-cancel'),
@@ -152,7 +152,11 @@ class CarDetailPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: FuelColors.background,
           appBar: FuelAppBar(
-            title: Text(car == null ? 'fuel.common.title'.tr() : '${car.brand} ${car.model}'),
+            title: Text(
+              car == null
+                  ? 'fuel.common.title'.tr()
+                  : '${car.brand} ${car.model}',
+            ),
           ),
           body: FuelPageText(
             child: car == null
@@ -164,7 +168,9 @@ class CarDetailPage extends StatelessWidget {
                               FuelErrorText(state.error!),
                               TextButton(
                                 key: const ValueKey('detail-retry'),
-                                onPressed: context.read<CarDetailCubit>().refresh,
+                                onPressed: context
+                                    .read<CarDetailCubit>()
+                                    .refresh,
                                 child: Text('fuel.common.retry'.tr()),
                               ),
                             ],
@@ -176,18 +182,21 @@ class CarDetailPage extends StatelessWidget {
                     state: state,
                     onChangeCategory: () => _pickCategory(context, car),
                     onEdit: () async {
-                      await context.push<Car>(AppRouterName.fuelCarEditPath(car.id));
+                      await context.push<Car>(
+                        AppRouterName.fuelCarEditPath(car.id),
+                      );
                     },
                     onDelete: () => _confirmDelete(context),
                     // Pairing scans the tag on the edit form (FR-069).
                     onPairTag: () async {
-                      await context.push<Car>(AppRouterName.fuelCarEditPath(car.id));
+                      await context.push<Car>(
+                        AppRouterName.fuelCarEditPath(car.id),
+                      );
                     },
                     onUnpairTag: () => _confirmUnpair(context),
                     onRemoveDriver: (d) => _confirmRemove(context, d),
-                    onInvite: () => context.push(
-                      AppRouterName.fuelCarInvitePath(car.id),
-                    ),
+                    onInvite: () =>
+                        context.push(AppRouterName.fuelCarInvitePath(car.id)),
                   ),
           ),
         );
@@ -224,7 +233,7 @@ class _Body extends StatelessWidget {
     final isOwner = state.isOwner;
     final tank = car.tankCapacityMl;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: FuelSizes.page,
       children: [
         Center(child: CarPhoto(url: car.imageUrl, size: 160, radius: 20)),
         const SizedBox(height: 16),
@@ -256,18 +265,25 @@ class _Body extends StatelessWidget {
           value: '${car.lifetimeKm} ${'fuel.common.km'.tr()}',
         ),
         if (!isOwner && car.owner?.name != null)
-          InfoRow(label: 'fuel.cars.detail.owner'.tr(), value: car.owner!.name!),
+          InfoRow(
+            label: 'fuel.cars.detail.owner'.tr(),
+            value: car.owner!.name!,
+          ),
         if (isOwner)
           InfoRow(
             label: 'fuel.cars.detail.category'.tr(),
-            value: car.ownershipCategory == null ? '—' : ownershipLabel(car.ownershipCategory!),
+            value: car.ownershipCategory == null
+                ? '—'
+                : ownershipLabel(car.ownershipCategory!),
             // Wraps at large text sizes instead of overflowing.
             valueWidget: Wrap(
               alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  car.ownershipCategory == null ? '—' : ownershipLabel(car.ownershipCategory!),
+                  car.ownershipCategory == null
+                      ? '—'
+                      : ownershipLabel(car.ownershipCategory!),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 TextButton(
@@ -314,7 +330,7 @@ class _Body extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: FuelColors.primaryLight,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(FuelRadius.iconBox),
             ),
             child: Text('fuel.cars.detail.read_only'.tr()),
           ),
@@ -407,19 +423,28 @@ class _TagBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: good ? FuelColors.primaryLight : FuelColors.warningLight,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(FuelRadius.iconBox),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(
-                good ? Icons.nfc : Icons.info_outline,
-                color: good ? FuelColors.primaryDark : FuelColors.warning,
-              ),
+              good
+                  ? const Icon(Icons.nfc, color: FuelColors.primaryDark)
+                  : SvgPicture.asset(
+                      FuelAssets.info,
+                      width: 22,
+                      height: 22,
+                      colorFilter: const ColorFilter.mode(
+                        FuelColors.warning,
+                        BlendMode.srcIn,
+                      ),
+                    ),
               const SizedBox(width: 10),
-              Expanded(child: Text(text, key: const ValueKey('tag-banner-text'))),
+              Expanded(
+                child: Text(text, key: const ValueKey('tag-banner-text')),
+              ),
             ],
           ),
           if (owner)
@@ -442,7 +467,9 @@ class _TagBanner extends StatelessWidget {
                   TextButton(
                     key: const ValueKey('tag-unpair'),
                     onPressed: busy ? null : onUnpair,
-                    style: TextButton.styleFrom(foregroundColor: FuelColors.error),
+                    style: TextButton.styleFrom(
+                      foregroundColor: FuelColors.error,
+                    ),
                     child: Text('fuel.cars.tag.unpair'.tr()),
                   ),
                 ],

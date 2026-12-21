@@ -86,17 +86,24 @@ void main() {
     mockSocketService = MockSocketService();
     mockChatLocalDataSource = MockChatLocalDataSource();
 
-    when(() => mockRemoteDataSource.onStatusUploaded)
-        .thenAnswer((_) => const Stream<Map<String, dynamic>>.empty());
-    when(() => mockSocketService.isConnectedNotifier).thenReturn(ValueNotifier<bool>(false));
-    when(() => mockAuthLocalDataSource.getUserId()).thenAnswer((_) async => 'user-1');
+    when(
+      () => mockRemoteDataSource.onStatusUploaded,
+    ).thenAnswer((_) => const Stream<Map<String, dynamic>>.empty());
+    when(
+      () => mockSocketService.isConnectedNotifier,
+    ).thenReturn(ValueNotifier<bool>(false));
+    when(
+      () => mockAuthLocalDataSource.getUserId(),
+    ).thenAnswer((_) async => 'user-1');
     when(() => mockLocalDataSource.cacheStatus(any())).thenAnswer((_) async {});
-    when(() => mockLocalDataSource.updateSyncStatus(
-          any(),
-          any(),
-          newId: any(named: 'newId'),
-          mediaUrl: any(named: 'mediaUrl'),
-        )).thenAnswer((_) async {});
+    when(
+      () => mockLocalDataSource.updateSyncStatus(
+        any(),
+        any(),
+        newId: any(named: 'newId'),
+        mediaUrl: any(named: 'mediaUrl'),
+      ),
+    ).thenAnswer((_) async {});
 
     repository = StatusRepositoryImpl(
       localDataSource: mockLocalDataSource,
@@ -108,99 +115,154 @@ void main() {
   });
 
   group('uploadStatus', () {
-    test('text status: caches optimistically and stays pending until socket ACK', () async {
-      final draft = buildDraft();
-      when(() => mockRemoteDataSource.uploadStatus(any())).thenAnswer((_) async => null);
+    test(
+      'text status: caches optimistically and stays pending until socket ACK',
+      () async {
+        final draft = buildDraft();
+        when(
+          () => mockRemoteDataSource.uploadStatus(any()),
+        ).thenAnswer((_) async => null);
 
-      final result = await repository.uploadStatus(draft);
+        final result = await repository.uploadStatus(draft);
 
-      expect(result, equals(const Right<Failure, void>(null)));
-      verify(() => mockLocalDataSource.cacheStatus(any())).called(1);
-      verifyNever(() => mockLocalDataSource.updateSyncStatus(
+        expect(result, equals(const Right<Failure, void>(null)));
+        verify(() => mockLocalDataSource.cacheStatus(any())).called(1);
+        verifyNever(
+          () => mockLocalDataSource.updateSyncStatus(
             any(),
             any(),
             newId: any(named: 'newId'),
             mediaUrl: any(named: 'mediaUrl'),
-          ));
-    });
+          ),
+        );
+      },
+    );
 
-    test('media status: marks synced with server id on successful REST ACK', () async {
-      final draft = buildDraft(contentType: StatusContentType.image);
-      when(() => mockRemoteDataSource.uploadStatus(any())).thenAnswer((_) async => {
+    test(
+      'media status: marks synced with server id on successful REST ACK',
+      () async {
+        final draft = buildDraft(contentType: StatusContentType.image);
+        when(() => mockRemoteDataSource.uploadStatus(any())).thenAnswer(
+          (_) async => {
             'id': 'server-123',
             'clientStatusId': 'client-1',
             'mediaUrl': '/status/media/server-123/file.jpg',
-          });
+          },
+        );
 
-      final result = await repository.uploadStatus(draft);
+        final result = await repository.uploadStatus(draft);
 
-      expect(result, equals(const Right<Failure, void>(null)));
-      verify(() => mockLocalDataSource.updateSyncStatus(
+        expect(result, equals(const Right<Failure, void>(null)));
+        verify(
+          () => mockLocalDataSource.updateSyncStatus(
             'client-1',
             'synced',
             newId: 'server-123',
-            mediaUrl: any(named: 'mediaUrl', that: contains('/status/media/server-123/file.jpg')),
-          )).called(1);
-    });
+            mediaUrl: any(
+              named: 'mediaUrl',
+              that: contains('/status/media/server-123/file.jpg'),
+            ),
+          ),
+        ).called(1);
+      },
+    );
 
-    test('no connectivity: leaves status pending for offline-queue replay', () async {
-      final draft = buildDraft();
-      when(() => mockRemoteDataSource.uploadStatus(any())).thenThrow(DioException(
-        requestOptions: RequestOptions(path: '/status/upload'),
-      ));
+    test(
+      'no connectivity: leaves status pending for offline-queue replay',
+      () async {
+        final draft = buildDraft();
+        when(() => mockRemoteDataSource.uploadStatus(any())).thenThrow(
+          DioException(requestOptions: RequestOptions(path: '/status/upload')),
+        );
 
-      final result = await repository.uploadStatus(draft);
+        final result = await repository.uploadStatus(draft);
 
-      expect(result, equals(const Right<Failure, void>(null)));
-      verifyNever(() => mockLocalDataSource.updateSyncStatus(any(), 'error', newId: any(named: 'newId')));
-    });
+        expect(result, equals(const Right<Failure, void>(null)));
+        verifyNever(
+          () => mockLocalDataSource.updateSyncStatus(
+            any(),
+            'error',
+            newId: any(named: 'newId'),
+          ),
+        );
+      },
+    );
 
-    test('4xx rejection: marks status as error and surfaces ServerFailure', () async {
-      final draft = buildDraft();
-      when(() => mockRemoteDataSource.uploadStatus(any())).thenThrow(DioException(
-        requestOptions: RequestOptions(path: '/status/upload'),
-        response: Response(requestOptions: RequestOptions(path: '/status/upload'), statusCode: 400),
-      ));
+    test(
+      '4xx rejection: marks status as error and surfaces ServerFailure',
+      () async {
+        final draft = buildDraft();
+        when(() => mockRemoteDataSource.uploadStatus(any())).thenThrow(
+          DioException(
+            requestOptions: RequestOptions(path: '/status/upload'),
+            response: Response(
+              requestOptions: RequestOptions(path: '/status/upload'),
+              statusCode: 400,
+            ),
+          ),
+        );
 
-      final result = await repository.uploadStatus(draft);
+        final result = await repository.uploadStatus(draft);
 
-      expect(result, isA<Left<Failure, void>>());
-      verify(() => mockLocalDataSource.updateSyncStatus('client-1', 'error')).called(1);
-    });
+        expect(result, isA<Left<Failure, void>>());
+        verify(
+          () => mockLocalDataSource.updateSyncStatus('client-1', 'error'),
+        ).called(1);
+      },
+    );
   });
 
   group('getDefaultAudience (T052)', () {
     const tContacts = [
-      StatusAudienceContact(userId: 'u1', name: 'Alice', phoneNumber: '+1', avatarUrl: ''),
-      StatusAudienceContact(userId: 'u2', name: 'Bob', phoneNumber: '+2', avatarUrl: ''),
+      StatusAudienceContact(
+        userId: 'u1',
+        name: 'Alice',
+        phoneNumber: '+1',
+        avatarUrl: '',
+      ),
+      StatusAudienceContact(
+        userId: 'u2',
+        name: 'Bob',
+        phoneNumber: '+2',
+        avatarUrl: '',
+      ),
     ];
 
-    test('caches the fetched audience to SharedPreferences on success', () async {
-      when(() => mockRemoteDataSource.getDefaultAudience()).thenAnswer((_) async => tContacts
-          .map((c) => StatusAudienceContactModel(
-                userId: c.userId,
-                name: c.name,
-                phoneNumber: c.phoneNumber,
-                avatarUrl: c.avatarUrl,
-              ))
-          .toList());
+    test(
+      'caches the fetched audience to SharedPreferences on success',
+      () async {
+        when(() => mockRemoteDataSource.getDefaultAudience()).thenAnswer(
+          (_) async => tContacts
+              .map(
+                (c) => StatusAudienceContactModel(
+                  userId: c.userId,
+                  name: c.name,
+                  phoneNumber: c.phoneNumber,
+                  avatarUrl: c.avatarUrl,
+                ),
+              )
+              .toList(),
+        );
 
-      final result = await repository.getDefaultAudience();
+        final result = await repository.getDefaultAudience();
 
-      expect(result, isA<Right<Failure, List<StatusAudienceContact>>>());
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString('status_default_audience');
-      expect(cached, isNotNull);
-      expect(cached, contains('u1'));
-      expect(cached, contains('u2'));
-    });
+        expect(result, isA<Right<Failure, List<StatusAudienceContact>>>());
+        final prefs = await SharedPreferences.getInstance();
+        final cached = prefs.getString('status_default_audience');
+        expect(cached, isNotNull);
+        expect(cached, contains('u1'));
+        expect(cached, contains('u2'));
+      },
+    );
 
     test('falls back to cached audience when the remote call fails', () async {
       SharedPreferences.setMockInitialValues({
         'status_default_audience':
             '[{"userId":"u1","name":"Alice","phoneNumber":"+1","avatarUrl":""}]',
       });
-      when(() => mockRemoteDataSource.getDefaultAudience()).thenThrow(Exception('offline'));
+      when(
+        () => mockRemoteDataSource.getDefaultAudience(),
+      ).thenThrow(Exception('offline'));
 
       final result = await repository.getDefaultAudience();
 
@@ -213,13 +275,18 @@ void main() {
       );
     });
 
-    test('returns ServerFailure when remote fails and no cache exists', () async {
-      when(() => mockRemoteDataSource.getDefaultAudience()).thenThrow(Exception('offline'));
+    test(
+      'returns ServerFailure when remote fails and no cache exists',
+      () async {
+        when(
+          () => mockRemoteDataSource.getDefaultAudience(),
+        ).thenThrow(Exception('offline'));
 
-      final result = await repository.getDefaultAudience();
+        final result = await repository.getDefaultAudience();
 
-      expect(result, isA<Left<Failure, List<StatusAudienceContact>>>());
-    });
+        expect(result, isA<Left<Failure, List<StatusAudienceContact>>>());
+      },
+    );
   });
 
   group('reply (T047)', () {
@@ -234,8 +301,12 @@ void main() {
         'status': 'sent',
         'messageType': 'text',
       };
-      when(() => mockRemoteDataSource.reply(any(), any())).thenAnswer((_) async => messageJson);
-      when(() => mockChatLocalDataSource.saveMessage(any())).thenAnswer((_) async {});
+      when(
+        () => mockRemoteDataSource.reply(any(), any()),
+      ).thenAnswer((_) async => messageJson);
+      when(
+        () => mockChatLocalDataSource.saveMessage(any()),
+      ).thenAnswer((_) async {});
 
       final result = await repository.reply('status1', 'hi');
 
@@ -244,7 +315,9 @@ void main() {
     });
 
     test('returns ServerFailure when the remote reply call fails', () async {
-      when(() => mockRemoteDataSource.reply(any(), any())).thenThrow(Exception('boom'));
+      when(
+        () => mockRemoteDataSource.reply(any(), any()),
+      ).thenThrow(Exception('boom'));
 
       final result = await repository.reply('status1', 'hi');
 

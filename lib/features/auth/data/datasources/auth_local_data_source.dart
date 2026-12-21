@@ -3,7 +3,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 
 abstract class AuthLocalDataSource {
-  Future<void> saveTokens({required String accessToken, required String refreshToken});
+  Future<void> saveTokens({
+    required String accessToken,
+    required String refreshToken,
+  });
   Future<String?> getAccessToken();
   Future<String?> getRefreshToken();
   Future<void> deleteTokens();
@@ -22,7 +25,10 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   AuthLocalDataSourceImpl(this._storage);
 
   @override
-  Future<void> saveTokens({required String accessToken, required String refreshToken}) async {
+  Future<void> saveTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
     await _storage.write(key: 'accessToken', value: accessToken);
     // You might also want to save a refreshToken if your backend generates one
     await _storage.write(key: 'refreshToken', value: refreshToken);

@@ -29,6 +29,20 @@ final class SubmitFailed extends SubmitState {
   List<Object?> get props => [code];
 }
 
+/// Whether a step locked on a suspected photo needs the owner's review
+/// (FR-091).
+enum ReviewMark {
+  /// No review: a clean photo, or the driver's own car.
+  none,
+
+  /// The session is marked when Continue is pressed, before the step is
+  /// sent.
+  pending,
+
+  /// The session is marked.
+  marked,
+}
+
 /// State of a capture step: the camera, the field chips, the locked reading.
 sealed class CaptureState extends Equatable {
   const CaptureState();
@@ -42,13 +56,36 @@ final class CaptureInitializing extends CaptureState {
 }
 
 final class CaptureScanning extends CaptureState {
-  const CaptureScanning({this.fields = const {}, this.torchOn = false});
+  const CaptureScanning({
+    this.fields = const {},
+    this.torchOn = false,
+    this.zoomed = false,
+    this.suspectedAttempt = 0,
+    this.textTooSmall = false,
+  });
 
   final Map<ScanField, ScanFieldState> fields;
   final bool torchOn;
 
+  /// The text in the box is too small to read well: the hint says to move
+  /// closer (R51).
+  final bool textTooSmall;
+
+  /// The 2× zoom is on (PU-024, R37).
+  final bool zoomed;
+
+  /// 1–3: that many suspected photos were thrown away on this step and the
+  /// camera reads again, with the message over it (FR-090). 0: none.
+  final int suspectedAttempt;
+
   @override
-  List<Object?> get props => [fields, torchOn];
+  List<Object?> get props => [
+    fields,
+    torchOn,
+    zoomed,
+    suspectedAttempt,
+    textTooSmall,
+  ];
 }
 
 final class CaptureLocked<R> extends CaptureState {
@@ -61,6 +98,7 @@ final class CaptureLocked<R> extends CaptureState {
     this.carFuelType,
     this.stepSent = false,
     this.priceChecked = false,
+    this.review = ReviewMark.none,
   });
 
   final R reading;
@@ -84,11 +122,16 @@ final class CaptureLocked<R> extends CaptureState {
   /// review can say whether the pump price matches it (R-8).
   final bool priceChecked;
 
+  /// The photo looked like a photo of a screen and the fueling needs the
+  /// owner's review (FR-091, FR-092).
+  final ReviewMark review;
+
   CaptureLocked<R> copyWith({
     Set<PumpWarning>? warnings,
     GaugePosition? gauge,
     SubmitState? submit,
     bool? stepSent,
+    ReviewMark? review,
   }) => CaptureLocked<R>(
     reading: reading,
     evidence: evidence,
@@ -98,6 +141,7 @@ final class CaptureLocked<R> extends CaptureState {
     carFuelType: carFuelType,
     stepSent: stepSent ?? this.stepSent,
     priceChecked: priceChecked,
+    review: review ?? this.review,
   );
 
   @override
@@ -110,6 +154,7 @@ final class CaptureLocked<R> extends CaptureState {
     carFuelType,
     stepSent,
     priceChecked,
+    review,
   ];
 }
 

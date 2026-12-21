@@ -31,17 +31,21 @@ void main() {
   late StreamController<LinkClaim> claims;
 
   LinkCode code({Duration ttl = const Duration(minutes: 10)}) => LinkCode(
-        code: 'abc',
-        qrPayload: 'cirochat://family/link?c=abc',
-        expiresAt: start.add(ttl),
-      );
+    code: 'abc',
+    qrPayload: 'cirochat://family/link?c=abc',
+    expiresAt: start.add(ttl),
+  );
 
   setUp(() {
     repository = MockFamilyRepository();
     claims = StreamController<LinkClaim>.broadcast();
     when(() => repository.watchLinkClaims()).thenAnswer((_) => claims.stream);
-    when(() => repository.createLinkCode()).thenAnswer((_) async => Right(code()));
-    when(() => repository.cancelLinkCode()).thenAnswer((_) async => const Right(unit));
+    when(
+      () => repository.createLinkCode(),
+    ).thenAnswer((_) async => Right(code()));
+    when(
+      () => repository.cancelLinkCode(),
+    ).thenAnswer((_) async => const Right(unit));
   });
 
   tearDown(() => claims.close());
@@ -65,19 +69,22 @@ void main() {
     });
   });
 
-  test('a claim event moves to the confirm step with the child name and phone', () {
-    fakeAsync((async) {
-      final cubit = build(async);
-      cubit.start();
-      async.flushMicrotasks();
-      claims.add(const LinkClaim(child: child));
-      async.flushMicrotasks();
-      expect(cubit.state.status, LinkChildStatus.claimed);
-      expect(cubit.state.child, child);
-      cubit.close();
-      async.flushMicrotasks();
-    });
-  });
+  test(
+    'a claim event moves to the confirm step with the child name and phone',
+    () {
+      fakeAsync((async) {
+        final cubit = build(async);
+        cubit.start();
+        async.flushMicrotasks();
+        claims.add(const LinkClaim(child: child));
+        async.flushMicrotasks();
+        expect(cubit.state.status, LinkChildStatus.claimed);
+        expect(cubit.state.child, child);
+        cubit.close();
+        async.flushMicrotasks();
+      });
+    },
+  );
 
   test('reaching zero expires the code', () {
     fakeAsync((async) {
@@ -92,27 +99,35 @@ void main() {
     });
   });
 
-  test('on resume it falls back to GET current when the socket event was missed', () {
-    fakeAsync((async) {
-      when(() => repository.getCurrentLinkCode()).thenAnswer((_) async => Right(
+  test(
+    'on resume it falls back to GET current when the socket event was missed',
+    () {
+      fakeAsync((async) {
+        when(() => repository.getCurrentLinkCode()).thenAnswer(
+          (_) async => Right(
             code().copyWith(state: LinkCodeState.claimed, claimedBy: child),
-          ));
-      final cubit = build(async);
-      cubit.start();
-      async.flushMicrotasks();
-      cubit.onResumed();
-      async.flushMicrotasks();
-      expect(cubit.state.status, LinkChildStatus.claimed);
-      expect(cubit.state.child, child);
-      cubit.close();
-      async.flushMicrotasks();
-    });
-  });
+          ),
+        );
+        final cubit = build(async);
+        cubit.start();
+        async.flushMicrotasks();
+        cubit.onResumed();
+        async.flushMicrotasks();
+        expect(cubit.state.status, LinkChildStatus.claimed);
+        expect(cubit.state.child, child);
+        cubit.close();
+        async.flushMicrotasks();
+      });
+    },
+  );
 
   test('on resume an expired code shows the expired state', () {
     fakeAsync((async) {
       when(() => repository.getCurrentLinkCode()).thenAnswer(
-          (_) async => const Left(ServerFailure('gone', code: 'LINK_CODE_INVALID_OR_EXPIRED')));
+        (_) async => const Left(
+          ServerFailure('gone', code: 'LINK_CODE_INVALID_OR_EXPIRED'),
+        ),
+      );
       final cubit = build(async);
       cubit.start();
       async.flushMicrotasks();
@@ -126,7 +141,9 @@ void main() {
 
   test('confirm links the child (the repository upserts the child row)', () {
     fakeAsync((async) {
-      when(() => repository.confirmLink()).thenAnswer((_) async => const Right(linked));
+      when(
+        () => repository.confirmLink(),
+      ).thenAnswer((_) async => const Right(linked));
       final cubit = build(async);
       cubit.start();
       async.flushMicrotasks();
@@ -147,7 +164,9 @@ void main() {
   test('a failed confirm keeps the claimed child and shows the error code', () {
     fakeAsync((async) {
       when(() => repository.confirmLink()).thenAnswer(
-          (_) async => const Left(ServerFailure('x', code: 'MAX_CHILDREN_REACHED')));
+        (_) async =>
+            const Left(ServerFailure('x', code: 'MAX_CHILDREN_REACHED')),
+      );
       final cubit = build(async);
       cubit.start();
       async.flushMicrotasks();

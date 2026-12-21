@@ -35,8 +35,8 @@ class GallerySaverService {
         final List<Directory>? extDirs = await getExternalStorageDirectories(
           type: StorageDirectory.downloads,
         );
-        destDir = extDirs?.firstOrNull ??
-            await getApplicationDocumentsDirectory();
+        destDir =
+            extDirs?.firstOrNull ?? await getApplicationDocumentsDirectory();
       } else {
         // iOS: app Documents directory, visible via Files app.
         destDir = await getApplicationDocumentsDirectory();

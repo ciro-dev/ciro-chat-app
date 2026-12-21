@@ -94,34 +94,55 @@ void main() {
     hiddenController = StreamController<String>.broadcast();
     exploreAddedController = StreamController<MapUser>.broadcast();
 
-    when(() => mockRepository.presenceUpdates).thenAnswer((_) => presenceController.stream);
-    when(() => mockRepository.locationUpdates).thenAnswer((_) => locationController.stream);
-    when(() => mockRepository.locationHidden).thenAnswer((_) => hiddenController.stream);
-    when(() => mockRepository.exploreStatusAdded).thenAnswer((_) => exploreAddedController.stream);
-    when(() => mockRepository.getVisibleUsers()).thenAnswer((_) async => const Right([]));
-    when(() => mockRepository.getExploreUsers()).thenAnswer((_) async => const Right([]));
-    when(() => mockRepository.getGroups()).thenAnswer((_) async => const Right([]));
-    when(() => mockRepository.getGhostMode()).thenAnswer((_) async => const Right(false));
-    when(() => mockRepository.setGhostMode(any())).thenAnswer((_) async => const Right(true));
+    when(
+      () => mockRepository.presenceUpdates,
+    ).thenAnswer((_) => presenceController.stream);
+    when(
+      () => mockRepository.locationUpdates,
+    ).thenAnswer((_) => locationController.stream);
+    when(
+      () => mockRepository.locationHidden,
+    ).thenAnswer((_) => hiddenController.stream);
+    when(
+      () => mockRepository.exploreStatusAdded,
+    ).thenAnswer((_) => exploreAddedController.stream);
+    when(
+      () => mockRepository.getVisibleUsers(),
+    ).thenAnswer((_) async => const Right([]));
+    when(
+      () => mockRepository.getExploreUsers(),
+    ).thenAnswer((_) async => const Right([]));
+    when(
+      () => mockRepository.getGroups(),
+    ).thenAnswer((_) async => const Right([]));
+    when(
+      () => mockRepository.getGhostMode(),
+    ).thenAnswer((_) async => const Right(false));
+    when(
+      () => mockRepository.setGhostMode(any()),
+    ).thenAnswer((_) async => const Right(true));
     when(() => mockRepository.dispose()).thenReturn(null);
     when(() => mockLocationService.dispose()).thenReturn(null);
     when(() => mockLocationService.stop()).thenAnswer((_) async {});
-    when(() => mockLocationService.requestBackgroundPermission())
-        .thenAnswer((_) async => true);
+    when(
+      () => mockLocationService.requestBackgroundPermission(),
+    ).thenAnswer((_) async => true);
 
     // The icon factory always resolves synchronously to the default marker
     // bitmap and never invokes onResolved, so tests never depend on real
     // widget rasterization or network avatar fetches.
-    when(() => mockIconFactory.resolve(
-          any(),
-          onResolved: any(named: 'onResolved'),
-        )).thenAnswer((_) async => BitmapDescriptor.defaultMarker);
+    when(
+      () =>
+          mockIconFactory.resolve(any(), onResolved: any(named: 'onResolved')),
+    ).thenAnswer((_) async => BitmapDescriptor.defaultMarker);
 
-    when(() => mockContactsService.getDeviceContactsPhoneToName())
-        .thenAnswer((_) async => const {});
+    when(
+      () => mockContactsService.getDeviceContactsPhoneToName(),
+    ).thenAnswer((_) async => const {});
 
-    when(() => mockAuthLocalDataSource.getUserId())
-        .thenAnswer((_) async => 'current-user');
+    when(
+      () => mockAuthLocalDataSource.getUserId(),
+    ).thenAnswer((_) async => 'current-user');
   });
 
   tearDown(() {
@@ -132,19 +153,20 @@ void main() {
   });
 
   MapCubit buildCubit() => MapCubit(
-        mockRepository,
-        mockLocationService,
-        mockIconFactory,
-        mockContactsService,
-        mockAuthLocalDataSource,
-      );
+    mockRepository,
+    mockLocationService,
+    mockIconFactory,
+    mockContactsService,
+    mockAuthLocalDataSource,
+  );
 
   group('initial load (US1)', () {
     blocTest<MapCubit, MapState>(
       'loadFollowing populates allUsers and markers, transitioning to loaded',
       build: () {
-        when(() => mockRepository.getVisibleUsers())
-            .thenAnswer((_) async => Right([_user('u1'), _user('u2')]));
+        when(
+          () => mockRepository.getVisibleUsers(),
+        ).thenAnswer((_) async => Right([_user('u1'), _user('u2')]));
         return buildCubit();
       },
       wait: _settleInit,
@@ -168,8 +190,9 @@ void main() {
     blocTest<MapCubit, MapState>(
       'loadFollowing failure surfaces the failure and error status',
       build: () {
-        when(() => mockRepository.getVisibleUsers())
-            .thenAnswer((_) async => Left(ServerFailure('boom')));
+        when(
+          () => mockRepository.getVisibleUsers(),
+        ).thenAnswer((_) async => Left(ServerFailure('boom')));
         return buildCubit();
       },
       wait: _settleInit,
@@ -182,8 +205,9 @@ void main() {
     blocTest<MapCubit, MapState>(
       'switchTab to explore calls getExploreUsers instead of getVisibleUsers',
       build: () {
-        when(() => mockRepository.getExploreUsers())
-            .thenAnswer((_) async => Right([_user('e1')]));
+        when(
+          () => mockRepository.getExploreUsers(),
+        ).thenAnswer((_) async => Right([_user('e1')]));
         return buildCubit();
       },
       act: (cubit) async {
@@ -202,9 +226,9 @@ void main() {
       'a live locationUpdate while on Explore is ignored entirely, even for '
       "a user who's also in Explore's own dataset (no jump/flicker)",
       build: () {
-        when(() => mockRepository.getExploreUsers()).thenAnswer(
-          (_) async => Right([_user('e1', lat: 1, lng: 1)]),
-        );
+        when(
+          () => mockRepository.getExploreUsers(),
+        ).thenAnswer((_) async => Right([_user('e1', lat: 1, lng: 1)]));
         return buildCubit();
       },
       act: (cubit) async {
@@ -224,7 +248,11 @@ void main() {
       },
       verify: (cubit) {
         final e1 = cubit.state.allUsers.firstWhere((u) => u.id == 'e1');
-        expect(e1.latitude, 1, reason: 'Explore data must not be mutated by a live ping');
+        expect(
+          e1.latitude,
+          1,
+          reason: 'Explore data must not be mutated by a live ping',
+        );
       },
     );
   });
@@ -234,7 +262,9 @@ void main() {
       'a strictly newer location update overwrites the existing position',
       build: () {
         when(() => mockRepository.getVisibleUsers()).thenAnswer(
-          (_) async => Right([_user('u1', lat: 1, lng: 1, updatedAt: DateTime(2026, 1, 1))]),
+          (_) async => Right([
+            _user('u1', lat: 1, lng: 1, updatedAt: DateTime(2026, 1, 1)),
+          ]),
         );
         return buildCubit();
       },
@@ -262,7 +292,9 @@ void main() {
       'a stale (older) location update is ignored — strictly-newer-wins',
       build: () {
         when(() => mockRepository.getVisibleUsers()).thenAnswer(
-          (_) async => Right([_user('u1', lat: 1, lng: 1, updatedAt: DateTime(2026, 1, 5))]),
+          (_) async => Right([
+            _user('u1', lat: 1, lng: 1, updatedAt: DateTime(2026, 1, 5)),
+          ]),
         );
         return buildCubit();
       },
@@ -289,8 +321,9 @@ void main() {
     blocTest<MapCubit, MapState>(
       'presence update flips isOnline for an existing authorized user only',
       build: () {
-        when(() => mockRepository.getVisibleUsers())
-            .thenAnswer((_) async => Right([_user('u1', isOnline: false)]));
+        when(
+          () => mockRepository.getVisibleUsers(),
+        ).thenAnswer((_) async => Right([_user('u1', isOnline: false)]));
         return buildCubit();
       },
       act: (cubit) async {
@@ -347,10 +380,24 @@ void main() {
       verify: (cubit) {
         final fresh = cubit.state.allUsers.firstWhere((u) => u.id == 'fresh');
         final stale = cubit.state.allUsers.firstWhere((u) => u.id == 'stale');
-        final newcomer = cubit.state.allUsers.firstWhere((u) => u.id == 'newcomer');
-        expect(fresh.latitude, 99, reason: 'newer update in the batch must apply');
-        expect(stale.latitude, 2, reason: 'older update in the same batch must be ignored');
-        expect(newcomer.latitude, 77, reason: 'an unseen user in the batch is added');
+        final newcomer = cubit.state.allUsers.firstWhere(
+          (u) => u.id == 'newcomer',
+        );
+        expect(
+          fresh.latitude,
+          99,
+          reason: 'newer update in the batch must apply',
+        );
+        expect(
+          stale.latitude,
+          2,
+          reason: 'older update in the same batch must be ignored',
+        );
+        expect(
+          newcomer.latitude,
+          77,
+          reason: 'an unseen user in the batch is added',
+        );
       },
     );
 
@@ -358,16 +405,17 @@ void main() {
       "a locationUpdate echoing the viewer's own id (room broadcast includes "
       "the sender) is ignored, not spliced in as a nameless '?' marker",
       build: () {
-        when(() => mockRepository.getVisibleUsers()).thenAnswer(
-          (_) async => Right([_user('other', lat: 1, lng: 1)]),
-        );
+        when(
+          () => mockRepository.getVisibleUsers(),
+        ).thenAnswer((_) async => Right([_user('other', lat: 1, lng: 1)]));
         return buildCubit();
       },
       act: (cubit) async {
         await Future<void>.delayed(_settleInit);
         locationController.add([
           LocationUpdate(
-            userId: 'current-user', // matches mockAuthLocalDataSource.getUserId()
+            userId:
+                'current-user', // matches mockAuthLocalDataSource.getUserId()
             longitude: 5,
             latitude: 5,
             isOnline: true,
@@ -380,7 +428,8 @@ void main() {
         expect(
           cubit.state.allUsers.any((u) => u.id == 'current-user'),
           isFalse,
-          reason: 'the viewer must never appear as a contact in their own allUsers list',
+          reason:
+              'the viewer must never appear as a contact in their own allUsers list',
         );
         expect(cubit.state.allUsers.length, 1);
       },
@@ -389,8 +438,9 @@ void main() {
     blocTest<MapCubit, MapState>(
       'locationHidden removes the marker for that user (Ghost Mode by a peer)',
       build: () {
-        when(() => mockRepository.getVisibleUsers())
-            .thenAnswer((_) async => Right([_user('u1'), _user('u2')]));
+        when(
+          () => mockRepository.getVisibleUsers(),
+        ).thenAnswer((_) async => Right([_user('u1'), _user('u2')]));
         return buildCubit();
       },
       act: (cubit) async {
@@ -405,42 +455,49 @@ void main() {
   });
 
   group('TTL sweep (T031 / SC-009)', () {
-    test('a marker not refreshed within the TTL window is removed on the next sweep tick', () {
-      fakeAsync((async) {
-        final now = DateTime.now();
-        // _sweepStale() compares against the real DateTime.now() (MapCubit
-        // doesn't use package:clock), so fakeAsync can only virtualize *when*
-        // the periodic Timer ticks — staleness itself must already be true
-        // relative to real wall-clock time at construction.
-        when(() => mockRepository.getVisibleUsers()).thenAnswer(
-          (_) async => Right([
-            _user('aging', updatedAt: now.subtract(const Duration(hours: 2, minutes: 1))),
-            _user('refreshed', updatedAt: now),
-          ]),
-        );
+    test(
+      'a marker not refreshed within the TTL window is removed on the next sweep tick',
+      () {
+        fakeAsync((async) {
+          final now = DateTime.now();
+          // _sweepStale() compares against the real DateTime.now() (MapCubit
+          // doesn't use package:clock), so fakeAsync can only virtualize *when*
+          // the periodic Timer ticks — staleness itself must already be true
+          // relative to real wall-clock time at construction.
+          when(() => mockRepository.getVisibleUsers()).thenAnswer(
+            (_) async => Right([
+              _user(
+                'aging',
+                updatedAt: now.subtract(const Duration(hours: 2, minutes: 1)),
+              ),
+              _user('refreshed', updatedAt: now),
+            ]),
+          );
 
-        final cubit = buildCubit();
-        async.elapse(Duration.zero);
-        async.flushMicrotasks();
-        expect(cubit.state.allUsers.length, 2);
+          final cubit = buildCubit();
+          async.elapse(Duration.zero);
+          async.flushMicrotasks();
+          expect(cubit.state.allUsers.length, 2);
 
-        // Let one 60s sweep tick fire: 'aging' is already past the TTL,
-        // 'refreshed' is not.
-        async.elapse(const Duration(seconds: 61));
-        async.flushMicrotasks();
+          // Let one 60s sweep tick fire: 'aging' is already past the TTL,
+          // 'refreshed' is not.
+          async.elapse(const Duration(seconds: 61));
+          async.flushMicrotasks();
 
-        expect(cubit.state.allUsers.map((u) => u.id), ['refreshed']);
+          expect(cubit.state.allUsers.map((u) => u.id), ['refreshed']);
 
-        cubit.close();
-        async.elapse(Duration.zero);
-      });
-    });
+          cubit.close();
+          async.elapse(Duration.zero);
+        });
+      },
+    );
 
     test('no sweep occurs before the TTL window elapses', () {
       fakeAsync((async) {
         final startTime = DateTime.now();
-        when(() => mockRepository.getVisibleUsers())
-            .thenAnswer((_) async => Right([_user('fresh', updatedAt: startTime)]));
+        when(() => mockRepository.getVisibleUsers()).thenAnswer(
+          (_) async => Right([_user('fresh', updatedAt: startTime)]),
+        );
 
         final cubit = buildCubit();
         async.elapse(Duration.zero);
@@ -464,7 +521,10 @@ void main() {
       'setStatusFilter(online) hides offline users from the marker set',
       build: () {
         when(() => mockRepository.getVisibleUsers()).thenAnswer(
-          (_) async => Right([_user('online1', isOnline: true), _user('offline1', isOnline: false)]),
+          (_) async => Right([
+            _user('online1', isOnline: true),
+            _user('offline1', isOnline: false),
+          ]),
         );
         return buildCubit();
       },
@@ -546,26 +606,32 @@ void main() {
       },
       verify: (cubit) {
         expect(cubit.state.filter.distance, MapDistanceFilter.all);
-        verifyNever(() => mockRepository.getNearbyUsers(
-              longitude: any(named: 'longitude'),
-              latitude: any(named: 'latitude'),
-              radiusKm: any(named: 'radiusKm'),
-            ));
+        verifyNever(
+          () => mockRepository.getNearbyUsers(
+            longitude: any(named: 'longitude'),
+            latitude: any(named: 'latitude'),
+            radiusKm: any(named: 'radiusKm'),
+          ),
+        );
       },
     );
 
     blocTest<MapCubit, MapState>(
       'setDistanceFilter(nearby) re-fetches via getNearbyUsers once self location is known (T055)',
       build: () {
-        when(() => mockLocationService.requestPermission()).thenAnswer((_) async => true);
-        when(() => mockLocationService.getCurrentPosition()).thenAnswer(
-          (_) async => _position(latitude: 30.5, longitude: 31.5),
-        );
-        when(() => mockRepository.getNearbyUsers(
-              longitude: any(named: 'longitude'),
-              latitude: any(named: 'latitude'),
-              radiusKm: any(named: 'radiusKm'),
-            )).thenAnswer((_) async => Right([_user('near1')]));
+        when(
+          () => mockLocationService.requestPermission(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => mockLocationService.getCurrentPosition(),
+        ).thenAnswer((_) async => _position(latitude: 30.5, longitude: 31.5));
+        when(
+          () => mockRepository.getNearbyUsers(
+            longitude: any(named: 'longitude'),
+            latitude: any(named: 'latitude'),
+            radiusKm: any(named: 'radiusKm'),
+          ),
+        ).thenAnswer((_) async => Right([_user('near1')]));
         return buildCubit();
       },
       act: (cubit) async {
@@ -577,26 +643,32 @@ void main() {
       verify: (cubit) {
         expect(cubit.state.filter.distance, MapDistanceFilter.nearby);
         expect(cubit.state.allUsers.single.id, 'near1');
-        verify(() => mockRepository.getNearbyUsers(
-              longitude: 31.5,
-              latitude: 30.5,
-              radiusKm: cubit.state.filter.nearbyRadiusKm,
-            )).called(1);
+        verify(
+          () => mockRepository.getNearbyUsers(
+            longitude: 31.5,
+            latitude: 30.5,
+            radiusKm: cubit.state.filter.nearbyRadiusKm,
+          ),
+        ).called(1);
       },
     );
 
     blocTest<MapCubit, MapState>(
       'switching distance filter back to all re-fetches via getVisibleUsers (T055)',
       build: () {
-        when(() => mockLocationService.requestPermission()).thenAnswer((_) async => true);
-        when(() => mockLocationService.getCurrentPosition()).thenAnswer(
-          (_) async => _position(latitude: 30.5, longitude: 31.5),
-        );
-        when(() => mockRepository.getNearbyUsers(
-              longitude: any(named: 'longitude'),
-              latitude: any(named: 'latitude'),
-              radiusKm: any(named: 'radiusKm'),
-            )).thenAnswer((_) async => Right([_user('near1')]));
+        when(
+          () => mockLocationService.requestPermission(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => mockLocationService.getCurrentPosition(),
+        ).thenAnswer((_) async => _position(latitude: 30.5, longitude: 31.5));
+        when(
+          () => mockRepository.getNearbyUsers(
+            longitude: any(named: 'longitude'),
+            latitude: any(named: 'latitude'),
+            radiusKm: any(named: 'radiusKm'),
+          ),
+        ).thenAnswer((_) async => Right([_user('near1')]));
         return buildCubit();
       },
       act: (cubit) async {
@@ -619,8 +691,12 @@ void main() {
     blocTest<MapCubit, MapState>(
       'startSharing requests permission and flips isSharing on success',
       build: () {
-        when(() => mockLocationService.requestPermission()).thenAnswer((_) async => true);
-        when(() => mockLocationService.getCurrentPosition()).thenAnswer((_) async => null);
+        when(
+          () => mockLocationService.requestPermission(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => mockLocationService.getCurrentPosition(),
+        ).thenAnswer((_) async => null);
         when(() => mockLocationService.start(any())).thenAnswer((_) async {});
         return buildCubit();
       },
@@ -637,10 +713,12 @@ void main() {
     blocTest<MapCubit, MapState>(
       'a known selfLocation renders as a synthetic "Me" marker, separate from allUsers',
       build: () {
-        when(() => mockLocationService.requestPermission()).thenAnswer((_) async => true);
-        when(() => mockLocationService.getCurrentPosition()).thenAnswer(
-          (_) async => _position(latitude: 30.5, longitude: 31.5),
-        );
+        when(
+          () => mockLocationService.requestPermission(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => mockLocationService.getCurrentPosition(),
+        ).thenAnswer((_) async => _position(latitude: 30.5, longitude: 31.5));
         when(() => mockLocationService.start(any())).thenAnswer((_) async {});
         return buildCubit();
       },
@@ -650,14 +728,16 @@ void main() {
         await Future<void>.delayed(_settleInit);
       },
       verify: (cubit) {
-        final selfMarker = cubit.state.googleMarkers
-            .firstWhere((m) => m.markerId.value == 'current-user');
+        final selfMarker = cubit.state.googleMarkers.firstWhere(
+          (m) => m.markerId.value == 'current-user',
+        );
         expect(selfMarker.position.latitude, 30.5);
         expect(selfMarker.position.longitude, 31.5);
         expect(
           cubit.state.allUsers.any((u) => u.id == 'current-user'),
           isFalse,
-          reason: 'the self marker is synthesized for display only, never a contact',
+          reason:
+              'the self marker is synthesized for display only, never a contact',
         );
       },
     );
@@ -665,8 +745,12 @@ void main() {
     blocTest<MapCubit, MapState>(
       'stopSharing notifies the backend so other viewers stop seeing this marker',
       build: () {
-        when(() => mockLocationService.requestPermission()).thenAnswer((_) async => true);
-        when(() => mockLocationService.getCurrentPosition()).thenAnswer((_) async => null);
+        when(
+          () => mockLocationService.requestPermission(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => mockLocationService.getCurrentPosition(),
+        ).thenAnswer((_) async => null);
         when(() => mockLocationService.start(any())).thenAnswer((_) async {});
         return buildCubit();
       },
@@ -684,7 +768,9 @@ void main() {
     blocTest<MapCubit, MapState>(
       'startSharing does not start the location stream when permission denied',
       build: () {
-        when(() => mockLocationService.requestPermission()).thenAnswer((_) async => false);
+        when(
+          () => mockLocationService.requestPermission(),
+        ).thenAnswer((_) async => false);
         return buildCubit();
       },
       act: (cubit) async {
@@ -714,8 +800,9 @@ void main() {
     blocTest<MapCubit, MapState>(
       'toggleGhostMode reverts the optimistic flip when the backend call fails',
       build: () {
-        when(() => mockRepository.setGhostMode(any()))
-            .thenAnswer((_) async => Left(ServerFailure('nope')));
+        when(
+          () => mockRepository.setGhostMode(any()),
+        ).thenAnswer((_) async => Left(ServerFailure('nope')));
         return buildCubit();
       },
       act: (cubit) async {
@@ -744,8 +831,9 @@ void main() {
     blocTest<MapCubit, MapState>(
       'a reverted Ghost Mode toggle (backend failure) persists the reverted value too (T049)',
       build: () {
-        when(() => mockRepository.setGhostMode(any()))
-            .thenAnswer((_) async => Left(ServerFailure('nope')));
+        when(
+          () => mockRepository.setGhostMode(any()),
+        ).thenAnswer((_) async => Left(ServerFailure('nope')));
         return buildCubit();
       },
       act: (cubit) async {
@@ -761,8 +849,12 @@ void main() {
     blocTest<MapCubit, MapState>(
       'enabling Ghost Mode stops active location sharing',
       build: () {
-        when(() => mockLocationService.requestPermission()).thenAnswer((_) async => true);
-        when(() => mockLocationService.getCurrentPosition()).thenAnswer((_) async => null);
+        when(
+          () => mockLocationService.requestPermission(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => mockLocationService.getCurrentPosition(),
+        ).thenAnswer((_) async => null);
         when(() => mockLocationService.start(any())).thenAnswer((_) async {});
         return buildCubit();
       },
@@ -773,7 +865,9 @@ void main() {
       },
       verify: (cubit) {
         expect(cubit.state.isSharing, isFalse);
-        verify(() => mockLocationService.stop()).called(greaterThanOrEqualTo(1));
+        verify(
+          () => mockLocationService.stop(),
+        ).called(greaterThanOrEqualTo(1));
       },
     );
   });
@@ -806,7 +900,9 @@ void main() {
       'loadGroups populates state.groups on success',
       build: () {
         when(() => mockRepository.getGroups()).thenAnswer(
-          (_) async => const Right([MapGroup(id: 'g1', name: 'Trip', memberCount: 3, initials: 'T')]),
+          (_) async => const Right([
+            MapGroup(id: 'g1', name: 'Trip', memberCount: 3, initials: 'T'),
+          ]),
         );
         return buildCubit();
       },

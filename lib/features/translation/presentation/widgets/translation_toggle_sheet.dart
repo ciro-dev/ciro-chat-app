@@ -67,7 +67,9 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
             const SizedBox(height: 20),
             Text(
               'translation_toggle_title'.tr(),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -87,7 +89,8 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
                 constraints: const BoxConstraints(maxHeight: 280),
                 child: RadioGroup<String>(
                   groupValue: _language,
-                  onChanged: (value) => setState(() => _language = value ?? _language),
+                  onChanged: (value) =>
+                      setState(() => _language = value ?? _language),
                   child: ListView(
                     shrinkWrap: true,
                     children: [

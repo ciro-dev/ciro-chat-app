@@ -20,7 +20,9 @@ class ParentChildTransactionsPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
-            title: Text('allowance.activity.titleFor'.tr(namedArgs: {'name': state.name})),
+            title: Text(
+              'allowance.activity.titleFor'.tr(namedArgs: {'name': state.name}),
+            ),
           ),
           body: ActivityListView(
             items: state.transactions,

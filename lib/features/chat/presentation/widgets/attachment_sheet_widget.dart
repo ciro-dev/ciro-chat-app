@@ -264,7 +264,11 @@ class AttachmentSheetWidget extends StatelessWidget {
         }
       } catch (_) {}
 
-      chatCubit.sendLocationMessage(position.latitude, position.longitude, address);
+      chatCubit.sendLocationMessage(
+        position.latitude,
+        position.longitude,
+        address,
+      );
     } catch (_) {}
   }
 
@@ -302,10 +306,7 @@ class AttachmentSheetWidget extends StatelessWidget {
                   onPressed: () => Navigator.pop(ctx),
                   child: Text(
                     'Cancel',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(color: Colors.white, fontSize: 16),
                   ),
                 ),
                 leadingWidth: 80,
@@ -328,10 +329,7 @@ class AttachmentSheetWidget extends StatelessWidget {
                           .toList();
                       if (question.isNotEmpty && opts.length >= 2) {
                         Navigator.pop(ctx);
-                        ctx2.read<ChatCubit>().sendPollMessage(
-                          question,
-                          opts,
-                        );
+                        ctx2.read<ChatCubit>().sendPollMessage(question, opts);
                       }
                     },
                     child: Text(
@@ -368,7 +366,10 @@ class AttachmentSheetWidget extends StatelessWidget {
                       ),
                       child: TextField(
                         controller: questionController,
-                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                        ),
                         maxLines: 3,
                         minLines: 1,
                         decoration: InputDecoration(
@@ -425,9 +426,9 @@ class AttachmentSheetWidget extends StatelessWidget {
                                           border: InputBorder.none,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 14,
-                                          ),
+                                                horizontal: 14,
+                                                vertical: 14,
+                                              ),
                                         ),
                                       ),
                                     ),
@@ -493,10 +494,7 @@ class AttachmentSheetWidget extends StatelessWidget {
                       child: SwitchListTile(
                         title: const Text(
                           'Allow multiple answers',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                          ),
+                          style: TextStyle(color: Colors.white, fontSize: 16),
                         ),
                         value: allowMultiple,
                         activeColor: AppColors.primary,
@@ -540,8 +538,18 @@ class AttachmentSheetWidget extends StatelessWidget {
 
     String _fmtDate(DateTime d) {
       const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       return '${d.day} ${months[d.month - 1]} ${d.year}';
     }
@@ -564,10 +572,8 @@ class AttachmentSheetWidget extends StatelessWidget {
               initialDate: isStart ? startDate : endDate,
               firstDate: DateTime.now(),
               lastDate: DateTime.now().add(const Duration(days: 730)),
-              builder: (ctx, child) => Theme(
-                data: ThemeData.dark(),
-                child: child!,
-              ),
+              builder: (ctx, child) =>
+                  Theme(data: ThemeData.dark(), child: child!),
             );
             if (date == null || !ctx.mounted) return;
             final time = await showTimePicker(
@@ -575,15 +581,16 @@ class AttachmentSheetWidget extends StatelessWidget {
               initialTime: TimeOfDay.fromDateTime(
                 isStart ? startDate : endDate,
               ),
-              builder: (ctx, child) => Theme(
-                data: ThemeData.dark(),
-                child: child!,
-              ),
+              builder: (ctx, child) =>
+                  Theme(data: ThemeData.dark(), child: child!),
             );
             if (time == null) return;
             final merged = DateTime(
-              date.year, date.month, date.day,
-              time.hour, time.minute,
+              date.year,
+              date.month,
+              date.day,
+              time.hour,
+              time.minute,
             );
             setState(() {
               if (isStart) {
@@ -671,13 +678,17 @@ class AttachmentSheetWidget extends StatelessWidget {
                         children: [
                           TextField(
                             controller: titleController,
-                            style: const TextStyle(color: Colors.white, fontSize: 16),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                            ),
                             decoration: InputDecoration(
                               hintText: 'Add event name',
                               hintStyle: TextStyle(color: Colors.grey[600]),
                               border: InputBorder.none,
                               contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12,
+                                horizontal: 14,
+                                vertical: 12,
                               ),
                             ),
                           ),
@@ -688,7 +699,8 @@ class AttachmentSheetWidget extends StatelessWidget {
                               TextField(
                                 controller: descController,
                                 style: const TextStyle(
-                                  color: Colors.white, fontSize: 14,
+                                  color: Colors.white,
+                                  fontSize: 14,
                                 ),
                                 maxLines: 4,
                                 maxLength: 2048,
@@ -697,10 +709,14 @@ class AttachmentSheetWidget extends StatelessWidget {
                                   hintStyle: TextStyle(color: Colors.grey[600]),
                                   border: InputBorder.none,
                                   counterStyle: TextStyle(
-                                    color: Colors.grey[600], fontSize: 11,
+                                    color: Colors.grey[600],
+                                    fontSize: 11,
                                   ),
                                   contentPadding: const EdgeInsets.fromLTRB(
-                                    14, 12, 14, 28,
+                                    14,
+                                    12,
+                                    14,
+                                    28,
                                   ),
                                 ),
                               ),
@@ -724,14 +740,16 @@ class AttachmentSheetWidget extends StatelessWidget {
                             onTap: () => pickDateTime(true),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12,
+                                horizontal: 14,
+                                vertical: 12,
                               ),
                               child: Row(
                                 children: [
                                   const Text(
                                     'Starts',
                                     style: TextStyle(
-                                      color: Colors.white, fontSize: 16,
+                                      color: Colors.white,
+                                      fontSize: 16,
                                     ),
                                   ),
                                   const Spacer(),
@@ -742,7 +760,11 @@ class AttachmentSheetWidget extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Divider(height: 1, indent: 14, color: Colors.grey[800]),
+                          Divider(
+                            height: 1,
+                            indent: 14,
+                            color: Colors.grey[800],
+                          ),
                           // Ends row
                           if (includeEndTime)
                             Column(
@@ -751,14 +773,16 @@ class AttachmentSheetWidget extends StatelessWidget {
                                   onTap: () => pickDateTime(false),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 12,
+                                      horizontal: 14,
+                                      vertical: 12,
                                     ),
                                     child: Row(
                                       children: [
                                         const Text(
                                           'Ends',
                                           style: TextStyle(
-                                            color: Colors.white, fontSize: 16,
+                                            color: Colors.white,
+                                            fontSize: 16,
                                           ),
                                         ),
                                         const Spacer(),
@@ -769,18 +793,26 @@ class AttachmentSheetWidget extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Divider(height: 1, indent: 14, color: Colors.grey[800]),
+                                Divider(
+                                  height: 1,
+                                  indent: 14,
+                                  color: Colors.grey[800],
+                                ),
                               ],
                             ),
                           // Include end time toggle
                           SwitchListTile(
                             title: const Text(
                               'Include end time',
-                              style: TextStyle(color: Colors.white, fontSize: 16),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
                             ),
                             value: includeEndTime,
                             activeColor: AppColors.primary,
-                            onChanged: (v) => setState(() => includeEndTime = v),
+                            onChanged: (v) =>
+                                setState(() => includeEndTime = v),
                           ),
                         ],
                       ),
@@ -797,21 +829,32 @@ class AttachmentSheetWidget extends StatelessWidget {
                         children: [
                           TextField(
                             controller: locationController,
-                            style: const TextStyle(color: Colors.white, fontSize: 16),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                            ),
                             decoration: InputDecoration(
                               hintText: 'Add location (optional)',
                               hintStyle: TextStyle(color: Colors.grey[600]),
                               border: InputBorder.none,
                               contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12,
+                                horizontal: 14,
+                                vertical: 12,
                               ),
                             ),
                           ),
-                          Divider(height: 1, indent: 14, color: Colors.grey[800]),
+                          Divider(
+                            height: 1,
+                            indent: 14,
+                            color: Colors.grey[800],
+                          ),
                           SwitchListTile(
                             title: const Text(
                               'Voice call link',
-                              style: TextStyle(color: Colors.white, fontSize: 16),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
                             ),
                             value: callLink,
                             activeColor: AppColors.primary,
@@ -833,12 +876,18 @@ class AttachmentSheetWidget extends StatelessWidget {
                           ListTile(
                             title: const Text(
                               'Reminder',
-                              style: TextStyle(color: Colors.white, fontSize: 16),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
                             ),
                             trailing: DropdownButton<String>(
                               value: reminder,
                               dropdownColor: const Color(0xFF2A2A2A),
-                              style: const TextStyle(color: Colors.white, fontSize: 14),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
                               underline: const SizedBox(),
                               icon: const Icon(
                                 Icons.unfold_more,
@@ -860,12 +909,15 @@ class AttachmentSheetWidget extends StatelessWidget {
                           ),
                           Padding(
                             padding: const EdgeInsets.only(
-                              left: 16, right: 16, bottom: 10,
+                              left: 16,
+                              right: 16,
+                              bottom: 10,
                             ),
                             child: Text(
                               'Guests also get notified at the time of the event.',
                               style: TextStyle(
-                                color: Colors.grey[600], fontSize: 12,
+                                color: Colors.grey[600],
+                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -885,7 +937,10 @@ class AttachmentSheetWidget extends StatelessWidget {
                           SwitchListTile(
                             title: const Text(
                               'Allow guests',
-                              style: TextStyle(color: Colors.white, fontSize: 16),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
                             ),
                             value: allowGuests,
                             activeColor: AppColors.primary,
@@ -893,12 +948,15 @@ class AttachmentSheetWidget extends StatelessWidget {
                           ),
                           Padding(
                             padding: const EdgeInsets.only(
-                              left: 16, right: 16, bottom: 10,
+                              left: 16,
+                              right: 16,
+                              bottom: 10,
                             ),
                             child: Text(
                               'Allow people to bring one additional guest.',
                               style: TextStyle(
-                                color: Colors.grey[600], fontSize: 12,
+                                color: Colors.grey[600],
+                                fontSize: 12,
                               ),
                             ),
                           ),

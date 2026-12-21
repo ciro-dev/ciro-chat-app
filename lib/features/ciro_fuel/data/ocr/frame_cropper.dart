@@ -78,6 +78,8 @@ class FrameCropper {
 
   /// Rotates a BGRA frame clockwise by a multiple of 90°. Used on iOS, where
   /// ML Kit ignores the rotation hint, so the crop is turned upright first.
+  /// Since R53 every sideways dashboard crop goes through here, so whole
+  /// pixels are moved as 32-bit words when the rows allow it.
   static RawFrame rotateBgra(RawFrame f, int degrees) {
     assert(f.format == FrameFormat.bgra8888);
     final rot = ((degrees % 360) + 360) % 360;
@@ -88,27 +90,60 @@ class FrameCropper {
     final ow = swap ? h : w;
     final oh = swap ? w : h;
     final out = Uint8List(ow * oh * 4);
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++) {
-        final int nx;
-        final int ny;
+    final aligned =
+        f.bytes.offsetInBytes % 4 == 0 &&
+        f.bytesPerRow % 4 == 0 &&
+        f.bytes.lengthInBytes % 4 == 0;
+    if (aligned) {
+      final src = f.bytes.buffer.asUint32List(
+        f.bytes.offsetInBytes,
+        f.bytes.lengthInBytes ~/ 4,
+      );
+      final dst = out.buffer.asUint32List();
+      final stride = f.bytesPerRow ~/ 4;
+      for (var y = 0; y < h; y++) {
+        final row = y * stride;
         switch (rot) {
-          case 90:
-            nx = h - 1 - y;
-            ny = x;
-          case 180:
-            nx = w - 1 - x;
-            ny = h - 1 - y;
-          default: // 270
-            nx = y;
-            ny = w - 1 - x;
+          case 90: // (x, y) → (h − 1 − y, x)
+            var d = h - 1 - y;
+            for (var x = 0; x < w; x++, d += ow) {
+              dst[d] = src[row + x];
+            }
+          case 180: // (x, y) → (w − 1 − x, h − 1 − y)
+            var d = (h - 1 - y) * ow + w - 1;
+            for (var x = 0; x < w; x++, d--) {
+              dst[d] = src[row + x];
+            }
+          default: // 270: (x, y) → (y, w − 1 − x)
+            var d = (w - 1) * ow + y;
+            for (var x = 0; x < w; x++, d -= ow) {
+              dst[d] = src[row + x];
+            }
         }
-        final s = y * f.bytesPerRow + x * 4;
-        final d = (ny * ow + nx) * 4;
-        out[d] = f.bytes[s];
-        out[d + 1] = f.bytes[s + 1];
-        out[d + 2] = f.bytes[s + 2];
-        out[d + 3] = f.bytes[s + 3];
+      }
+    } else {
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final int nx;
+          final int ny;
+          switch (rot) {
+            case 90:
+              nx = h - 1 - y;
+              ny = x;
+            case 180:
+              nx = w - 1 - x;
+              ny = h - 1 - y;
+            default: // 270
+              nx = y;
+              ny = w - 1 - x;
+          }
+          final s = y * f.bytesPerRow + x * 4;
+          final d = (ny * ow + nx) * 4;
+          out[d] = f.bytes[s];
+          out[d + 1] = f.bytes[s + 1];
+          out[d + 2] = f.bytes[s + 2];
+          out[d + 3] = f.bytes[s + 3];
+        }
       }
     }
     return RawFrame(

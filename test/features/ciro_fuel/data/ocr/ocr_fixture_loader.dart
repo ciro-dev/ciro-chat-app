@@ -18,12 +18,13 @@ class OcrFixture {
 List<OcrFixture> loadOcrFixtures(String kind) {
   final dir = Directory('test/features/ciro_fuel/data/ocr/fixtures/$kind');
   if (!dir.existsSync()) return const [];
-  final files = dir
-      .listSync()
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.json'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.json'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
   return [
     for (final f in files)
       () {

@@ -30,7 +30,8 @@ class _TextStatusEditorState extends State<TextStatusEditor> {
   @override
   void didUpdateWidget(covariant TextStatusEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.textContent != widget.textContent && _controller.text != widget.textContent) {
+    if (oldWidget.textContent != widget.textContent &&
+        _controller.text != widget.textContent) {
       _controller.text = widget.textContent;
     }
   }

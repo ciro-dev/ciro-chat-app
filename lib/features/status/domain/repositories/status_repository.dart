@@ -9,6 +9,7 @@ import 'package:fpdart/fpdart.dart';
 abstract class StatusRepository {
   Future<Either<Failure, List<StatusEntity>>> getRecentStatuses();
   Future<Either<Failure, List<StatusEntity>>> getViewedStatuses();
+
   /// All of the current user's active statuses, oldest first.
   Future<Either<Failure, List<StatusEntity>>> getMyStatuses();
   Future<Either<Failure, void>> markAsViewed(String statusId);

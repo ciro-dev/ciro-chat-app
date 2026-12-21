@@ -21,7 +21,8 @@ class CreatorProfileModel extends CreatorProfile {
   factory CreatorProfileModel.fromJson(Map<String, dynamic> json) {
     final user = (json['user'] as Map?)?.cast<String, dynamic>() ?? const {};
     final stats = (json['stats'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final viewer = (json['viewer'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final viewer =
+        (json['viewer'] as Map?)?.cast<String, dynamic>() ?? const {};
     final rawVideos = json['videos'] as List<dynamic>? ?? const [];
 
     return CreatorProfileModel(
@@ -36,7 +37,9 @@ class CreatorProfileModel extends CreatorProfile {
         final map = (e as Map).cast<String, dynamic>();
         return ReelThumb(
           id: map['id'] as String? ?? '',
-          thumbnailUrl: UrlUtils.resolveMediaUrl(map['thumbnailUrl'] as String?),
+          thumbnailUrl: UrlUtils.resolveMediaUrl(
+            map['thumbnailUrl'] as String?,
+          ),
           status: ReelStatus.fromJson(map['status'] as String?),
         );
       }).toList(),

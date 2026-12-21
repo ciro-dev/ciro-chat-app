@@ -41,8 +41,8 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
         final filteredGroups = _search.isEmpty
             ? state.groups
             : state.groups
-                .where((g) => g.name.toLowerCase().contains(_search))
-                .toList();
+                  .where((g) => g.name.toLowerCase().contains(_search))
+                  .toList();
 
         return Container(
           decoration: const BoxDecoration(
@@ -93,7 +93,10 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                 _buildSectionCard(
                   child: Column(
                     children: [
-                      _buildSectionHeader('map_filter_status'.tr(), Icons.person_outline),
+                      _buildSectionHeader(
+                        'map_filter_status'.tr(),
+                        Icons.person_outline,
+                      ),
                       const SizedBox(height: 8),
                       _buildStatusItem(
                         'map_filter_status_all'.tr(),
@@ -126,7 +129,10 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                 _buildSectionCard(
                   child: Column(
                     children: [
-                      _buildSectionHeader('map_filter_groups'.tr(), Icons.people_outline),
+                      _buildSectionHeader(
+                        'map_filter_groups'.tr(),
+                        Icons.people_outline,
+                      ),
                       const SizedBox(height: 8),
                       _buildGroupItemRadio(
                         title: 'map_filter_status_all'.tr(),
@@ -146,17 +152,32 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                           controller: _searchController,
                           decoration: InputDecoration(
                             hintText: 'map_filter_search'.tr(),
-                            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
-                            prefixIcon: Icon(Icons.search, color: Colors.grey.shade400, size: 20),
+                            hintStyle: TextStyle(
+                              color: Colors.grey.shade400,
+                              fontSize: 14,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.search,
+                              color: Colors.grey.shade400,
+                              size: 20,
+                            ),
                             border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                              horizontal: 16,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       ...filteredGroups.map((group) {
                         final isLast = filteredGroups.last == group;
-                        return _buildGroupAvatarItem(group, isLast, filter, cubit);
+                        return _buildGroupAvatarItem(
+                          group,
+                          isLast,
+                          filter,
+                          cubit,
+                        );
                       }),
                     ],
                   ),
@@ -224,15 +245,28 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTypography.body1.copyWith(fontWeight: FontWeight.w500, color: Colors.black87)),
+                  Text(
+                    title,
+                    style: AppTypography.body1.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: AppTypography.caption.copyWith(color: Colors.grey.shade500)),
+                  Text(
+                    subtitle,
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.grey.shade500,
+                    ),
+                  ),
                 ],
               ),
             ),
             Icon(
               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: isSelected ? const Color(0xFF4CAF50) : Colors.grey.shade400,
+              color: isSelected
+                  ? const Color(0xFF4CAF50)
+                  : Colors.grey.shade400,
               size: 24,
             ),
           ],
@@ -257,15 +291,28 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTypography.body1.copyWith(fontWeight: FontWeight.w500, color: Colors.black87)),
+                  Text(
+                    title,
+                    style: AppTypography.body1.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: AppTypography.caption.copyWith(color: Colors.grey.shade500)),
+                  Text(
+                    subtitle,
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.grey.shade500,
+                    ),
+                  ),
                 ],
               ),
             ),
             Icon(
               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: isSelected ? const Color(0xFF4CAF50) : Colors.grey.shade400,
+              color: isSelected
+                  ? const Color(0xFF4CAF50)
+                  : Colors.grey.shade400,
               size: 24,
             ),
           ],
@@ -292,7 +339,11 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               backgroundColor: const Color(0xFF1E3A5F),
               child: Text(
                 group.initials,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -300,15 +351,28 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(group.name, style: AppTypography.body1.copyWith(fontWeight: FontWeight.w500, color: Colors.black87)),
+                  Text(
+                    group.name,
+                    style: AppTypography.body1.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text('${group.memberCount} members', style: AppTypography.caption.copyWith(color: Colors.grey.shade500)),
+                  Text(
+                    '${group.memberCount} members',
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.grey.shade500,
+                    ),
+                  ),
                 ],
               ),
             ),
             Icon(
               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: isSelected ? const Color(0xFF4CAF50) : Colors.grey.shade400,
+              color: isSelected
+                  ? const Color(0xFF4CAF50)
+                  : Colors.grey.shade400,
               size: 24,
             ),
           ],

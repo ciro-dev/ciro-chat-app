@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/entities/station.dart';
 import 'car_photo.dart';
+import 'fuel_assets.dart';
 import 'fuel_labels.dart';
 import 'fuel_style.dart';
 import 'icon_box.dart';
@@ -53,9 +54,7 @@ class SessionSummaryCard extends StatelessWidget {
                       Text(
                         c.licensePlate,
                         textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          color: FuelColors.textSecondary,
-                        ),
+                        style: const TextStyle(color: FuelColors.textSecondary),
                       ),
                       if (c.fuelType != null)
                         Text(
@@ -75,7 +74,11 @@ class SessionSummaryCard extends StatelessWidget {
             const Divider(height: 28),
             Row(
               children: [
-                const IconBox(Icons.location_on_rounded, size: 44),
+                const IconBox.svg(
+                  FuelAssets.pin,
+                  size: 44,
+                  radius: FuelRadius.headerButton,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

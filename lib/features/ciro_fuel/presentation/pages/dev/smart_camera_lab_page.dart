@@ -53,7 +53,9 @@ class _SmartCameraLabPageState extends State<SmartCameraLabPage> {
                       ),
                     ),
                   GuideBoxOverlay(
-                    box: dashboard ? GuideBox.dashboard : GuideBox.pump,
+                    box: dashboard
+                        ? GuideBox.dashboardWithGauge
+                        : GuideBox.pump,
                     locked: s.lockedText != null,
                   ),
                   Positioned(
@@ -98,6 +100,7 @@ class _Stats extends StatelessWidget {
           '${state.uiMillisP90 <= 8 ? '(ok ≤ 8)' : '(over budget)'}',
       state.fields.keys.map(chip).join('  '),
       if (state.lockedText != null) 'LOCKED  ${state.lockedText}',
+      if (state.photoCheckText != null) 'PHOTO   ${state.photoCheckText}',
       if (state.exportedTo != null) 'exported → ${state.exportedTo}',
       if (state.tagId != null) 'tag → ${state.tagId}',
       if (state.error != null) 'error: ${state.error}',
@@ -160,6 +163,12 @@ class _Controls extends StatelessWidget {
         FilledButton(
           onPressed: () => cubit.start(size),
           child: const Text('Scan again'),
+        ),
+        FilterChip(
+          key: const ValueKey('label-recaptured'),
+          label: const Text('Photo of a screen'),
+          selected: state.recaptured,
+          onSelected: cubit.setRecaptured,
         ),
         OutlinedButton(
           style: OutlinedButton.styleFrom(foregroundColor: Colors.white),

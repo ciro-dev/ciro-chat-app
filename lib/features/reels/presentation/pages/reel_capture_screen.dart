@@ -6,7 +6,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart' show openAppSettings;
+import 'package:permission_handler/permission_handler.dart'
+    show openAppSettings;
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/capture_cubit.dart';
@@ -48,7 +49,8 @@ class _ReelCaptureView extends StatefulWidget {
 /// threshold so a padded quick tap still discards rather than being posted.
 const _minSafeRecordMs = 800;
 
-class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingObserver {
+class _ReelCaptureViewState extends State<_ReelCaptureView>
+    with WidgetsBindingObserver {
   CameraController? _cameraController;
   List<CameraDescription> _cameras = [];
   int _cameraIndex = 0;
@@ -72,7 +74,8 @@ class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingO
   CaptureCubit get _cubit => context.read<CaptureCubit>();
 
   bool get _isFrontCamera =>
-      _cameras.isNotEmpty && _cameras[_cameraIndex].lensDirection == CameraLensDirection.front;
+      _cameras.isNotEmpty &&
+      _cameras[_cameraIndex].lensDirection == CameraLensDirection.front;
 
   @override
   void initState() {
@@ -161,7 +164,9 @@ class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingO
         await controller.startVideoRecording();
         _recordStartedAt = DateTime.now();
         if (mounted) {
-          _cubit.startRecording(onCapReached: () => unawaited(_stopRecording()));
+          _cubit.startRecording(
+            onCapReached: () => unawaited(_stopRecording()),
+          );
         }
       }
     } catch (e) {
@@ -235,7 +240,8 @@ class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingO
       if (!mounted) return;
       final reel = await Navigator.of(context).push<Reel?>(
         MaterialPageRoute(
-          builder: (_) => ReelTrimmerScreen(sourceFile: safeFile, maxDuration: maxDuration),
+          builder: (_) =>
+              ReelTrimmerScreen(sourceFile: safeFile, maxDuration: maxDuration),
         ),
       );
       if (!mounted) return;
@@ -259,7 +265,8 @@ class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingO
   Future<void> _handleLifecycleChange(AppLifecycleState state) async {
     final controller = _cameraController;
     if (controller == null || !controller.value.isInitialized) return;
-    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
       // Binding rule 13: an in-progress recording must stop safely (never
       // silently keep recording in the background) before we tear the
       // controller down; `_stopRecording` routes through the cubit's
@@ -269,7 +276,8 @@ class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingO
       }
       await controller.dispose();
       if (mounted) setState(() => _cameraController = null);
-    } else if (state == AppLifecycleState.resumed && _cameraController == null) {
+    } else if (state == AppLifecycleState.resumed &&
+        _cameraController == null) {
       await _initializeCamera();
     }
   }
@@ -306,19 +314,29 @@ class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingO
         child: BlocBuilder<CaptureCubit, CaptureState>(
           builder: (context, state) {
             if (state.status == CaptureStatus.permissionDenied) {
-              return _PermissionDeniedView(onOpenSettings: openAppSettings, onRetry: _bootstrap);
+              return _PermissionDeniedView(
+                onOpenSettings: openAppSettings,
+                onRetry: _bootstrap,
+              );
             }
             return SafeArea(
               child: Stack(
                 children: [
-                  Positioned.fill(child: _CameraPreviewOrLoading(controller: _cameraController)),
+                  Positioned.fill(
+                    child: _CameraPreviewOrLoading(
+                      controller: _cameraController,
+                    ),
+                  ),
                   Positioned(
                     top: 8,
                     right: 8,
                     child: Row(
                       children: [
                         if (_cameras.length > 1)
-                          _TopIconButton(icon: Icons.cameraswitch, onTap: _flipCamera),
+                          _TopIconButton(
+                            icon: Icons.cameraswitch,
+                            onTap: _flipCamera,
+                          ),
                         if (!_isFrontCamera)
                           _TopIconButton(
                             icon: _flashOn ? Icons.flash_on : Icons.flash_off,
@@ -349,13 +367,15 @@ class _ReelCaptureViewState extends State<_ReelCaptureView> with WidgetsBindingO
                                 isRecording: state.isRecording || _starting,
                                 progress: state.cap.inMilliseconds == 0
                                     ? 0
-                                    : state.elapsed.inMilliseconds / state.cap.inMilliseconds,
+                                    : state.elapsed.inMilliseconds /
+                                          state.cap.inMilliseconds,
                                 onTap: _handleRecordTap,
                               ),
                               Positioned(
                                 left: 24,
                                 child: _GalleryThumbnailButton(
-                                  enabled: !state.isRecording && !_pickingGallery,
+                                  enabled:
+                                      !state.isRecording && !_pickingGallery,
                                   onTap: _pickFromGallery,
                                 ),
                               ),
@@ -384,7 +404,9 @@ class _CameraPreviewOrLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = this.controller;
     if (controller == null || !controller.value.isInitialized) {
-      return const Center(child: CircularProgressIndicator(color: Colors.white));
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white),
+      );
     }
     return FittedBox(
       fit: BoxFit.cover,
@@ -407,9 +429,11 @@ class _TopIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onTap,
-      icon: Icon(icon, color: Colors.white, shadows: const [
-        Shadow(blurRadius: 6, color: Colors.black54),
-      ]),
+      icon: Icon(
+        icon,
+        color: Colors.white,
+        shadows: const [Shadow(blurRadius: 6, color: Colors.black54)],
+      ),
     );
   }
 }
@@ -434,7 +458,11 @@ class _GalleryThumbnailButton extends StatelessWidget {
             border: Border.all(color: Colors.white, width: 2),
             color: Colors.white24,
           ),
-          child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 20),
+          child: const Icon(
+            Icons.photo_library_outlined,
+            color: Colors.white,
+            size: 20,
+          ),
         ),
       ),
     );
@@ -442,7 +470,10 @@ class _GalleryThumbnailButton extends StatelessWidget {
 }
 
 class _PermissionDeniedView extends StatelessWidget {
-  const _PermissionDeniedView({required this.onOpenSettings, required this.onRetry});
+  const _PermissionDeniedView({
+    required this.onOpenSettings,
+    required this.onRetry,
+  });
 
   final Future<bool> Function() onOpenSettings;
   final Future<void> Function() onRetry;
@@ -459,7 +490,11 @@ class _PermissionDeniedView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'reels.capture_permission_title'.tr(),
-              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),

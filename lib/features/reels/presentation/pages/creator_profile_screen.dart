@@ -44,39 +44,44 @@ class CreatorProfileScreen extends StatelessWidget {
                   IconButton(
                     onPressed: () async {
                       final cubit = context.read<CreatorProfileCubit>();
-                      final uploaded = await context.push<Reel?>('/reels/capture');
+                      final uploaded = await context.push<Reel?>(
+                        '/reels/capture',
+                      );
                       // A new reel is only visible to its owner (FR-061) and
                       // the main feed's shared bloc caches its list for the
                       // session (FR-004a) — both need an explicit nudge or
                       // the upload silently never shows up anywhere (FR-065).
                       if (uploaded != null) {
                         cubit.load(userId);
-                        getIt<ReelsFeedBloc>().add(const ReelsRefreshRequested());
+                        getIt<ReelsFeedBloc>().add(
+                          const ReelsRefreshRequested(),
+                        );
                       }
                     },
                     icon: const Icon(Icons.add_circle_outline),
                     tooltip: 'reels.upload_entry'.tr(),
                   ),
-                if (profile != null && !profile.isSelf) _BlockMenu(profile: profile),
+                if (profile != null && !profile.isSelf)
+                  _BlockMenu(profile: profile),
               ],
             ),
             body: switch (state.status) {
               CreatorProfileStatus.initial ||
-              CreatorProfileStatus.loading =>
-                const CreatorProfileSkeleton(),
+              CreatorProfileStatus.loading => const CreatorProfileSkeleton(),
               CreatorProfileStatus.error => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('reels.profile_error'.tr()),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: () => context.read<CreatorProfileCubit>().load(userId),
-                        child: Text('reels.retry'.tr()),
-                      ),
-                    ],
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('reels.profile_error'.tr()),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () =>
+                          context.read<CreatorProfileCubit>().load(userId),
+                      child: Text('reels.retry'.tr()),
+                    ),
+                  ],
                 ),
+              ),
               CreatorProfileStatus.ready => _ProfileBody(profile: profile!),
             },
           );
@@ -122,7 +127,9 @@ class _BlockMenu extends StatelessWidget {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  blocked ? 'reels.blocked_notice'.tr() : 'reels.unblocked_notice'.tr(),
+                  blocked
+                      ? 'reels.blocked_notice'.tr()
+                      : 'reels.unblocked_notice'.tr(),
                 ),
               ),
             );
@@ -143,7 +150,8 @@ class _ProfileBody extends StatefulWidget {
   State<_ProfileBody> createState() => _ProfileBodyState();
 }
 
-class _ProfileBodyState extends State<_ProfileBody> with SingleTickerProviderStateMixin {
+class _ProfileBodyState extends State<_ProfileBody>
+    with SingleTickerProviderStateMixin {
   TabController? _tabController;
 
   @override
@@ -185,12 +193,20 @@ class _ProfileBodyState extends State<_ProfileBody> with SingleTickerProviderSta
               backgroundImage: profile.avatarUrl.isEmpty
                   ? null
                   : CachedNetworkImageProvider(profile.avatarUrl),
-              child: profile.avatarUrl.isEmpty ? const Icon(Icons.person, size: 40) : null,
+              child: profile.avatarUrl.isEmpty
+                  ? const Icon(Icons.person, size: 40)
+                  : null,
             ),
             const SizedBox(height: 8),
-            Text(profile.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(
+              profile.name,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
             if (profile.username.isNotEmpty)
-              Text('@${profile.username}', style: TextStyle(color: Colors.grey.shade600)),
+              Text(
+                '@${profile.username}',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
             if (profile.bio.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
@@ -213,7 +229,8 @@ class _ProfileBodyState extends State<_ProfileBody> with SingleTickerProviderSta
                 BlocSelector<ReelsInteractionCubit, ReelsInteractionState, int>(
                   bloc: getIt<ReelsInteractionCubit>(),
                   selector: (state) =>
-                      state.follows[profile.id]?.followersCount ?? profile.followersCount,
+                      state.follows[profile.id]?.followersCount ??
+                      profile.followersCount,
                   builder: (context, followersCount) => _StatColumn(
                     value: format.format(followersCount),
                     label: 'reels.profile_followers'.tr(),
@@ -288,7 +305,9 @@ class _ProfileBodyState extends State<_ProfileBody> with SingleTickerProviderSta
             TabBar(
               controller: tabController,
               labelColor: Theme.of(context).colorScheme.onSurface,
-              unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              unselectedLabelColor: Theme.of(
+                context,
+              ).colorScheme.onSurfaceVariant,
               tabs: tabs,
             ),
           ),
@@ -297,7 +316,6 @@ class _ProfileBodyState extends State<_ProfileBody> with SingleTickerProviderSta
       body: TabBarView(controller: tabController, children: views),
     );
   }
-
 }
 
 class _VideosTab extends StatelessWidget {
@@ -329,7 +347,9 @@ class _VideosTab extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(deleted ? 'reels.delete_success'.tr() : 'reels.delete_failed'.tr()),
+        content: Text(
+          deleted ? 'reels.delete_success'.tr() : 'reels.delete_failed'.tr(),
+        ),
       ),
     );
   }
@@ -351,16 +371,22 @@ class _VideosTab extends StatelessWidget {
       itemBuilder: (context, index) {
         final video = profile.videos[index];
         return GestureDetector(
-          onTap: () => context.push('/reels/creator/${profile.id}?start=${video.id}'),
+          onTap: () =>
+              context.push('/reels/creator/${profile.id}?start=${video.id}'),
           // Owner-only: delete + moderation badge never surface on another
           // user's profile grid (FR-065/FR-067).
-          onLongPress: profile.isSelf ? () => _confirmDelete(context, video.id) : null,
+          onLongPress: profile.isSelf
+              ? () => _confirmDelete(context, video.id)
+              : null,
           child: Stack(
             fit: StackFit.expand,
             children: [
               video.thumbnailUrl.isEmpty
                   ? Container(color: Colors.grey.shade300)
-                  : CachedNetworkImage(imageUrl: video.thumbnailUrl, fit: BoxFit.cover),
+                  : CachedNetworkImage(
+                      imageUrl: video.thumbnailUrl,
+                      fit: BoxFit.cover,
+                    ),
               if (profile.isSelf) ReelStatusBadge(status: video.status),
             ],
           ),
@@ -414,12 +440,18 @@ class _ReelListTab extends StatelessWidget {
       itemCount: videos.length,
       itemBuilder: (context, index) {
         final Reel video = videos[index];
-        final userQuery = listSourceUserId != null ? '&userId=$listSourceUserId' : '';
+        final userQuery = listSourceUserId != null
+            ? '&userId=$listSourceUserId'
+            : '';
         return GestureDetector(
-          onTap: () => context.push('/reels/$listSource?start=${video.id}$userQuery'),
+          onTap: () =>
+              context.push('/reels/$listSource?start=${video.id}$userQuery'),
           child: video.thumbnailUrl.isEmpty
               ? Container(color: Colors.grey.shade300)
-              : CachedNetworkImage(imageUrl: video.thumbnailUrl, fit: BoxFit.cover),
+              : CachedNetworkImage(
+                  imageUrl: video.thumbnailUrl,
+                  fit: BoxFit.cover,
+                ),
         );
       },
     );
@@ -437,12 +469,20 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => tabBar.preferredSize.height;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return ColoredBox(color: Theme.of(context).scaffoldBackgroundColor, child: tabBar);
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: tabBar,
+    );
   }
 
   @override
-  bool shouldRebuild(covariant _TabBarDelegate oldDelegate) => tabBar != oldDelegate.tabBar;
+  bool shouldRebuild(covariant _TabBarDelegate oldDelegate) =>
+      tabBar != oldDelegate.tabBar;
 }
 
 class _StatColumn extends StatelessWidget {
@@ -455,8 +495,14 @@ class _StatColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
       ],
     );
   }

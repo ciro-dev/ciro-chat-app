@@ -18,20 +18,21 @@ class CallAudioSessionService {
   StreamSubscription<AudioInterruptionEvent>? _interruptionSub;
 
   @visibleForTesting
-  Future<AudioSession> Function() audioSessionResolver =
-      () => AudioSession.instance;
+  Future<AudioSession> Function() audioSessionResolver = () =>
+      AudioSession.instance;
 
   static const AudioSessionConfiguration _voiceCommunicationConfig =
       AudioSessionConfiguration(
-    avAudioSessionCategory: AVAudioSessionCategory.playAndRecord,
-    avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.allowBluetooth,
-    avAudioSessionMode: AVAudioSessionMode.voiceChat,
-    androidAudioAttributes: AndroidAudioAttributes(
-      contentType: AndroidAudioContentType.speech,
-      usage: AndroidAudioUsage.voiceCommunication,
-    ),
-    androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
-  );
+        avAudioSessionCategory: AVAudioSessionCategory.playAndRecord,
+        avAudioSessionCategoryOptions:
+            AVAudioSessionCategoryOptions.allowBluetooth,
+        avAudioSessionMode: AVAudioSessionMode.voiceChat,
+        androidAudioAttributes: AndroidAudioAttributes(
+          contentType: AndroidAudioContentType.speech,
+          usage: AndroidAudioUsage.voiceCommunication,
+        ),
+        androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+      );
 
   /// Configure and activate the voice-communication session. MUST be awaited
   /// BEFORE `room.connect()` so the session is ready when the local mic track

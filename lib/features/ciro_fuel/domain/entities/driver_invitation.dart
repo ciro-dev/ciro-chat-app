@@ -22,7 +22,14 @@ class InvitationCar extends Equatable {
   final FuelType? fuelType;
 
   @override
-  List<Object?> get props => [id, brand, model, licensePlate, imageUrl, fuelType];
+  List<Object?> get props => [
+    id,
+    brand,
+    model,
+    licensePlate,
+    imageUrl,
+    fuelType,
+  ];
 }
 
 /// An owner's invitation to drive a car (FR-070 – FR-073).

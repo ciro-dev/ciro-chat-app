@@ -16,7 +16,9 @@ class CommentModel extends ReelComment {
       id: json['id'] as String? ?? '',
       authorId: json['authorId'] as String? ?? '',
       authorName: json['authorName'] as String? ?? '',
-      authorAvatarUrl: UrlUtils.resolveMediaUrl(json['authorAvatarUrl'] as String?),
+      authorAvatarUrl: UrlUtils.resolveMediaUrl(
+        json['authorAvatarUrl'] as String?,
+      ),
       text: json['text'] as String? ?? '',
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String).toLocal()

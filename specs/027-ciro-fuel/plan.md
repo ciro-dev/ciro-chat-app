@@ -180,7 +180,7 @@ Reused across features, presentation only:
 - `WalletNumpad` and `WalletPaymentStatusIcon` from `payment`;
 - `ContactsService.syncContacts()` for the driver picker.
 
-Visual mapping follows [design/screens.md §8](design/screens.md) (real UI, 2026-12-07): Fuel-only color tokens (`FuelColors`) and the Cairo font bundled under `assets/fonts/cairo/`. They apply to Fuel screens only; the rest of the app keeps `AppColors` and Montserrat. No image assets are added. (Until 2026-12-07 this said "no new tokens, fonts or image assets", per §5.)
+Visual mapping follows [design/screens.md §8](design/screens.md) (real UI, 2026-12-07): Fuel-only color tokens (`FuelColors`) and the Cairo font bundled under `assets/fonts/cairo/`. They apply to Fuel screens only; the rest of the app keeps `AppColors` and Montserrat. (Until 2026-12-07 this said "no new tokens, fonts or image assets", per §5.) *Since 2026-12-17 the token values, icons and two images come from the design team's prototype ([design/screens.md §9](design/screens.md), [Prototype UI](#prototype-ui-2026-12-17) below).*
 
 ### Route map (all under the wallet section; FR-001)
 
@@ -326,7 +326,8 @@ The highest risk goes first. Nothing downstream depends on the OCR until it has 
 
 ### Phase 8: Later, optional (described only; not built in this feature)
 
-- **Gauge reading with YOLO-nano** (research R30): a TFLite INT8 model of about 2–3 MB that reads the fuel and temperature bars on the locked dashboard frame. It pre-selects the gauge position, and so fills `currentTankLevelLiters` from the driver's confirmed pick. Starts only when field data justifies it.
+- **Gauge reading with YOLO-nano** (research R30): a TFLite INT8 model of about 2–3 MB that reads the fuel and temperature bars on the locked dashboard frame. It pre-selects the gauge position, and so fills `currentTankLevelLiters` from the driver's confirmed pick. Starts only when field data justifies it. *2026-12-18: needle fuel gauges are now read without a model (R48, Phase 18); this model stays the later path for bar and digital gauges.*
+- **Recapture classifier** (research R47): a TFLite model that tells printed pictures and screens from real dashboards and pumps, trained on lab exports. Adds printed pictures to the photo check.
 - **B-22** asynchronous server-side re-check of pump numbers (research R29).
 - **B-20** history paging, filters and totals on the server; **B-19** clear "prices unavailable"; **B-24** dedicated car-photo upload.
 
@@ -372,6 +373,8 @@ The highest risk goes first. Nothing downstream depends on the OCR until it has 
 | B-23 | Skip + pump entry (backend team) | G-34, G-37 | 7 | Before release |
 | B-24 | Dedicated car-photo upload | G-20 | 8 | Later |
 | B-25 | Real card references for the station transfer | G-15 | — | Before release (backend only) |
+| B-27 | `requireDashboardQr` on the car (owner sets; returned to owners and drivers) | G-39 | 18 | Blocking (FR-044) |
+| B-28 | Dashboard-before takes `dashboardQrValue` and `odometerKm`; checks the code when required; odometer against the car's last session | G-40 | 8 | Later |
 
 ## Risks and Open Items
 
@@ -393,6 +396,7 @@ The highest risk goes first. Nothing downstream depends on the OCR until it has 
 | 14 | A later Flutter 3.44 upgrade forces ML Kit 1.x (API changes) and `camera` 0.12. | ML Kit is used in two files (`ocr_snapshot.dart`, `input_image_factory.dart`) plus `OcrEngine`, so the upgrade touches only those. |
 | 15 | The wallet home's "Add amount" stays a mock (F17). | Out of scope. Recommended follow-up: point it at the Phase 4.3 top-up flow. |
 | 16 | `ServerFailure.fromResponse` treats Nest's generic `error` name (`"Conflict"`) as a code (F2). | `FuelErrorMapper` ignores generic names and matches messages until B-09 (R23). |
+| 17 | *(2026-12-18)* A photo of a screen passed as a live photo, and the odometer read 5 km. | Phase 18: photo check with owner review (R47), parser fix and registered-km warning (R50). Risks PC-1 to PC-7 in the 2026-12-18 section. |
 
 ## Constitution Check: post-design re-evaluation
 
@@ -416,3 +420,203 @@ Re-checked against data-model.md and the contracts:
 | 5. **Error mapping by backend message text** until B-09 | Several different failures share HTTP 409 (F4). The spec needs a distinct message for each (FR-013). | Generic messages would fail FR-013 and SC-007. Waiting for B-09 would block P1. |
 | 6. **App sends user ids** in body or URL to unguarded routes until B-03 | Those routes need them today (F3). | Not sending them breaks P2 to P4. The ids match the JWT user, so the app is unchanged once B-03 enforces it. |
 | 7. **New dependency `webview_flutter`** | The checkout return must be detected so the app reaches a definite result screen (R22). | `url_launcher`'s in-app browser can't report the return on Android. It remains the documented fallback. |
+
+## Prototype UI (2026-12-17)
+
+**Spec**: [Prototype UI](spec.md#prototype-ui-2026-12-17) (PU-001 to PU-101, SC-015 to SC-017) · **Research**: R33–R46 · **Data model**: [§7](data-model.md) · **Design**: [design/screens.md §9](design/screens.md) · **Check**: [quickstart.md §8](quickstart.md)
+
+### Summary
+
+Fuel takes the design team's prototype look (8 screens: home wallet card and the fueling flow) by **restyling its own pages and widgets**, not by copying the prototype's files (R33). Most of it is presentation:
+- new `FuelColors` values, which reach all 50 Fuel UI files;
+- the prototype's camera chrome around the existing automatic reading;
+- a step 4 review that recaps the three photos;
+- the fueling screen's estimate;
+- the prototype's wallet card and a static bank card on the receipt.
+
+Four small non-UI changes support it:
+- detection boxes kept through the OCR pipeline (R39);
+- zoom on `ScanCamera` (R37);
+- the step 1 reading saved with the open session (local schema 5, R40), which also brings back FR-046 against the API.md server;
+- `QrImageReader` returning the code's box (R39).
+
+No server change and no new package.
+
+### Technical context (changes only)
+
+| | |
+|---|---|
+| Dependencies | None new. `flutter_svg` (already in `pubspec.yaml`) renders the prototype's SVG icons. |
+| Assets | `assets/icons/fuel/` (24 SVG) and two PNGs, about 125 KB in all (R35). One new `pubspec.yaml` asset line. |
+| Storage | `ciro_fuel.db` schema 4 → 5: `fuel_active_session.before_reading_json` (data-model §7.3). |
+| Performance | SC-006 unchanged. Box mapping runs once per lock. The frosted camera buttons stay only if the T110-style frame check passes (R36). |
+| Testing | Existing keys kept; new unit and widget tests (R46); en + ar at 2× text; screenshots of the 9 prototype screens for SC-015. |
+
+### Constitution check
+
+| Gate | Status | How |
+|---|---|---|
+| **I. Clean Architecture** | ✅ | `ValueMark`, `QrRead`, `FuelEstimate`, `MarkedValue` and the two rules are plain Dart in `domain/`. Box mapping stays in `data/ocr/`, zoom in `core/services/scan_camera.dart`. Widgets hold no logic: the estimate and the Ciro code match are rules, and the recap only reads Cubit state. The prototype's widget-state camera and navigation are not copied (R33). |
+| **II. Cubit + Equatable + DI** | ✅ | New fields go on existing `Equatable` states (data-model §7.2). `FuelStartCubit` gets `CarsRepository` through its constructor. No new Cubit. The step 4 tab index is view state in a `StatefulWidget`. |
+| **III. Offline-first, online-only writes** | ✅ | No new write. Next on the pump review and Confirm data use the existing online-only `submit` (FR-006). `before_reading_json` stores a step the server already accepted, display only and never re-sent (as `tank_level_before_ml`). The start id stays in memory (G-38). |
+| **V / V-A Teardown** | ✅ | Zoom resets in the capture Cubits' `close()`. The step 4 `PageController` is disposed. `clearAll()` already empties `fuel_active_session` at step 8, so the new column needs no V-A change. |
+| **VI. Lints** | ✅ | snake_case asset and file names; `flutter analyze` clean. |
+| **VII. Errors** | ✅ | Unchanged: send failures keep their `fuel.errors.*` texts on the pump review and step 4 review. |
+| **VIII. Media** | ✅ | Accepted step photos use `EvidenceImage` (`CachedNetworkImage`, authenticated). Local frames use `Image.file` on the evidence path, as today. SVG and PNG are bundled assets. No `Image.network` (the prototype's two uses are not ported). |
+
+**Gate result: PASS.** No new complexity item. The bank marks on the receipt card are a release sign-off (product), not a constitution item.
+
+### Changed and new files
+
+```text
+pubspec.yaml                                   # + assets/icons/fuel/
+assets/icons/fuel/*.svg, fuel_nozzle.png, ciro_fuel_logo.png      # NEW (R35)
+assets/translations/{en,ar}.json               # prototype copy (design §9.4)
+lib/core/services/scan_camera.dart             # setZoom, maxZoom (R37)
+lib/features/ciro_fuel/
+├── domain/
+│   ├── entities/  value_mark.dart · fuel_estimate.dart (NEW) · fuel_enums.dart (MarkedValue) ·
+│   │              readings.dart (marks, ciroCodeMatches) · scan_progress.dart (marks) · fuel_session.dart (startId)
+│   ├── rules/     fuel_estimate.dart (NEW) · car_qr_payload.dart (ciroCodeMatches)
+│   └── services/  qr_image_reader.dart (QrRead)
+├── data/
+│   ├── ocr/       dashboard_text_parser.dart · pump_text_parser.dart (winning box) · meter_scan_pipeline.dart (box → photo fractions)
+│   ├── devices/   mobile_scanner_qr_image_reader.dart (corners → box)
+│   ├── datasources/fuel_local_data_source.dart (schema 5)
+│   ├── models/    fuel_session_model.dart (before_reading_json)
+│   └── repositories/fuel_session_repository_impl.dart (save step 1 reading; startId)
+└── presentation/
+    ├── bloc/      capture_cubit_base · dashboard_capture_cubit · pump_capture_cubit (zoom, marks, match) ·
+    │              fuel_to_ask_cubit (estimate) · fuel_start_cubit (assignedCar) · capture_state
+    ├── pages/     fuel_home_page · start/fuel_start_page · session/{capture_screen, dashboard_capture_view,
+    │              fuel_to_ask_view, fuel_result_view, fuel_session_page}
+    └── widgets/   fuel_style · fuel_page_text · fuel_logo · flow_header · camera_header · scan_field_chips ·
+                   guide_box_overlay (+ scanner corners) · read_tips_sheet · locked_values_panel · gauge_picker ·
+                   check_row · vehicle_hero_card · fuel_wallet_card · payment_status_chip ·
+                   value_marks_overlay (NEW) · step_four_review (NEW) · receipt_bank_card (NEW) · masked_value (NEW)
+test/features/ciro_fuel/…                      # R46
+```
+
+### Steps
+
+| Step | Scope | Exit |
+|---|---|---|
+| UI.1 Tokens, assets, copy | `FuelColors` values, `FuelRadius` / `FuelText` (design §9.1); assets and pubspec line; `FuelLogo` → logo image; en + ar copy (§9.4) | analyze clean; every Fuel screen renders with the new tokens |
+| UI.2 Shared widgets | `FlowHeader`, `CameraHeader`, `ScanFieldChips` (+ Ciro code, range; no gauge), corners painter, `ReadTipsSheet`, `CheckRow`, `VehicleHeroCard` (+ `car_side.svg` placeholder), `PaymentStatusChip`, `MaskedValue` | widget tests en + ar 2× |
+| UI.3 Start and home (P1, P2) | `assignedCar` (R42); start layout and four steps; home top bar, avatar ring, wallet card painters and masking (R43) | start and home tests; owner, driver and both sides still pass |
+| UI.4 Cameras (P3, P6, P7) | prototype chrome; zoom (R37); "Hold steady" pill; tips sheet; frosted-glass frame check (R36) | capture tests; zoom resets on close; guide box aligned at 2× (quickstart §8) |
+| UI.5 Reviews (P4, pump, P8) | `ValueMark` through the pipeline and QR reader (R39); step 1 review with labels, rows and gauge pick; pump review restyle; Ciro code match and the saved step 1 reading, schema 5 (R38, R40); `StepFourReview` with tabs, carousel, data cards, Confirm and Retake | mapping unit tests; schema upgrade test; step 4 widget tests; FR-046 fires against API.md responses |
+| UI.6 Fueling and receipt (P5, P9) | `fuelEstimate` (R41) and the summary card; receipt layout, `ReceiptBankCard`, rows and pill (R44, data-model §7.4) | estimate tests; receipt tests (no digits or name; hidden on failure) |
+| UI.7 Other screens and review | every other Fuel screen and state checked against §9.1 (PU-100); screenshots of the 9 prototype screens in ar and en into `screenshots/phase-17/` | SC-015 side-by-side review; SC-016; full Ciro Fuel test run |
+
+**Dependencies**: UI.1 → UI.2 → UI.3–UI.6 (independent of each other) → UI.7. Builds on the finished Phases 0–7 and the Real UI, API.md, home sides and tag pairing work. tasks.md takes this as **Phase 17**.
+
+### Risks
+
+| # | Risk | Mitigation |
+|---|---|---|
+| P-1 | Bank name and card-network marks on the receipt need the brand owner's permission. | Release sign-off (spec assumption). The card is one widget, so swapping in the Ciro wallet design changes one file. |
+| P-2 | Frosted blur over the live preview may cost frame time on mid-range Android phones (SC-006). | Measure in UI.4. Fall back to the same translucent fill without blur (R36). |
+| P-3 | Box mapping from crop to photo could be off by the rotation on some phones. | Unit tests at 0°/90°/270° plus a device check (quickstart §8). A label without a reliable box is left out; the rows still show the value (R39). |
+| P-4 | Prototype copy changes texts that existing tests look for. | Tests find widgets by key (kept); text finders are updated in the same step. |
+| P-5 | The odometer-drop warning (FR-046) starts firing again against the API.md server (R40). | Intended. Call it out in release notes for testers. |
+
+## Photo check, gauge reading and Ciro code (2026-12-18)
+
+**Spec**: [Session 2026-12-18](spec.md#session-2026-12-18), FR-044, FR-048, FR-049, FR-090 to FR-095, SC-018 to SC-022 · **Research**: R47–R50 · **Data model**: [§8](data-model.md) · **Backend**: B-27, B-28 (G-39, G-40)
+
+### Summary
+
+A test with a dashboard photo on a laptop screen showed four problems:
+- the odometer was read as 5 km;
+- the fuel gauge wasn't read;
+- the Ciro code wasn't read;
+- a photo of a screen passed as "Data verified · Live camera photo".
+
+The product answers (spec Session 2026-12-18) turn them into four pieces of work, each behind its own gate:
+- **Odometer fix** (R50): the parser joins split digits, and a short `km` number no longer beats a long one on the same row. A warning shows when the odometer is below the car's registered km. No gate; it ships as a bug fix.
+- **Photo check** (R47): a pure-Dart check on the raw lock frame, looking for a screen's pixel grid outside the display and for rolling-shutter bands. Suspected locks 1–3 are thrown away. The 4th is accepted and the session goes to the backend's existing manual review. The owner gets review screens. **Gate**: SC-018 on the lab set; if it fails, `kFuelPhotoCheck = false`.
+- **Gauge reading** (R48): E/F marks from ML Kit's text, plus a needle finder on the crop, give a level in eighths. It is an optional stabilizer field like the D.T.E., and the gauge pick remains the fallback. **Gate**: SC-019; if it fails, `kFuelGaugeReading = false`.
+- **Ciro code required** (R49): an owner switch per car (B-27). When it is on, step 1 locks only with the car's own code, which is tried on later frames until found.
+
+No new package. The FFT, connected groups and PCA are small pure-Dart helpers.
+
+### Technical context (changes only)
+
+| | |
+|---|---|
+| Dependencies | None new. |
+| Backend | **B-27** (Blocking for FR-044): `requireDashboardQr` on the car, set by the owner on create and update, returned with the car to owners and drivers. **B-28** (Later): dashboard-before takes `dashboardQrValue` and `odometerKm`, checks the code when it is required, and compares the odometer with the car's last session. Manual review (API.md §9.3) is used as it is. |
+| Storage | `ciro_fuel.db` schema 5 → 6: `fuel_cars.require_ciro_code`. `before_reading_json` gains `gaugeEighths` and `photoSuspected` (JSON, no column change). |
+| Performance | The photo check runs once per lock in an isolate (target < 100 ms on the reference Android phone). The gauge finder runs per step 1 frame (target ≤ 6 ms). Both are measured as in T110. SC-006 is unchanged. |
+| Flags | `AppConstants.kFuelPhotoCheck`, `AppConstants.kFuelGaugeReading` (compile-time). Each is `false` until its gate passes (T329 for the photo check, T344 for the gauge); the photo check also waits for the owner review (T334–T337). The lab always runs both. *(2026-12-20)* `kFuelSidewaysDashboard` (on; the dashboard steps held sideways, R53) and `kFuelHdDashboard` (off; 1080p for the dashboard steps until T360 measures it, R54). |
+| Testing | Unit tests for the parser fix, `PhotoCheck`, `GaugeReader`, the stabilizer's gauge field, the suspected-lock count and the review flow. Lab eval tests `photo_check_eval_test.dart` and `gauge_eval_test.dart` on exported frames. Widget tests for the review screens, chips and switch in en and ar at 2× text. |
+
+### Constitution check
+
+| Gate | Status | How |
+|---|---|---|
+| **I. Clean Architecture** | ✅ | `PhotoCheck`, `GaugeReader` and the FFT helpers are pure Dart in `data/ocr/`. `GaugeLevel`, `OwnerReview` and the new rules are plain Dart in `domain/`. The review calls go through `FuelSessionRepository` (`Either<FuelFailure, T>`). Widgets hold no logic. |
+| **II. Cubit + Equatable + DI** | ✅ | The new `CaptureSuspected` state and `OwnerReviewCubit` / `OwnerReviewsCubit` are `Equatable`, injected through constructors. The suspected count lives in the capture Cubit. |
+| **III. Offline-first, online-only writes** | ✅ | Marking a session for review, approving and rejecting are online-only writes (FR-006): never queued, never optimistic. The photo check and gauge reading work offline (FR-021). The suspected count isn't persisted (R47). |
+| **V / V-A Teardown** | ✅ | No new stream outlives its Cubit. The new column is emptied by `clearAll()` like the rest of `fuel_cars`. |
+| **VII. Errors** | ✅ | New `FuelErrorCode`s for `410` (review past its time) and `409` (already decided). The review reason is never shown raw (FR-008, R47). |
+| **VIII. Media** | ✅ | Review photos use `EvidenceImage` (authenticated, cached), as the transaction detail does. |
+
+**Gate result: PASS.** No new complexity item.
+
+### Changed and new files
+
+```text
+lib/core/theme/app_constants.dart              # kFuelPhotoCheck, kFuelGaugeReading, kFuelSidewaysDashboard, kFuelHdDashboard
+lib/features/ciro_fuel/
+├── domain/
+│   ├── entities/  readings.dart (gauge, photoSuspected) · fuel_enums.dart (ScanField.fuelGauge, MarkedValue.fuelGauge,
+│   │              CiroCodeState) · car.dart (requireCiroCode) · fuel_session.dart (OwnerReview) · owner_review.dart (NEW)
+│   ├── rules/     odometer_check.dart (belowRegistered) · tank_level.dart (GaugeLevel.levelMl) · review_reason.dart (NEW)
+│   └── repositories/fuel_session_repository.dart (requestOwnerReview, ownerReviews, ownerReview, approveReview, rejectReview)
+├── data/
+│   ├── ocr/       dashboard_text_parser.dart (R50) · number_normalizer.dart · photo_check.dart (NEW) · fft.dart (NEW) ·
+│   │              gauge_reader.dart (NEW) · reading_stabilizer.dart (gauge field) · meter_scan_pipeline.dart (check on lock,
+│   │              keep streaming while the code is missing) · dashboard_reader_service.dart (gauge, code retries)
+│   ├── datasources/fuel_api.dart (review routes) · session_remote_data_source.dart · cars_remote_data_source.dart ·
+│   │              fuel_local_data_source.dart (schema 6)
+│   ├── models/    car_model.dart (requireDashboardQr) · fuel_session_model.dart (manualReview)
+│   └── repositories/fuel_session_repository_impl.dart · cars_repository_impl.dart
+└── presentation/
+    ├── bloc/      capture_cubit_base · dashboard_capture_cubit · pump_capture_cubit (suspected count, review mark) ·
+    │              capture_state (CaptureSuspected) · car_form_cubit · car_detail_cubit (switch) · fuel_result_cubit (review wait) ·
+    │              owner_reviews_cubit (NEW) · owner_review_cubit (NEW) · fuel_home_cubit (waiting reviews)
+    ├── pages/     session/{dashboard_capture_view, pump_capture_view, fuel_result_view} · cars/{car_form_page, car_detail_page} ·
+    │              reviews/owner_review_page.dart (NEW) · fuel_home_page (reviews banner) · dev/smart_camera_lab_page (luma export, labels)
+    └── widgets/   scan_field_chips (gauge, code states) · gauge_picker (read state) · locked_values_panel (header rule) ·
+                   suspected_photo_banner (NEW)
+test/features/ciro_fuel/…
+../ciro-app-backend-local/src/modules/ciro-fuel/cars/…      # B-27
+```
+
+### Steps
+
+| Step | Scope | Exit |
+|---|---|---|
+| PC.1 Odometer fix (R50) | Parser joins split digits; short `km` loses to a long number on the row; `belowRegistered` warning on both dashboard reviews; fixtures | parser tests and SC-022 fixtures pass; the exported 2026-12-18 frame reads its full value |
+| PC.2 Lab | Export adds `frame_luma.png`; `expected.json` gets `gaugeEighths` and `recaptured`; collect the R47 and R48 sets on both reference phones | sets in `fixtures/eval/` |
+| PC.3 Photo check (R47) | `fft.dart`, `photo_check.dart`, pipeline hook, `CaptureSuspected`, count per step, `requestOwnerReview` before the send, header rule (FR-092) | unit tests; `photo_check_eval_test.dart` meets SC-018, or the flag goes off |
+| PC.4 Owner review (FR-093 to FR-095) | review routes; owner list on home; review page with photos, approve with liters and reject; driver result waits with time left; pushes | cubit and widget tests; two-phone script (quickstart §9) |
+| PC.5 Gauge (R48) | `gauge_reader.dart`, `ScanField.fuelGauge`, taller step 1 box, chip and read-only row, `GaugeLevel` liters | unit tests; `gauge_eval_test.dart` meets SC-019, or the flag goes off |
+| PC.6 Ciro code required (R49) | B-27; car model, cache schema 6, switch on the form and detail; keep streaming until the code; chip states | backend and app tests; SC-020 on a device |
+| PC.7 Exit | analyze clean; Ciro Fuel tests pass; quickstart §9 on a device; the laptop-screen test from 2026-12-18 repeated | the laptop test ends in owner review on the 4th try |
+
+**Dependencies**: PC.1 has none. PC.2 comes before PC.3 and PC.5. PC.4 needs PC.3's review mark. PC.6 needs B-27. tasks.md takes this as **Phase 18**.
+
+### Risks
+
+| # | Risk | Mitigation |
+|---|---|---|
+| PC-1 | Real digital dashboards or color pump screens get flagged (false alarms), which sends honest drivers to owner review. | The check looks outside the display (R47); gate at ≤ 2 % on 200 real frames with digital clusters; the flag switches it off. |
+| PC-2 | Some phones' noise reduction hides the screen grid, so photos of screens pass. | The lab set includes the reference Android phone; the band signal backs up the grid. The later classifier (R47) is the next step. |
+| PC-3 | Printed pictures aren't caught. | Stated in the spec (SC-018, assumptions). The classifier is the later path; the owner review and the odometer check (B-28) still deter. |
+| PC-4 | The owner has only 10 minutes (backend) to review; a driver waits at the pump. | The push and the home banner show the time left. If it runs out, the driver pays another way (FR-095). Ask the backend team whether the time can be longer for this reason. |
+| PC-5 | The gauge finder misreads unusual gauges. | Eighths rounded down; fallback to the pick; gate at SC-019; the flag switches it off. |
+| PC-6 | Required Ciro code makes step 1 slower when the code is small in the frame. | Hint to move closer or use 2× zoom after 3 s; failed attempts still lead to the owner's skip. |
+| PC-7 | B-27 isn't ready. | The switch stays hidden while the car response has no `requireDashboardQr`; the rest of Phase 18 ships. |

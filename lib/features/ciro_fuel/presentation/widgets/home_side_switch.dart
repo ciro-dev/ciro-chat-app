@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../domain/entities/home_side.dart';
+import 'fuel_assets.dart';
 import 'fuel_style.dart';
 
 /// The Owner / Driver switch of Fuel home (FR-002, design R-17): a white
@@ -33,13 +35,13 @@ class HomeSideSwitch extends StatelessWidget {
             _option(
               FuelHomeSide.owner,
               'fuel.home.side_owner'.tr(),
-              Icons.directions_car_filled_outlined,
+              svg: FuelAssets.car,
             ),
             const SizedBox(width: 4),
             _option(
               FuelHomeSide.driver,
               'fuel.home.side_driver'.tr(),
-              Icons.person_outline_rounded,
+              icon: Icons.person_outline_rounded,
             ),
           ],
         ),
@@ -47,7 +49,13 @@ class HomeSideSwitch extends StatelessWidget {
     );
   }
 
-  Widget _option(FuelHomeSide value, String label, IconData icon) {
+  /// The prototype's icon where design §9.3 has one ([svg]), else [icon].
+  Widget _option(
+    FuelHomeSide value,
+    String label, {
+    IconData? icon,
+    String? svg,
+  }) {
     final picked = value == side;
     final color = picked ? Colors.white : FuelColors.textSecondary;
     return Expanded(
@@ -68,13 +76,22 @@ class HomeSideSwitch extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 18, color: color),
+                    if (svg != null)
+                      SvgPicture.asset(
+                        svg,
+                        width: 18,
+                        height: 18,
+                        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                      )
+                    else
+                      Icon(icon, size: 18, color: color),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         label,
                         textAlign: TextAlign.center,
                         style: TextStyle(
+                          fontFamily: FuelFont.family,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: color,

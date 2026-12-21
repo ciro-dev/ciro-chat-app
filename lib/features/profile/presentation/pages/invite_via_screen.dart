@@ -30,12 +30,32 @@ class InviteViaScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
         children: [
-          _buildInviteOption(Icons.chat_bubble, 'invite_via_messenger'.tr(), Colors.blue),
-          _buildInviteOption(Icons.chat, 'invite_via_whatsapp'.tr(), Colors.green),
-          _buildInviteOption(Icons.facebook, 'invite_via_facebook'.tr(), Colors.blueAccent),
-          _buildInviteOption(Icons.camera_alt, 'invite_via_instagram'.tr(), Colors.orange),
+          _buildInviteOption(
+            Icons.chat_bubble,
+            'invite_via_messenger'.tr(),
+            Colors.blue,
+          ),
+          _buildInviteOption(
+            Icons.chat,
+            'invite_via_whatsapp'.tr(),
+            Colors.green,
+          ),
+          _buildInviteOption(
+            Icons.facebook,
+            'invite_via_facebook'.tr(),
+            Colors.blueAccent,
+          ),
+          _buildInviteOption(
+            Icons.camera_alt,
+            'invite_via_instagram'.tr(),
+            Colors.orange,
+          ),
           _buildInviteOption(Icons.link, 'invite_via_copy'.tr(), Colors.grey),
-          _buildInviteOption(Icons.more_horiz, 'invite_via_more'.tr(), Colors.grey),
+          _buildInviteOption(
+            Icons.more_horiz,
+            'invite_via_more'.tr(),
+            Colors.grey,
+          ),
         ],
       ),
     );
@@ -51,7 +71,10 @@ class InviteViaScreen extends StatelessWidget {
           border: Border.all(color: Colors.grey.withOpacity(0.15), width: 1),
         ),
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -62,9 +85,17 @@ class InviteViaScreen extends StatelessWidget {
           ),
           title: Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16, color: Colors.black87),
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 16,
+              color: Colors.black87,
+            ),
           ),
-          trailing: const Icon(Icons.chevron_right, color: Colors.grey, size: 24),
+          trailing: const Icon(
+            Icons.chevron_right,
+            color: Colors.grey,
+            size: 24,
+          ),
           onTap: () {},
         ),
       ),

@@ -87,7 +87,9 @@ class CarFormState extends Equatable {
     CarFormField.brand => draft.brand.trim().isEmpty ? 'required' : null,
     CarFormField.model => draft.model.trim().isEmpty ? 'required' : null,
     CarFormField.plate => PlateRules.validate(draft.plateInput).error?.name,
-    CarFormField.tank => CarInputRules.parseLiters(draft.tankCapacityInput).error,
+    CarFormField.tank => CarInputRules.parseLiters(
+      draft.tankCapacityInput,
+    ).error,
     CarFormField.km => CarInputRules.parseKm(draft.lifetimeKmInput).error,
   };
 
@@ -213,7 +215,10 @@ class CarFormCubit extends Cubit<CarFormState> {
     String liters(int? ml) {
       if (ml == null) return '';
       final whole = ml ~/ 1000;
-      final frac = (ml % 1000).toString().padLeft(3, '0').replaceFirst(RegExp(r'0+$'), '');
+      final frac = (ml % 1000)
+          .toString()
+          .padLeft(3, '0')
+          .replaceFirst(RegExp(r'0+$'), '');
       return frac.isEmpty ? '$whole' : '$whole.$frac';
     }
 
@@ -243,16 +248,20 @@ class CarFormCubit extends Cubit<CarFormState> {
     ),
   );
 
-  void setBrand(String v) => _edit(state.draft.copyWith(brand: v), CarFormField.brand);
-  void setModel(String v) => _edit(state.draft.copyWith(model: v), CarFormField.model);
-  void setPlate(String v) => _edit(state.draft.copyWith(plateInput: v), CarFormField.plate);
+  void setBrand(String v) =>
+      _edit(state.draft.copyWith(brand: v), CarFormField.brand);
+  void setModel(String v) =>
+      _edit(state.draft.copyWith(model: v), CarFormField.model);
+  void setPlate(String v) =>
+      _edit(state.draft.copyWith(plateInput: v), CarFormField.plate);
   void setTank(String v) =>
       _edit(state.draft.copyWith(tankCapacityInput: v), CarFormField.tank);
   void setKm(String v) =>
       _edit(state.draft.copyWith(lifetimeKmInput: v), CarFormField.km);
   void setVehicleCategory(VehicleCategory v) =>
       _edit(state.draft.copyWith(vehicleCategory: v), null);
-  void setFuelType(FuelType v) => _edit(state.draft.copyWith(fuelType: v), null);
+  void setFuelType(FuelType v) =>
+      _edit(state.draft.copyWith(fuelType: v), null);
   void setOwnership(OwnershipCategory v) =>
       _edit(state.draft.copyWith(ownershipCategory: v), null);
 

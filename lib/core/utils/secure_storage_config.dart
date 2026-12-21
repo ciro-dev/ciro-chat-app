@@ -6,8 +6,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// session). The plugin default (`unlocked`) makes those reads fail with
 /// -25308 "User interaction is not allowed", which the app then treats as a
 /// missing token and logs the user out.
-const IOSOptions kSecureStorageIOSOptions =
-    IOSOptions(accessibility: KeychainAccessibility.first_unlock);
+const IOSOptions kSecureStorageIOSOptions = IOSOptions(
+  accessibility: KeychainAccessibility.first_unlock,
+);
 
 /// Items written before [kSecureStorageIOSOptions] existed use the plugin
 /// default accessibility.

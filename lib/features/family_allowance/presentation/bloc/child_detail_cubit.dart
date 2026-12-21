@@ -56,7 +56,9 @@ class ChildDetailState extends Equatable {
     this.unlinkedReturned,
   });
 
-  String get name => summary?.childName.isNotEmpty == true ? summary!.childName : (item?.name ?? '');
+  String get name => summary?.childName.isNotEmpty == true
+      ? summary!.childName
+      : (item?.name ?? '');
 
   bool get actionRunning => actionStatus == ChildActionStatus.working;
 
@@ -74,37 +76,41 @@ class ChildDetailState extends Equatable {
     bool? hasMoreTransactions,
     bool? loadingMore,
     Money? unlinkedReturned,
-  }) =>
-      ChildDetailState(
-        childId: childId,
-        summary: summary ?? this.summary,
-        item: item ?? this.item,
-        refreshing: refreshing ?? this.refreshing,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-        action: resetAction ? null : (action ?? this.action),
-        actionStatus: resetAction ? ChildActionStatus.idle : (actionStatus ?? this.actionStatus),
-        actionErrorCode: resetAction ? null : (actionErrorCode ?? (actionStatus == null ? this.actionErrorCode : null)),
-        transactions: transactions ?? this.transactions,
-        hasMoreTransactions: hasMoreTransactions ?? this.hasMoreTransactions,
-        loadingMore: loadingMore ?? this.loadingMore,
-        unlinkedReturned: unlinkedReturned ?? this.unlinkedReturned,
-      );
+  }) => ChildDetailState(
+    childId: childId,
+    summary: summary ?? this.summary,
+    item: item ?? this.item,
+    refreshing: refreshing ?? this.refreshing,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+    action: resetAction ? null : (action ?? this.action),
+    actionStatus: resetAction
+        ? ChildActionStatus.idle
+        : (actionStatus ?? this.actionStatus),
+    actionErrorCode: resetAction
+        ? null
+        : (actionErrorCode ??
+              (actionStatus == null ? this.actionErrorCode : null)),
+    transactions: transactions ?? this.transactions,
+    hasMoreTransactions: hasMoreTransactions ?? this.hasMoreTransactions,
+    loadingMore: loadingMore ?? this.loadingMore,
+    unlinkedReturned: unlinkedReturned ?? this.unlinkedReturned,
+  );
 
   @override
   List<Object?> get props => [
-        childId,
-        summary,
-        item,
-        refreshing,
-        errorCode,
-        action,
-        actionStatus,
-        actionErrorCode,
-        transactions,
-        hasMoreTransactions,
-        loadingMore,
-        unlinkedReturned,
-      ];
+    childId,
+    summary,
+    item,
+    refreshing,
+    errorCode,
+    action,
+    actionStatus,
+    actionErrorCode,
+    transactions,
+    hasMoreTransactions,
+    loadingMore,
+    unlinkedReturned,
+  ];
 }
 
 /// Parent's view of one child: figures, money controls (US6), card control
@@ -142,10 +148,14 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
     _transactionsSub?.cancel();
     _nextCursor = null;
     _loadedFirstPage = false;
-    _transactionsSub = _allowanceRepository.watchTransactions(childId).listen((items) {
+    _transactionsSub = _allowanceRepository.watchTransactions(childId).listen((
+      items,
+    ) {
       emit(state.copyWith(transactions: items));
     });
-    _summarySub = _allowanceRepository.watchChildSummary(childId).listen((summary) {
+    _summarySub = _allowanceRepository.watchChildSummary(childId).listen((
+      summary,
+    ) {
       if (summary != null) emit(state.copyWith(summary: summary));
     });
     _childrenSub = _familyRepository.watchChildren().listen((children) {
@@ -171,29 +181,46 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
       _nextCursor = p.nextCursor;
       emit(state.copyWith(hasMoreTransactions: p.hasMore));
     });
-    final failure = result.fold((f) => f, (_) => null) ?? page.fold((f) => f, (_) => null);
+    final failure =
+        result.fold((f) => f, (_) => null) ?? page.fold((f) => f, (_) => null);
     if (failure == null) {
       emit(state.copyWith(refreshing: false, clearError: true));
     } else {
-      emit(state.copyWith(refreshing: false, errorCode: allowanceErrorCodeOf(failure) ?? 'generic'));
+      emit(
+        state.copyWith(
+          refreshing: false,
+          errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
+        ),
+      );
     }
   }
 
   /// Loads the next older page of the child's activity (US7).
   Future<void> loadMoreTransactions() async {
     final cursor = _nextCursor;
-    if (state.loadingMore || !_loadedFirstPage || cursor == null || state.childId.isEmpty) return;
+    if (state.loadingMore ||
+        !_loadedFirstPage ||
+        cursor == null ||
+        state.childId.isEmpty)
+      return;
     emit(state.copyWith(loadingMore: true));
-    final page = await _allowanceRepository.fetchChildTransactions(state.childId, cursor: cursor);
+    final page = await _allowanceRepository.fetchChildTransactions(
+      state.childId,
+      cursor: cursor,
+    );
     if (isClosed) return;
     page.fold(
-      (failure) => emit(state.copyWith(
-        loadingMore: false,
-        errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
-      )),
+      (failure) => emit(
+        state.copyWith(
+          loadingMore: false,
+          errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
+        ),
+      ),
       (p) {
         _nextCursor = p.nextCursor;
-        emit(state.copyWith(loadingMore: false, hasMoreTransactions: p.hasMore));
+        emit(
+          state.copyWith(loadingMore: false, hasMoreTransactions: p.hasMore),
+        );
       },
     );
   }
@@ -214,7 +241,10 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
   /// here (US6-3); the server checks it again.
   Future<void> pullBack(Money amount, {required String reason}) {
     final balance = state.summary?.balance;
-    if (amount.isPositive && balance != null && amount > balance && !state.actionRunning) {
+    if (amount.isPositive &&
+        balance != null &&
+        amount > balance &&
+        !state.actionRunning) {
       _fail(ChildAction.pullBack, 'AMOUNT_EXCEEDS_CHILD_BALANCE');
       return Future.value();
     }
@@ -247,7 +277,12 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
       (failure) => _fail(action, allowanceErrorCodeOf(failure) ?? 'generic'),
       (_) {
         _intentKeys.remove(intent);
-        emit(state.copyWith(action: action, actionStatus: ChildActionStatus.success));
+        emit(
+          state.copyWith(
+            action: action,
+            actionStatus: ChildActionStatus.success,
+          ),
+        );
       },
     );
   }
@@ -255,16 +290,16 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
   // ── Card (US6) ──────────────────────────────────────────────────────────
 
   Future<void> pauseCard({required String reason}) => _simple(
-        ChildAction.pauseCard,
-        reason,
-        () => _allowanceRepository.pauseCard(state.childId),
-      );
+    ChildAction.pauseCard,
+    reason,
+    () => _allowanceRepository.pauseCard(state.childId),
+  );
 
   Future<void> resumeCard({required String reason}) => _simple(
-        ChildAction.resumeCard,
-        reason,
-        () => _allowanceRepository.resumeCard(state.childId),
-      );
+    ChildAction.resumeCard,
+    reason,
+    () => _allowanceRepository.resumeCard(state.childId),
+  );
 
   // ── Pay now (US3) ───────────────────────────────────────────────────────
 
@@ -289,12 +324,15 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
     final result = await _familyRepository.unlinkChild(state.childId);
     if (isClosed) return;
     result.fold(
-      (failure) => _fail(ChildAction.unlink, allowanceErrorCodeOf(failure) ?? 'generic'),
-      (returned) => emit(state.copyWith(
-        action: ChildAction.unlink,
-        actionStatus: ChildActionStatus.success,
-        unlinkedReturned: returned,
-      )),
+      (failure) =>
+          _fail(ChildAction.unlink, allowanceErrorCodeOf(failure) ?? 'generic'),
+      (returned) => emit(
+        state.copyWith(
+          action: ChildAction.unlink,
+          actionStatus: ChildActionStatus.success,
+          unlinkedReturned: returned,
+        ),
+      ),
     );
   }
 
@@ -309,21 +347,30 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
     if (isClosed) return;
     result.fold(
       (failure) => _fail(action, allowanceErrorCodeOf(failure) ?? 'generic'),
-      (_) => emit(state.copyWith(action: action, actionStatus: ChildActionStatus.success)),
+      (_) => emit(
+        state.copyWith(action: action, actionStatus: ChildActionStatus.success),
+      ),
     );
   }
 
   /// Runs the device unlock and moves to `working`. Returns false (after
   /// setting `cancelled` / `failure`) when nothing may be sent.
   Future<bool> _confirmed(ChildAction action, String reason) async {
-    emit(state.copyWith(action: action, actionStatus: ChildActionStatus.working));
+    emit(
+      state.copyWith(action: action, actionStatus: ChildActionStatus.working),
+    );
     final gate = await _gate.confirm(reason);
     if (isClosed) return false;
     switch (gate) {
       case BiometricResult.passed:
         return true;
       case BiometricResult.cancelled:
-        emit(state.copyWith(action: action, actionStatus: ChildActionStatus.cancelled));
+        emit(
+          state.copyWith(
+            action: action,
+            actionStatus: ChildActionStatus.cancelled,
+          ),
+        );
         return false;
       case BiometricResult.unavailable:
         _fail(action, 'BIOMETRIC_UNAVAILABLE');
@@ -331,11 +378,13 @@ class ChildDetailCubit extends Cubit<ChildDetailState> {
     }
   }
 
-  void _fail(ChildAction action, String code) => emit(state.copyWith(
-        action: action,
-        actionStatus: ChildActionStatus.failure,
-        actionErrorCode: code,
-      ));
+  void _fail(ChildAction action, String code) => emit(
+    state.copyWith(
+      action: action,
+      actionStatus: ChildActionStatus.failure,
+      actionErrorCode: code,
+    ),
+  );
 
   /// The page has shown the outcome.
   void acknowledgeAction() => emit(state.copyWith(resetAction: true));

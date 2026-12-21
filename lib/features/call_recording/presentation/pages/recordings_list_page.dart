@@ -36,7 +36,11 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
 
   Future<void> _loadRecordings() async {
     final list = await getIt<CallRecordingCubit>().listRecordings();
-    if (mounted) setState(() { _recordings = list; _loading = false; });
+    if (mounted)
+      setState(() {
+        _recordings = list;
+        _loading = false;
+      });
   }
 
   Future<void> _togglePlay(Recording rec) async {
@@ -57,9 +61,9 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _playingId = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Cannot play: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Cannot play: $e')));
       }
     }
   }
@@ -68,7 +72,8 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => _VideoPlayerScreen(filePath: rec.filePath, title: rec.displayName),
+        builder: (_) =>
+            _VideoPlayerScreen(filePath: rec.filePath, title: rec.displayName),
       ),
     );
   }
@@ -80,8 +85,14 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
         title: const Text('Delete recording?'),
         content: Text(rec.displayName),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -103,7 +114,10 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
           decoration: const InputDecoration(labelText: 'Name'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: const Text('Save'),
@@ -135,8 +149,8 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
   }
 
   String _formatDate(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2,'0')}-${dt.day.toString().padLeft(2,'0')} '
-        '${dt.hour.toString().padLeft(2,'0')}:${dt.minute.toString().padLeft(2,'0')}';
+    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} '
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 
   Widget _shareStatusIcon(Recording rec) {
@@ -148,10 +162,18 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
           child: CircularProgressIndicator(strokeWidth: 2),
         );
       case ShareStatus.shared:
-        return const Icon(Icons.check_circle_outline, color: AppColors.success, size: 20);
+        return const Icon(
+          Icons.check_circle_outline,
+          color: AppColors.success,
+          size: 20,
+        );
       case ShareStatus.failed:
         return IconButton(
-          icon: const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+          icon: const Icon(
+            Icons.error_outline,
+            color: AppColors.error,
+            size: 20,
+          ),
           tooltip: 'Retry share',
           onPressed: () => _retryShare(rec),
           padding: EdgeInsets.zero,
@@ -179,38 +201,42 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _recordings.isEmpty
-                ? const Center(child: Text('No recordings yet'))
-                : ListView.separated(
-                    itemCount: _recordings.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      final rec = _recordings[i];
-                      final isPlaying = _playingId == rec.id;
-                      return ListTile(
-                        leading: IconButton(
-                          icon: Icon(
-                            rec.hasVideo
-                                ? Icons.play_circle_outline
-                                : isPlaying
-                                    ? Icons.stop
-                                    : Icons.play_arrow,
-                          ),
-                          onPressed: () => _togglePlay(rec),
-                        ),
-                        title: Text(rec.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                          '${rec.hasVideo ? '🎬' : '🎙️'}  '
-                          '${_formatDuration(rec.durationMs)}  ·  '
-                          '${_formatSize(rec.sizeBytes)}  ·  '
-                          '${_formatDate(rec.createdAt)}'
-                          '${rec.galleryPath != null ? '  · saved' : ''}',
-                        ),
-                        trailing: _shareStatusIcon(rec),
-                        onTap: () => _togglePlay(rec),
-                        onLongPress: () => _showActions(rec),
-                      );
-                    },
-                  ),
+            ? const Center(child: Text('No recordings yet'))
+            : ListView.separated(
+                itemCount: _recordings.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, i) {
+                  final rec = _recordings[i];
+                  final isPlaying = _playingId == rec.id;
+                  return ListTile(
+                    leading: IconButton(
+                      icon: Icon(
+                        rec.hasVideo
+                            ? Icons.play_circle_outline
+                            : isPlaying
+                            ? Icons.stop
+                            : Icons.play_arrow,
+                      ),
+                      onPressed: () => _togglePlay(rec),
+                    ),
+                    title: Text(
+                      rec.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      '${rec.hasVideo ? '🎬' : '🎙️'}  '
+                      '${_formatDuration(rec.durationMs)}  ·  '
+                      '${_formatSize(rec.sizeBytes)}  ·  '
+                      '${_formatDate(rec.createdAt)}'
+                      '${rec.galleryPath != null ? '  · saved' : ''}',
+                    ),
+                    trailing: _shareStatusIcon(rec),
+                    onTap: () => _togglePlay(rec),
+                    onLongPress: () => _showActions(rec),
+                  );
+                },
+              ),
       ),
     );
   }
@@ -225,18 +251,27 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
             ListTile(
               leading: const Icon(Icons.edit_outlined),
               title: const Text('Rename'),
-              onTap: () { Navigator.pop(context); _rename(rec); },
+              onTap: () {
+                Navigator.pop(context);
+                _rename(rec);
+              },
             ),
             if (rec.shareStatus == ShareStatus.failed)
               ListTile(
                 leading: const Icon(Icons.share_outlined),
                 title: const Text('Retry share to group'),
-                onTap: () { Navigator.pop(context); _retryShare(rec); },
+                onTap: () {
+                  Navigator.pop(context);
+                  _retryShare(rec);
+                },
               ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
               title: const Text('Delete', style: TextStyle(color: Colors.red)),
-              onTap: () { Navigator.pop(context); _delete(rec); },
+              onTap: () {
+                Navigator.pop(context);
+                _delete(rec);
+              },
             ),
           ],
         ),
@@ -300,7 +335,9 @@ class _VideoPlayerScreenState extends State<_VideoPlayerScreen> {
                   _ctrl.value.isPlaying ? _ctrl.pause() : _ctrl.play();
                 });
               },
-              child: Icon(_ctrl.value.isPlaying ? Icons.pause : Icons.play_arrow),
+              child: Icon(
+                _ctrl.value.isPlaying ? Icons.pause : Icons.play_arrow,
+              ),
             )
           : null,
     );

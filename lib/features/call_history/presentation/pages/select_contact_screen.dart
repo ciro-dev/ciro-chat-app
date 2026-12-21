@@ -117,7 +117,10 @@ class _SelectContactScreenState extends State<SelectContactScreen> {
                 children: [
                   Container(
                     height: 100.resH,
-                    padding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 12.resH),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.resW,
+                      vertical: 12.resH,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
@@ -145,15 +148,23 @@ class _SelectContactScreenState extends State<SelectContactScreen> {
                                           right: -4,
                                           bottom: -4,
                                           child: GestureDetector(
-                                            onTap: () => _removeSelection(contact.id),
+                                            onTap: () =>
+                                                _removeSelection(contact.id),
                                             child: Container(
                                               decoration: BoxDecoration(
                                                 color: Colors.grey[700],
                                                 shape: BoxShape.circle,
-                                                border: Border.all(color: Colors.white, width: 2),
+                                                border: Border.all(
+                                                  color: Colors.white,
+                                                  width: 2,
+                                                ),
                                               ),
                                               padding: EdgeInsets.all(2.resW),
-                                              child: Icon(Icons.close, size: 10.resW, color: Colors.white),
+                                              child: Icon(
+                                                Icons.close,
+                                                size: 10.resW,
+                                                color: Colors.white,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -164,7 +175,10 @@ class _SelectContactScreenState extends State<SelectContactScreen> {
                                       width: 48.resW,
                                       child: Text(
                                         contact.name,
-                                        style: AppTypography.caption.copyWith(color: Colors.grey[500], fontSize: 11.resSp),
+                                        style: AppTypography.caption.copyWith(
+                                          color: Colors.grey[500],
+                                          fontSize: 11.resSp,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center,
@@ -206,11 +220,16 @@ class _SelectContactScreenState extends State<SelectContactScreen> {
                       leading: CircleAvatar(
                         backgroundColor: AppColors.primary,
                         radius: 24.resR,
-                        child: const Icon(Icons.person_add, color: Colors.white),
+                        child: const Icon(
+                          Icons.person_add,
+                          color: Colors.white,
+                        ),
                       ),
                       title: Text(
                         'calls_select_new_contact'.tr(),
-                        style: AppTypography.subtitle2.copyWith(fontWeight: FontWeight.w600),
+                        style: AppTypography.subtitle2.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       onTap: () => context.push(AppRouterName.newContact),
                     ),
@@ -222,7 +241,9 @@ class _SelectContactScreenState extends State<SelectContactScreen> {
                       ),
                       title: Text(
                         'calls_select_call_number'.tr(),
-                        style: AppTypography.subtitle2.copyWith(fontWeight: FontWeight.w600),
+                        style: AppTypography.subtitle2.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       onTap: () => context.push(AppRouterName.dialpad),
                     ),

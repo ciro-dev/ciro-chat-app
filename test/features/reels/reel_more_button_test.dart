@@ -14,21 +14,21 @@ class MockReelsRepository extends Mock implements ReelsRepository {}
 class MockAuthLocalDataSource extends Mock implements AuthLocalDataSource {}
 
 Reel _reel(String id, {required String creatorId}) => Reel(
-      id: id,
-      videoUrl: 'https://example.com/$id.mp4',
-      thumbnailUrl: 'https://example.com/$id.jpg',
-      createdAt: DateTime(2026, 1, 1),
-      creator: ReelCreator(
-        id: creatorId,
-        name: 'Creator',
-        avatarUrl: '',
-        viewerFollowing: false,
-      ),
-      likesCount: 10,
-      commentsCount: 2,
-      sharesCount: 1,
-      viewerLiked: false,
-    );
+  id: id,
+  videoUrl: 'https://example.com/$id.mp4',
+  thumbnailUrl: 'https://example.com/$id.jpg',
+  createdAt: DateTime(2026, 1, 1),
+  creator: ReelCreator(
+    id: creatorId,
+    name: 'Creator',
+    avatarUrl: '',
+    viewerFollowing: false,
+  ),
+  likesCount: 10,
+  commentsCount: 2,
+  sharesCount: 1,
+  viewerLiked: false,
+);
 
 void main() {
   late MockReelsRepository mockRepository;
@@ -52,11 +52,17 @@ void main() {
 
   group('ReelMoreButton (FR-067/FR-068, v4)', () {
     testWidgets('owner sees Save and Delete, not Report', (tester) async {
-      when(() => mockAuthLocalDataSource.getUserId()).thenAnswer((_) async => 'owner-1');
+      when(
+        () => mockAuthLocalDataSource.getUserId(),
+      ).thenAnswer((_) async => 'owner-1');
       final reel = _reel('reel-1', creatorId: 'owner-1');
 
       await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: Stack(children: [ReelMoreButton(reel: reel)]))),
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(children: [ReelMoreButton(reel: reel)]),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byType(GestureDetector).first);
@@ -68,11 +74,17 @@ void main() {
     });
 
     testWidgets('non-owner sees Save and Report, not Delete', (tester) async {
-      when(() => mockAuthLocalDataSource.getUserId()).thenAnswer((_) async => 'viewer-1');
+      when(
+        () => mockAuthLocalDataSource.getUserId(),
+      ).thenAnswer((_) async => 'viewer-1');
       final reel = _reel('reel-1', creatorId: 'owner-1');
 
       await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: Stack(children: [ReelMoreButton(reel: reel)]))),
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(children: [ReelMoreButton(reel: reel)]),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byType(GestureDetector).first);

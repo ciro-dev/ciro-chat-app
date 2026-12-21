@@ -22,11 +22,11 @@ abstract final class CallAudioConfig {
   /// adaptiveStream / dynacast / iOS broadcast-extension behaviour and attaches
   /// the canonical [captureOptions].
   static RoomOptions roomOptions() => const RoomOptions(
-        adaptiveStream: true,
-        dynacast: true,
-        defaultAudioCaptureOptions: captureOptions,
-        defaultScreenShareCaptureOptions: ScreenShareCaptureOptions(
-          useiOSBroadcastExtension: true,
-        ),
-      );
+    adaptiveStream: true,
+    dynacast: true,
+    defaultAudioCaptureOptions: captureOptions,
+    defaultScreenShareCaptureOptions: ScreenShareCaptureOptions(
+      useiOSBroadcastExtension: true,
+    ),
+  );
 }

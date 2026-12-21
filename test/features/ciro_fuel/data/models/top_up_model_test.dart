@@ -67,10 +67,7 @@ void main() {
     tearDown(() => h.dispose());
 
     test('GET /ciro-fuel-payment/:id', () async {
-      h.adapter.on(
-        'GET /ciro-fuel-payment/p1',
-        Reply.ok(body('completed')),
-      );
+      h.adapter.on('GET /ciro-fuel-payment/p1', Reply.ok(body('completed')));
       final json = await remote.status('p1');
       expect(TopUpCheckoutModel.fromJson(json!).status, TopUpStatus.completed);
     });

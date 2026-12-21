@@ -91,7 +91,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
   Future<void> _startRecording() async {
     debugPrint('[ChatInputBar] _startRecording initiated...');
     try {
-      final granted = await PermissionService.requestSingle(Permission.microphone);
+      final granted = await PermissionService.requestSingle(
+        Permission.microphone,
+      );
       if (!mounted) return;
 
       if (!granted) {
@@ -146,7 +148,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
     try {
       final stoppedPath = await _recorderController.stop();
       final resolvedPath = stoppedPath ?? savedPath;
-      debugPrint('[ChatInputBar] Cancel: stoppedPath=$stoppedPath savedPath=$savedPath resolved=$resolvedPath');
+      debugPrint(
+        '[ChatInputBar] Cancel: stoppedPath=$stoppedPath savedPath=$savedPath resolved=$resolvedPath',
+      );
       if (resolvedPath != null && File(resolvedPath).existsSync()) {
         File(resolvedPath).deleteSync();
         debugPrint('[ChatInputBar] Cancelled recording deleted: $resolvedPath');
@@ -182,44 +186,60 @@ class _ChatInputBarState extends State<ChatInputBar> {
     }
 
     try {
-      debugPrint('[ChatInputBar] Calling recorderController.stop()... (savedPath=$savedPath)');
+      debugPrint(
+        '[ChatInputBar] Calling recorderController.stop()... (savedPath=$savedPath)',
+      );
       String? stoppedPath;
       try {
         // Android bug: stop() can hang indefinitely. Add 5s timeout.
         stoppedPath = await _recorderController.stop().timeout(
           const Duration(seconds: 5),
           onTimeout: () {
-            debugPrint('[ChatInputBar] recorderController.stop() timed out after 5s — using savedPath');
+            debugPrint(
+              '[ChatInputBar] recorderController.stop() timed out after 5s — using savedPath',
+            );
             return null;
           },
         );
       } catch (e, stack) {
-        debugPrint('[ChatInputBar] recorderController.stop() threw: $e\n$stack');
+        debugPrint(
+          '[ChatInputBar] recorderController.stop() threw: $e\n$stack',
+        );
       }
 
       // Android edge case: stop() can return null even though the file was
       // written successfully. Fall back to the path stored at record-start.
       final path = stoppedPath ?? savedPath;
-      debugPrint('[ChatInputBar] stoppedPath=$stoppedPath  savedPath=$savedPath  resolvedPath=$path');
+      debugPrint(
+        '[ChatInputBar] stoppedPath=$stoppedPath  savedPath=$savedPath  resolvedPath=$path',
+      );
 
       if (path == null) {
-        debugPrint('[ChatInputBar] ERROR: resolved path is null — cannot send voice note.');
+        debugPrint(
+          '[ChatInputBar] ERROR: resolved path is null — cannot send voice note.',
+        );
         return;
       }
 
       final fileExists = File(path).existsSync();
       debugPrint('[ChatInputBar] File.existsSync($path) = $fileExists');
       if (!fileExists) {
-        debugPrint('[ChatInputBar] ERROR: recorded file does not exist at $path');
+        debugPrint(
+          '[ChatInputBar] ERROR: recorded file does not exist at $path',
+        );
         return;
       }
 
       final fileSize = File(path).lengthSync();
-      debugPrint('[ChatInputBar] File size: $fileSize bytes  duration: $duration s');
+      debugPrint(
+        '[ChatInputBar] File size: $fileSize bytes  duration: $duration s',
+      );
 
       if (duration <= 0) {
         debugPrint('[ChatInputBar] Duration is 0, discarding recording.');
-        try { File(path).deleteSync(); } catch (_) {}
+        try {
+          File(path).deleteSync();
+        } catch (_) {}
         return;
       }
 
@@ -231,33 +251,47 @@ class _ChatInputBarState extends State<ChatInputBar> {
       if (!defaultTargetPlatform.name.contains('android')) {
         final tmpController = PlayerController();
         try {
-          debugPrint('[ChatInputBar] Preparing player for waveform extraction...');
+          debugPrint(
+            '[ChatInputBar] Preparing player for waveform extraction...',
+          );
           await tmpController.preparePlayer(
             path: path,
             shouldExtractWaveform: true,
             noOfSamples: 50,
           );
-          debugPrint('[ChatInputBar] Player prepared. Extracting waveform data...');
+          debugPrint(
+            '[ChatInputBar] Player prepared. Extracting waveform data...',
+          );
           waveformSamples = await tmpController.waveformExtraction
               .extractWaveformData(path: path, noOfSamples: 50);
-          debugPrint('[ChatInputBar] Waveform extraction succeeded: ${waveformSamples.length} samples');
+          debugPrint(
+            '[ChatInputBar] Waveform extraction succeeded: ${waveformSamples.length} samples',
+          );
         } catch (e, stack) {
-          debugPrint('[ChatInputBar] Waveform extraction failed (non-fatal): $e\n$stack');
+          debugPrint(
+            '[ChatInputBar] Waveform extraction failed (non-fatal): $e\n$stack',
+          );
         } finally {
           // Dispose in its own try-catch — a dispose failure on Android must NOT
           // propagate and prevent sendVoiceNote from being called.
           try {
             tmpController.dispose();
           } catch (e) {
-            debugPrint('[ChatInputBar] tmpController.dispose() failed (ignored): $e');
+            debugPrint(
+              '[ChatInputBar] tmpController.dispose() failed (ignored): $e',
+            );
           }
         }
       } else {
-        debugPrint('[ChatInputBar] Skipping waveform extraction on Android (file path inaccessible)');
+        debugPrint(
+          '[ChatInputBar] Skipping waveform extraction on Android (file path inaccessible)',
+        );
       }
 
       // ── Send ─────────────────────────────────────────────────────────────────
-      debugPrint('[ChatInputBar] Calling sendVoiceNote with path=$path  duration=$duration  samples=${waveformSamples.length}');
+      debugPrint(
+        '[ChatInputBar] Calling sendVoiceNote with path=$path  duration=$duration  samples=${waveformSamples.length}',
+      );
       if (mounted) {
         context.read<ChatCubit>().sendVoiceNote(
           context,
@@ -267,10 +301,14 @@ class _ChatInputBarState extends State<ChatInputBar> {
         );
         debugPrint('[ChatInputBar] sendVoiceNote dispatched successfully.');
       } else {
-        debugPrint('[ChatInputBar] Widget unmounted before sendVoiceNote — message not sent.');
+        debugPrint(
+          '[ChatInputBar] Widget unmounted before sendVoiceNote — message not sent.',
+        );
       }
     } catch (e, stack) {
-      debugPrint('[ChatInputBar] _stopAndSendRecording unexpected error: $e\n$stack');
+      debugPrint(
+        '[ChatInputBar] _stopAndSendRecording unexpected error: $e\n$stack',
+      );
     } finally {
       _isSendingVoiceNote = false;
     }

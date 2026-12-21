@@ -94,7 +94,10 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+      child: Text(
+        title,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
     );
   }
 }
@@ -109,7 +112,9 @@ class _UserTile extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: Colors.grey.shade200,
-        backgroundImage: user.avatarUrl.isEmpty ? null : CachedNetworkImageProvider(user.avatarUrl),
+        backgroundImage: user.avatarUrl.isEmpty
+            ? null
+            : CachedNetworkImageProvider(user.avatarUrl),
         child: user.avatarUrl.isEmpty ? const Icon(Icons.person) : null,
       ),
       title: Text(user.name),
@@ -143,7 +148,10 @@ class _VideoGrid extends StatelessWidget {
           onTap: () => context.push('/reels/${video.id}'),
           child: video.thumbnailUrl.isEmpty
               ? Container(color: Colors.grey.shade300)
-              : CachedNetworkImage(imageUrl: video.thumbnailUrl, fit: BoxFit.cover),
+              : CachedNetworkImage(
+                  imageUrl: video.thumbnailUrl,
+                  fit: BoxFit.cover,
+                ),
         );
       },
     );

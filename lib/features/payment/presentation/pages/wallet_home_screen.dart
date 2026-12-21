@@ -21,7 +21,8 @@ class WalletHomeScreen extends StatefulWidget {
   State<WalletHomeScreen> createState() => _WalletHomeScreenState();
 }
 
-class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBindingObserver {
+class _WalletHomeScreenState extends State<WalletHomeScreen>
+    with WidgetsBindingObserver {
   bool _balanceVisible = true;
 
   @override
@@ -44,7 +45,8 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBinding
     }
   }
 
-  void _toggleBalanceVisibility() => setState(() => _balanceVisible = !_balanceVisible);
+  void _toggleBalanceVisibility() =>
+      setState(() => _balanceVisible = !_balanceVisible);
 
   @override
   Widget build(BuildContext context) {
@@ -53,9 +55,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBinding
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(
-              child: _buildHeader(context),
-            ),
+            SliverToBoxAdapter(child: _buildHeader(context)),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -68,7 +68,10 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBinding
                       recipientName: 'Ahmed',
                       referenceId: 'CIRO-938475',
                     );
-                    context.push(AppRouterName.walletPaymentStatus, extra: result);
+                    context.push(
+                      AppRouterName.walletPaymentStatus,
+                      extra: result,
+                    );
                   },
                   // 026 FR-026: the user's real Ciro wallet balance.
                   child: BlocBuilder<ParentWalletCubit, ParentWalletState>(
@@ -175,7 +178,8 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBinding
                       endIndent: 16,
                     ),
                     itemBuilder: (context, index) {
-                      final transaction = WalletMockData.recentTransactions[index];
+                      final transaction =
+                          WalletMockData.recentTransactions[index];
                       return WalletTransactionTile(transaction: transaction);
                     },
                   ),
@@ -184,7 +188,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBinding
             ),
             const SliverToBoxAdapter(
               child: SizedBox(height: 100), // padding for FAB
-            )
+            ),
           ],
         ),
       ),
@@ -214,71 +218,75 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBinding
         child: Stack(
           alignment: Alignment.center,
           children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Color(0xFF1A1A1A)),
-              onPressed: () => context.pop(),
-              padding: EdgeInsets.zero,
+            Align(
               alignment: AlignmentDirectional.centerStart,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Color(0xFF1A1A1A)),
+                onPressed: () => context.pop(),
+                padding: EdgeInsets.zero,
+                alignment: AlignmentDirectional.centerStart,
+              ),
             ),
-          ),
-          Align(
-            alignment: Alignment.center,
-            // 026 FR-060: 7 taps open the hidden simulator (dev builds only).
-            child: DevToolsTapTarget(
-              child: Image.asset(
-                'assets/bd563dcd9d7f8c94622a4f349454f5162e5b8a79.png',
-                width: 180,
-                height: 90,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const Text(
-                  'ciro WALLET',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A1A),
+            Align(
+              alignment: Alignment.center,
+              // 026 FR-060: 7 taps open the hidden simulator (dev builds only).
+              child: DevToolsTapTarget(
+                child: Image.asset(
+                  'assets/bd563dcd9d7f8c94622a4f349454f5162e5b8a79.png',
+                  width: 180,
+                  height: 90,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Text(
+                    'ciro WALLET',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1A1A1A),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () => context.push(AppRouterName.walletNotifications),
-                  icon: const Icon(Icons.notifications_none, color: Color(0xFF1A1A1A)),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: () => context.push(AppRouterName.walletProfile),
-                  child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                    backgroundImage: user.avatarUrl != null
-                        ? NetworkImage(user.avatarUrl!)
-                        : null,
-                    child: user.avatarUrl == null
-                        ? Text(
-                            user.displayName.substring(0, 1),
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : null,
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    onPressed: () =>
+                        context.push(AppRouterName.walletNotifications),
+                    icon: const Icon(
+                      Icons.notifications_none,
+                      color: Color(0xFF1A1A1A),
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  GestureDetector(
+                    onTap: () => context.push(AppRouterName.walletProfile),
+                    child: CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                      backgroundImage: user.avatarUrl != null
+                          ? NetworkImage(user.avatarUrl!)
+                          : null,
+                      child: user.avatarUrl == null
+                          ? Text(
+                              user.displayName.substring(0, 1),
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

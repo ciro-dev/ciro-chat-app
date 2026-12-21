@@ -37,7 +37,10 @@ class FuelErrorMapper {
     'FUEL_NOT_FOUND': FuelErrorCode.notFound,
   };
 
-  static FuelFailure fromDio(DioException e, {FuelOperation op = FuelOperation.read}) {
+  static FuelFailure fromDio(
+    DioException e, {
+    FuelOperation op = FuelOperation.read,
+  }) {
     switch (e.type) {
       case DioExceptionType.connectionError:
       case DioExceptionType.connectionTimeout:
@@ -58,8 +61,11 @@ class FuelErrorMapper {
     }
   }
 
-  static FuelFailure fromResponse(int? status, dynamic body,
-      {FuelOperation op = FuelOperation.read}) {
+  static FuelFailure fromResponse(
+    int? status,
+    dynamic body, {
+    FuelOperation op = FuelOperation.read,
+  }) {
     String? error;
     String message = '';
     String? paymentId;
@@ -79,11 +85,11 @@ class FuelErrorMapper {
     }
 
     FuelFailure make(FuelErrorCode code) => FuelFailure(
-          code,
-          message: message,
-          statusCode: status,
-          paymentId: paymentId,
-        );
+      code,
+      message: message,
+      statusCode: status,
+      paymentId: paymentId,
+    );
 
     if (error != null && error.startsWith('FUEL_')) {
       final byCode = _codes[error];
@@ -120,9 +126,11 @@ class FuelErrorMapper {
         if (has(FuelErrorMessages.noLongerCarDriver)) {
           return make(FuelErrorCode.notDriverOfCar);
         }
-        return make(op == FuelOperation.start
-            ? FuelErrorCode.notDriverOfCar
-            : FuelErrorCode.forbidden);
+        return make(
+          op == FuelOperation.start
+              ? FuelErrorCode.notDriverOfCar
+              : FuelErrorCode.forbidden,
+        );
       case 404:
         if (op == FuelOperation.start) {
           if (has(FuelErrorMessages.noStationNearby)) {
@@ -145,10 +153,14 @@ class FuelErrorMapper {
             return make(FuelErrorCode.inviteExists);
           }
         }
-        if (has(FuelErrorMessages.plateTaken)) return make(FuelErrorCode.plateTaken);
-        if (has(FuelErrorMessages.tagTaken)) return make(FuelErrorCode.tagTaken);
-        if (has(FuelErrorMessages.noStationNearby)) return make(FuelErrorCode.notAtStation);
-        if (has(FuelErrorMessages.carFuelTypeMissing) || has(FuelErrorMessages.carTankMissing)) {
+        if (has(FuelErrorMessages.plateTaken))
+          return make(FuelErrorCode.plateTaken);
+        if (has(FuelErrorMessages.tagTaken))
+          return make(FuelErrorCode.tagTaken);
+        if (has(FuelErrorMessages.noStationNearby))
+          return make(FuelErrorCode.notAtStation);
+        if (has(FuelErrorMessages.carFuelTypeMissing) ||
+            has(FuelErrorMessages.carTankMissing)) {
           return make(FuelErrorCode.carIncomplete);
         }
         if (has(FuelErrorMessages.carBusy)) return make(FuelErrorCode.carBusy);

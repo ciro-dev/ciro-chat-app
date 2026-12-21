@@ -43,23 +43,29 @@ class IncomingCallScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF555555), // Solid dark grey background matching the mockup
+        backgroundColor: const Color(
+          0xFF555555,
+        ), // Solid dark grey background matching the mockup
         body: SafeArea(
           child: Column(
             children: [
               const Spacer(flex: 2),
-              
+
               // ── Avatar ──────────────────────────────────────────────────────
               CircleAvatar(
                 radius: 75.resR,
-                backgroundColor: const Color(0xFF8E6FB1), // Muted purple from mockup
+                backgroundColor: const Color(
+                  0xFF8E6FB1,
+                ), // Muted purple from mockup
                 backgroundImage: callerAvatarUrl.isNotEmpty
                     ? NetworkImage(callerAvatarUrl)
                     : null,
                 child: callerAvatarUrl.isEmpty
                     ? Text(
-                        callerName.isNotEmpty 
-                            ? (callerName.length >= 2 ? callerName.substring(0, 2).toUpperCase() : callerName[0].toUpperCase()) 
+                        callerName.isNotEmpty
+                            ? (callerName.length >= 2
+                                  ? callerName.substring(0, 2).toUpperCase()
+                                  : callerName[0].toUpperCase())
                             : 'AK',
                         style: const TextStyle(
                           color: Colors.white,
@@ -70,7 +76,7 @@ class IncomingCallScreen extends StatelessWidget {
                     : null,
               ),
               SizedBox(height: 24.resH),
-              
+
               // ── Caller Name ─────────────────────────────────────────────────
               Text(
                 callerName,
@@ -81,7 +87,7 @@ class IncomingCallScreen extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 8.resH),
-              
+
               // ── Caller Number ───────────────────────────────────────────────
               Text(
                 callerId, // Using callerId as the phone number
@@ -90,15 +96,19 @@ class IncomingCallScreen extends StatelessWidget {
                   fontSize: 18,
                 ),
               ),
-              
+
               const Spacer(flex: 3),
-              
+
               // ── Animated Swipe Chevrons ─────────────────────────────────────
               const _AnimatedChevrons(),
-              
+
               // ── Action Buttons Row ──────────────────────────────────────────
               Padding(
-                padding: EdgeInsets.only(bottom: 40.resH, left: 30.resW, right: 30.resW),
+                padding: EdgeInsets.only(
+                  bottom: 40.resH,
+                  left: 30.resW,
+                  right: 30.resW,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -145,7 +155,8 @@ class _AnimatedChevrons extends StatefulWidget {
   State<_AnimatedChevrons> createState() => _AnimatedChevronsState();
 }
 
-class _AnimatedChevronsState extends State<_AnimatedChevrons> with SingleTickerProviderStateMixin {
+class _AnimatedChevronsState extends State<_AnimatedChevrons>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
 
   @override
@@ -173,7 +184,7 @@ class _AnimatedChevronsState extends State<_AnimatedChevrons> with SingleTickerP
             // Calculate a wave effect for each chevron
             final double phase = (index * 0.2);
             final double opacity = ((_ctrl.value - phase + 1.0) % 1.0);
-            
+
             // Invert index so the top chevron is the faintest/oldest in the wave
             return Opacity(
               opacity: (1.0 - opacity).clamp(0.0, 1.0),
@@ -218,18 +229,12 @@ class _CallActionButton extends StatelessWidget {
           child: Container(
             width: 60.resW,
             height: 60.resW,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             child: Icon(icon, color: Colors.white, size: 28.resW),
           ),
         ),
         SizedBox(height: 12.resH),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white, fontSize: 13),
-        ),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 13)),
       ],
     );
   }
@@ -245,7 +250,8 @@ class _AnimatedAcceptButton extends StatefulWidget {
   State<_AnimatedAcceptButton> createState() => _AnimatedAcceptButtonState();
 }
 
-class _AnimatedAcceptButtonState extends State<_AnimatedAcceptButton> with SingleTickerProviderStateMixin {
+class _AnimatedAcceptButtonState extends State<_AnimatedAcceptButton>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _animation;
   double _dragOffset = 0.0;
@@ -258,11 +264,12 @@ class _AnimatedAcceptButtonState extends State<_AnimatedAcceptButton> with Singl
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
-    
+
     // A subtle bounce up and down
-    _animation = Tween<double>(begin: 0, end: -15).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
-    );
+    _animation = Tween<double>(
+      begin: 0,
+      end: -15,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
   }
 
   @override
@@ -284,12 +291,13 @@ class _AnimatedAcceptButtonState extends State<_AnimatedAcceptButton> with Singl
     setState(() {
       _isDragging = false;
     });
-    
+
     // If dragged up by more than 80 pixels or flicked upwards
-    if (_dragOffset < -80 || (details.primaryVelocity != null && details.primaryVelocity! < -300)) {
+    if (_dragOffset < -80 ||
+        (details.primaryVelocity != null && details.primaryVelocity! < -300)) {
       context.read<CallCubit>().acceptCall();
     }
-    
+
     // Snap back to original position
     setState(() {
       _dragOffset = 0.0;
@@ -310,7 +318,9 @@ class _AnimatedAcceptButtonState extends State<_AnimatedAcceptButton> with Singl
             animation: _animation,
             builder: (context, child) {
               // Prioritize drag offset if user is interacting, else bounce
-              final currentOffset = _isDragging ? _dragOffset : _animation.value;
+              final currentOffset = _isDragging
+                  ? _dragOffset
+                  : _animation.value;
               return Transform.translate(
                 offset: Offset(0, currentOffset),
                 child: child,
@@ -324,8 +334,8 @@ class _AnimatedAcceptButtonState extends State<_AnimatedAcceptButton> with Singl
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                widget.isVideo ? Icons.videocam : Icons.phone, 
-                color: Colors.white, 
+                widget.isVideo ? Icons.videocam : Icons.phone,
+                color: Colors.white,
                 size: 36.resW,
               ),
             ),

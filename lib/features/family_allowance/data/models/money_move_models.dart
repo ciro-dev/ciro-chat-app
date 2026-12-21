@@ -17,7 +17,8 @@ class MoneyMoveResultModel extends MoneyMoveResult {
   });
 
   /// `{ entryId, parentBalanceHalalas, summary }`.
-  factory MoneyMoveResultModel.fromJson(Map<String, dynamic> json) => MoneyMoveResultModel(
+  factory MoneyMoveResultModel.fromJson(Map<String, dynamic> json) =>
+      MoneyMoveResultModel(
         entryId: readString(json['entryId']),
         parentBalance: readMoney(json['parentBalanceHalalas']),
         summary: _summaryOf(json),
@@ -56,9 +57,9 @@ class CardInfoModel extends CardInfo {
 
   /// `{ cardId, last4, status, provider }`.
   factory CardInfoModel.fromJson(Map<String, dynamic> json) => CardInfoModel(
-        cardId: readString(json['cardId']),
-        last4: readString(json['last4']),
-        status: CardStatus.fromWire(readStringOrNull(json['status'])),
-        provider: readString(json['provider']),
-      );
+    cardId: readString(json['cardId']),
+    last4: readString(json['last4']),
+    status: CardStatus.fromWire(readStringOrNull(json['status'])),
+    provider: readString(json['provider']),
+  );
 }

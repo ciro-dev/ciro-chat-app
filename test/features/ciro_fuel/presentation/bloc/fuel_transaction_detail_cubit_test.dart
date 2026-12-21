@@ -48,10 +48,18 @@ void main() {
     repo.one.add(item(t: tx(detail: detail())));
     await pump();
     expect(cubit.state.evidenceAvailable, isTrue);
-    expect(kinds(), [EvidenceKind.photo, EvidenceKind.photo, EvidenceKind.photo]);
+    expect(kinds(), [
+      EvidenceKind.photo,
+      EvidenceKind.photo,
+      EvidenceKind.photo,
+    ]);
     expect(
       [for (final s in cubit.state.slots) s.step],
-      [CaptureStep.dashboardBefore, CaptureStep.pump, CaptureStep.dashboardAfter],
+      [
+        CaptureStep.dashboardBefore,
+        CaptureStep.pump,
+        CaptureStep.dashboardAfter,
+      ],
     );
   });
 
@@ -71,7 +79,11 @@ void main() {
       ),
     );
     await pump();
-    expect(kinds(), [EvidenceKind.skipped, EvidenceKind.photo, EvidenceKind.photo]);
+    expect(kinds(), [
+      EvidenceKind.skipped,
+      EvidenceKind.photo,
+      EvidenceKind.photo,
+    ]);
     expect(cubit.state.evidenceAvailable, isTrue);
   });
 
@@ -81,7 +93,10 @@ void main() {
       item(
         t: tx(
           detail: detail(
-            evidence: const {CaptureStep.dashboardBefore, CaptureStep.dashboardAfter},
+            evidence: const {
+              CaptureStep.dashboardBefore,
+              CaptureStep.dashboardAfter,
+            },
             readings: SessionReadings(
               pumpEnteredByOwner: true,
               pumpEnteredAt: DateTime.utc(2026, 5, 10, 8),
@@ -91,7 +106,11 @@ void main() {
       ),
     );
     await pump();
-    expect(kinds(), [EvidenceKind.photo, EvidenceKind.ownerEntered, EvidenceKind.photo]);
+    expect(kinds(), [
+      EvidenceKind.photo,
+      EvidenceKind.ownerEntered,
+      EvidenceKind.photo,
+    ]);
   });
 
   test('a skipped "after" photo is labelled too', () async {
@@ -113,18 +132,25 @@ void main() {
     expect(kinds().last, EvidenceKind.skipped);
   });
 
-  test('no detail yet: nothing is available and every slot is "missing"', () async {
-    await cubit.open('t1');
-    repo.one.add(item());
-    await pump();
-    expect(cubit.state.hasDetail, isFalse);
-    expect(cubit.state.evidenceAvailable, isFalse);
-    expect(kinds(), everyElement(EvidenceKind.missing));
-  });
+  test(
+    'no detail yet: nothing is available and every slot is "missing"',
+    () async {
+      await cubit.open('t1');
+      repo.one.add(item());
+      await pump();
+      expect(cubit.state.hasDetail, isFalse);
+      expect(cubit.state.evidenceAvailable, isFalse);
+      expect(kinds(), everyElement(EvidenceKind.missing));
+    },
+  );
 
   test('a detail with no photo is not "available"', () async {
     await cubit.open('t1');
-    repo.one.add(item(t: tx(detail: detail(evidence: const {}))));
+    repo.one.add(
+      item(
+        t: tx(detail: detail(evidence: const {})),
+      ),
+    );
     await pump();
     expect(cubit.state.hasDetail, isTrue);
     expect(cubit.state.evidenceAvailable, isFalse);

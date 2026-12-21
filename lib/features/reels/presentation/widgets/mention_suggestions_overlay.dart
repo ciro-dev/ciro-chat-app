@@ -9,7 +9,10 @@ import 'package:ciro_chat_app/features/reels/presentation/bloc/mention_suggestio
 /// names filter correctly), e.g. text `"hi @sa"` with the cursor at the end
 /// matches `"sa"`. Not anchored to the string end when composed inline —
 /// callers must pass only the text *before* the cursor.
-final RegExp _mentionTokenPattern = RegExp(r'@([\p{L}\p{N}_]{0,30})$', unicode: true);
+final RegExp _mentionTokenPattern = RegExp(
+  r'@([\p{L}\p{N}_]{0,30})$',
+  unicode: true,
+);
 
 /// v5 (FR-083): wraps the description [child] (a `TextField`) with a live
 /// `@`-mention suggestion panel anchored above it via [OverlayPortal] +
@@ -26,7 +29,8 @@ class MentionSuggestionsOverlay extends StatefulWidget {
   final Widget child;
 
   @override
-  State<MentionSuggestionsOverlay> createState() => _MentionSuggestionsOverlayState();
+  State<MentionSuggestionsOverlay> createState() =>
+      _MentionSuggestionsOverlayState();
 }
 
 class _MentionSuggestionsOverlayState extends State<MentionSuggestionsOverlay> {
@@ -66,7 +70,11 @@ class _MentionSuggestionsOverlayState extends State<MentionSuggestionsOverlay> {
     if (match == null) return;
 
     final replacement = '@${user.username} ';
-    final newText = text.replaceRange(match.start, selection.start, replacement);
+    final newText = text.replaceRange(
+      match.start,
+      selection.start,
+      replacement,
+    );
     final newCursorOffset = match.start + replacement.length;
     widget.controller.value = TextEditingValue(
       text: newText,
@@ -149,11 +157,22 @@ class _SuggestionsPanel extends StatelessWidget {
                         ? null
                         : CachedNetworkImageProvider(user.avatarUrl!),
                     child: (user.avatarUrl ?? '').isEmpty
-                        ? const Icon(Icons.person, color: AppColors.textSecondary)
+                        ? const Icon(
+                            Icons.person,
+                            color: AppColors.textSecondary,
+                          )
                         : null,
                   ),
-                  title: Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text('@${user.username}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    user.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    '@${user.username}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   onTap: () => onSelected(user),
                 );
               },

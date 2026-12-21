@@ -17,10 +17,13 @@ class SimulatedPurchaseModel extends SimulatedPurchase {
   });
 
   /// `{ transactionId, outcome, declineReason, summary }`.
-  factory SimulatedPurchaseModel.fromJson(Map<String, dynamic> json) => SimulatedPurchaseModel(
+  factory SimulatedPurchaseModel.fromJson(Map<String, dynamic> json) =>
+      SimulatedPurchaseModel(
         transactionId: readString(json['transactionId']),
         approved: readString(json['outcome']) == 'approved',
-        declineReason: DeclineReason.fromWire(readStringOrNull(json['declineReason'])),
+        declineReason: DeclineReason.fromWire(
+          readStringOrNull(json['declineReason']),
+        ),
         summary: _optionalSummary(json),
       );
 }
@@ -33,9 +36,12 @@ class SimulatedRefundModel extends SimulatedRefund {
   });
 
   /// `{ transactionId, creditedTo, summary }`.
-  factory SimulatedRefundModel.fromJson(Map<String, dynamic> json) => SimulatedRefundModel(
+  factory SimulatedRefundModel.fromJson(Map<String, dynamic> json) =>
+      SimulatedRefundModel(
         transactionId: readString(json['transactionId']),
-        creditedTo: RefundRecipient.fromWire(readStringOrNull(json['creditedTo'])),
+        creditedTo: RefundRecipient.fromWire(
+          readStringOrNull(json['creditedTo']),
+        ),
         summary: _optionalSummary(json),
       );
 }
@@ -44,7 +50,8 @@ class ParentTopUpModel extends ParentTopUp {
   const ParentTopUpModel({required super.entryId, required super.balance});
 
   /// `{ entryId, balanceHalalas }`.
-  factory ParentTopUpModel.fromJson(Map<String, dynamic> json) => ParentTopUpModel(
+  factory ParentTopUpModel.fromJson(Map<String, dynamic> json) =>
+      ParentTopUpModel(
         entryId: readString(json['entryId']),
         balance: readMoney(json['balanceHalalas']),
       );

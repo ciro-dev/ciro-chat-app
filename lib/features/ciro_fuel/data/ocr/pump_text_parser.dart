@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'number_normalizer.dart';
 import 'ocr_snapshot.dart';
+import 'token_box.dart';
 
 /// What the pump parser found in one frame (R8).
 class PumpCandidate extends Equatable {
@@ -10,6 +11,9 @@ class PumpCandidate extends Equatable {
     required this.litersDecimals,
     required this.unitPriceMilli,
     required this.totalHalalas,
+    this.litersBox,
+    this.unitPriceBox,
+    this.totalBox,
   });
 
   /// Milliliters. The stabilizer compares this, not [litersDecimals].
@@ -24,6 +28,12 @@ class PumpCandidate extends Equatable {
 
   /// Amount in halalas.
   final int totalHalalas;
+
+  /// Where each value was read, in the upright crop's pixels (R39). Not part
+  /// of equality: the parser and the stabilizer compare values only.
+  final IntRect? litersBox;
+  final IntRect? unitPriceBox;
+  final IntRect? totalBox;
 
   /// The three values the stabilizer compares.
   (int, int, int) get key => (litersMl, unitPriceMilli, totalHalalas);
@@ -131,7 +141,7 @@ class PumpTextParser {
         final prevEnd = n == 0 ? 0 : nums[n - 1].end;
         final own = lower.substring(prevEnd, t.start);
         // Share of the line's width the token spans gives it its own box.
-        final box = _tokenBox(line, text, t);
+        final box = tokenBox(line, text, t);
         out.add(
           _Num(
             index: index++,
@@ -173,19 +183,6 @@ class PumpTextParser {
       out.sort((a, b) => a.index.compareTo(b.index));
     }
     return out;
-  }
-
-  IntRect _tokenBox(OcrLine line, String text, NumberToken t) {
-    // Prefer the element that contains the token text.
-    for (final e in line.elements) {
-      final et = NumberNormalizer.normalizeLine(e.text);
-      if (et.contains(t.text)) return e.box;
-    }
-    if (text.isEmpty) return line.box;
-    final w = line.box.width;
-    final l = line.box.left + (w * t.start / text.length).round();
-    final r = line.box.left + (w * t.end / text.length).round();
-    return IntRect(l, line.box.top, r <= l ? l + 1 : r, line.box.bottom);
   }
 
   double _verticalOverlap(IntRect a, IntRect b) {
@@ -252,6 +249,9 @@ class PumpTextParser {
               litersDecimals: l.decimals,
               unitPriceMilli: p.milli,
               totalHalalas: t.halalas,
+              litersBox: a.liters.box,
+              unitPriceBox: a.price.box,
+              totalBox: a.total.box,
             ),
             score,
             consistent,
@@ -277,7 +277,7 @@ class PumpTextParser {
         add(v.units ~/ 10, false); // 3 decimals ending in 0
       }
     } else {
-      add(v.units, true); // `10420` → 104.20
+      add(v.units, true); // `8960` → 89.60
       add(v.units * 100, true); // whole riyals
     }
     return out;
@@ -292,7 +292,7 @@ class PumpTextParser {
     if (v.hadPoint) {
       add(v.units * _pow10(3 - v.decimals), v.decimals, false);
     } else {
-      add(v.units * 10, 2, true); // `4472` → 44.72
+      add(v.units * 10, 2, true); // `3845` → 38.45
       add(v.units, 3, true); // `4472` → 4.472
     }
     return out;

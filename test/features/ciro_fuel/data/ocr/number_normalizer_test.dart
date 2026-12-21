@@ -31,7 +31,15 @@ void main() {
     });
 
     test('never touch labels', () {
-      for (final w in ['ODO', 'TRIP', 'DTE', 'SALE', 'LITRES', 'PRICE', 'Rng']) {
+      for (final w in [
+        'ODO',
+        'TRIP',
+        'DTE',
+        'SALE',
+        'LITRES',
+        'PRICE',
+        'Rng',
+      ]) {
         expect(NumberNormalizer.fixConfusions(w), w);
       }
       expect(
@@ -77,32 +85,52 @@ void main() {
     });
 
     test('grouping is an integer', () {
-      expect(NumberNormalizer.parseDecimal('1,234,567'),
-          const DecimalValue(1234567, 0, hadPoint: false));
-      expect(NumberNormalizer.parseDecimal('1.234.567'),
-          const DecimalValue(1234567, 0, hadPoint: false));
+      expect(
+        NumberNormalizer.parseDecimal('1,234,567'),
+        const DecimalValue(1234567, 0, hadPoint: false),
+      );
+      expect(
+        NumberNormalizer.parseDecimal('1.234.567'),
+        const DecimalValue(1234567, 0, hadPoint: false),
+      );
     });
 
     test('one separator followed by 1-3 digits is a decimal', () {
-      expect(NumberNormalizer.parseDecimal('45,21'),
-          const DecimalValue(4521, 2, hadPoint: true));
-      expect(NumberNormalizer.parseDecimal('45.21'),
-          const DecimalValue(4521, 2, hadPoint: true));
-      expect(NumberNormalizer.parseDecimal('45.210'),
-          const DecimalValue(45210, 3, hadPoint: true));
-      expect(NumberNormalizer.parseDecimal('30.000'),
-          const DecimalValue(30000, 3, hadPoint: true));
-      expect(NumberNormalizer.parseDecimal('2.5'),
-          const DecimalValue(25, 1, hadPoint: true));
+      expect(
+        NumberNormalizer.parseDecimal('45,21'),
+        const DecimalValue(4521, 2, hadPoint: true),
+      );
+      expect(
+        NumberNormalizer.parseDecimal('45.21'),
+        const DecimalValue(4521, 2, hadPoint: true),
+      );
+      expect(
+        NumberNormalizer.parseDecimal('45.210'),
+        const DecimalValue(45210, 3, hadPoint: true),
+      );
+      expect(
+        NumberNormalizer.parseDecimal('30.000'),
+        const DecimalValue(30000, 3, hadPoint: true),
+      );
+      expect(
+        NumberNormalizer.parseDecimal('2.5'),
+        const DecimalValue(25, 1, hadPoint: true),
+      );
     });
 
     test('mixed separators: the last one is the decimal point', () {
-      expect(NumberNormalizer.parseDecimal('1,234.56'),
-          const DecimalValue(123456, 2, hadPoint: true));
-      expect(NumberNormalizer.parseDecimal('1.234,56'),
-          const DecimalValue(123456, 2, hadPoint: true));
-      expect(NumberNormalizer.parseDecimal('12,345.5'),
-          const DecimalValue(123455, 1, hadPoint: true));
+      expect(
+        NumberNormalizer.parseDecimal('1,234.56'),
+        const DecimalValue(123456, 2, hadPoint: true),
+      );
+      expect(
+        NumberNormalizer.parseDecimal('1.234,56'),
+        const DecimalValue(123456, 2, hadPoint: true),
+      );
+      expect(
+        NumberNormalizer.parseDecimal('12,345.5'),
+        const DecimalValue(123455, 1, hadPoint: true),
+      );
     });
 
     test('anything else is not a number', () {
@@ -116,8 +144,10 @@ void main() {
     });
 
     test('a plain integer has no point', () {
-      expect(NumberNormalizer.parseDecimal('10420'),
-          const DecimalValue(10420, 0, hadPoint: false));
+      expect(
+        NumberNormalizer.parseDecimal('10420'),
+        const DecimalValue(10420, 0, hadPoint: false),
+      );
     });
 
     test('integer-only mode strips separators', () {

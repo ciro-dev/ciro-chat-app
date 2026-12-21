@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
-import 'package:ciro_chat_app/core/routing/app_router.dart' show reelsRouteObserver;
+import 'package:ciro_chat_app/core/routing/app_router.dart'
+    show reelsRouteObserver;
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_feed_bloc.dart';
@@ -166,9 +167,10 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
                 !previous.deepLinkFailed && current.deepLinkFailed,
             // FR-043: an unknown/deleted linked reel shows a friendly notice
             // and falls back to the regular feed (already loading behind it).
-            listener: (context, state) => ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text('reels.deep_link_error'.tr()))),
+            listener: (context, state) =>
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('reels.deep_link_error'.tr())),
+                ),
           ),
           // v4 (FR-074): jump the PageView to the resumed position once the
           // NEWLY selected tab's page has settled to `ready` — can't be
@@ -177,7 +179,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
           // `_lastKnownScope` instead.
           BlocListener<ReelsFeedBloc, ReelsFeedState>(
             bloc: _bloc,
-            listenWhen: (previous, current) => current.status == ReelsFeedStatus.ready,
+            listenWhen: (previous, current) =>
+                current.status == ReelsFeedStatus.ready,
             listener: (context, state) {
               final scopeChanged =
                   _lastKnownScope != null && _lastKnownScope != state.feedScope;
@@ -375,12 +378,15 @@ class _FeedScopeToggle extends StatelessWidget {
               _ScopeTab(
                 label: 'reels.tab_following'.tr(),
                 selected: scope == ReelFeedScope.following,
-                onTap: () => bloc.add(const ReelsFeedScopeChanged(ReelFeedScope.following)),
+                onTap: () => bloc.add(
+                  const ReelsFeedScopeChanged(ReelFeedScope.following),
+                ),
               ),
               _ScopeTab(
                 label: 'reels.tab_for_you'.tr(),
                 selected: scope == ReelFeedScope.forYou,
-                onTap: () => bloc.add(const ReelsFeedScopeChanged(ReelFeedScope.forYou)),
+                onTap: () =>
+                    bloc.add(const ReelsFeedScopeChanged(ReelFeedScope.forYou)),
               ),
             ],
           ),
@@ -391,7 +397,11 @@ class _FeedScopeToggle extends StatelessWidget {
 }
 
 class _ScopeTab extends StatelessWidget {
-  const _ScopeTab({required this.label, required this.selected, required this.onTap});
+  const _ScopeTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
@@ -439,18 +449,24 @@ class _ReelsEmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isFollowing ? Icons.people_outline : Icons.video_camera_back_outlined,
+            isFollowing
+                ? Icons.people_outline
+                : Icons.video_camera_back_outlined,
             color: Colors.white54,
             size: 48,
           ),
           const SizedBox(height: 12),
           Text(
-            (isFollowing ? 'reels.following_empty_title' : 'reels.empty_title').tr(),
+            (isFollowing ? 'reels.following_empty_title' : 'reels.empty_title')
+                .tr(),
             style: const TextStyle(color: Colors.white),
           ),
           const SizedBox(height: 4),
           Text(
-            (isFollowing ? 'reels.following_empty_subtitle' : 'reels.empty_subtitle').tr(),
+            (isFollowing
+                    ? 'reels.following_empty_subtitle'
+                    : 'reels.empty_subtitle')
+                .tr(),
             style: const TextStyle(color: Colors.white54, fontSize: 13),
           ),
           const SizedBox(height: 16),

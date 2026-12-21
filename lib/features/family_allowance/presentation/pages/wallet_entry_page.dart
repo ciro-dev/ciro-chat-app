@@ -21,7 +21,8 @@ class WalletEntryPage extends StatefulWidget {
   State<WalletEntryPage> createState() => _WalletEntryPageState();
 }
 
-class _WalletEntryPageState extends State<WalletEntryPage> with WidgetsBindingObserver {
+class _WalletEntryPageState extends State<WalletEntryPage>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -48,7 +49,9 @@ class _WalletEntryPageState extends State<WalletEntryPage> with WidgetsBindingOb
       buildWhen: (a, b) => a.role != b.role || a.loaded != b.loaded,
       builder: (context, state) {
         if (!state.loaded) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
         return state.role == FamilyRole.child
             ? widget.childHomeBuilder(context)

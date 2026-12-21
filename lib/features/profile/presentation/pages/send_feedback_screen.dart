@@ -85,15 +85,31 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.star_border, color: Colors.grey.shade500, size: 22),
+                            Icon(
+                              Icons.star_border,
+                              color: Colors.grey.shade500,
+                              size: 22,
+                            ),
                             const SizedBox(width: 2),
-                            Icon(Icons.star_border, color: Colors.grey.shade500, size: 28),
+                            Icon(
+                              Icons.star_border,
+                              color: Colors.grey.shade500,
+                              size: 28,
+                            ),
                             const SizedBox(width: 2),
-                            Icon(Icons.star_border, color: Colors.grey.shade500, size: 22),
+                            Icon(
+                              Icons.star_border,
+                              color: Colors.grey.shade500,
+                              size: 22,
+                            ),
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Icon(Icons.thumb_up_alt_outlined, color: Colors.grey.shade500, size: 36),
+                        Icon(
+                          Icons.thumb_up_alt_outlined,
+                          color: Colors.grey.shade500,
+                          size: 36,
+                        ),
                       ],
                     ),
                   ),
@@ -128,17 +144,26 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
                 style: const TextStyle(color: Colors.black87, fontSize: 14),
                 decoration: InputDecoration(
                   hintText: 'feedback_placeholder'.tr(),
-                  hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+                  hintStyle: TextStyle(
+                    color: Colors.grey.shade400,
+                    fontSize: 14,
+                  ),
                   fillColor: Colors.grey.shade50,
                   filled: true,
                   contentPadding: const EdgeInsets.all(16),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade200, width: 1),
+                    borderSide: BorderSide(
+                      color: Colors.grey.shade200,
+                      width: 1,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF4CA440), width: 1.5),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF4CA440),
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),

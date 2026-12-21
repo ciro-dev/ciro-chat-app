@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:ui' show Size;
 
 import 'package:camera/camera.dart' show ResolutionPreset;
@@ -11,12 +12,15 @@ import 'package:injectable/injectable.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/services/scan_camera.dart';
+import '../../data/ocr/dashboard_reader_service.dart' show readGaugeOf;
 import '../../data/ocr/dashboard_text_parser.dart';
 import '../../data/ocr/evidence_writer.dart';
 import '../../data/ocr/meter_scan_pipeline.dart';
 import '../../data/ocr/ocr_engine.dart';
 import '../../data/ocr/ocr_snapshot.dart';
+import '../../data/ocr/photo_check.dart';
 import '../../data/ocr/pump_text_parser.dart';
+import '../../data/ocr/raw_frame.dart';
 import '../../data/ocr/reading_stabilizer.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/services/car_tag_reader.dart';
@@ -48,6 +52,8 @@ class LabState extends Equatable {
     this.error,
     this.tagId,
     this.readingTag = false,
+    this.photoCheckText,
+    this.recaptured = false,
   });
 
   final LabMode mode;
@@ -69,6 +75,12 @@ class LabState extends Equatable {
   final String? tagId;
   final bool readingTag;
 
+  /// The photo check of the locked frame, with its numbers (R47).
+  final String? photoCheckText;
+
+  /// The label Export writes: this frame is a photo of a screen (T323).
+  final bool recaptured;
+
   LabState copyWith({
     LabMode? mode,
     ResolutionPreset? preset,
@@ -85,6 +97,8 @@ class LabState extends Equatable {
     String? error,
     String? tagId,
     bool? readingTag,
+    String? photoCheckText,
+    bool? recaptured,
   }) => LabState(
     mode: mode ?? this.mode,
     preset: preset ?? this.preset,
@@ -100,6 +114,10 @@ class LabState extends Equatable {
     error: error,
     tagId: tagId ?? this.tagId,
     readingTag: readingTag ?? this.readingTag,
+    photoCheckText: clearLocked
+        ? null
+        : (photoCheckText ?? this.photoCheckText),
+    recaptured: recaptured ?? this.recaptured,
   );
 
   @override
@@ -118,11 +136,14 @@ class LabState extends Equatable {
     error,
     tagId,
     readingTag,
+    photoCheckText,
+    recaptured,
   ];
 }
 
 /// Dev-only (`ENABLE_DEV_TOOLS`): runs the scan pipeline with live numbers and
-/// exports `{frame.jpg, ocr.json, expected.json}` for the eval set (T107).
+/// exports `{frame.jpg, ocr.json, expected.json}` for the eval set (T107),
+/// with `frame_luma.png` and `photo_check.json` for the photo check (T323).
 @injectable
 class SmartCameraLabCubit extends Cubit<LabState> {
   SmartCameraLabCubit(this.camera, this._engines, this._tags)
@@ -140,7 +161,43 @@ class SmartCameraLabCubit extends Cubit<LabState> {
   final _stamps = <DateTime>[];
   File? _lockedFrame;
   OcrSnapshot? _lockedSnapshot;
+  RawFrame? _lockedRaw;
+  IntRect? _lockedCrop;
+  PhotoCheckResult? _lockedCheck;
   Size _size = Size.zero;
+
+  /// Where Export writes; a test seam.
+  @visibleForTesting
+  Future<Directory> Function() exportRoot = getApplicationDocumentsDirectory;
+
+  /// The lab always runs the photo check, so its numbers show even when the
+  /// app has it switched off; it keeps the raw frame for Export.
+  Future<PhotoCheckResult> _photoCheck(RawFrame full, IntRect crop) async {
+    _lockedRaw = full;
+    _lockedCrop = crop;
+    final r = await PhotoCheck.run(full, crop);
+    _lockedCheck = r;
+    return r;
+  }
+
+  /// Labels the next Export: a photo of a screen, or a real one.
+  void setRecaptured(bool value) => emit(state.copyWith(recaptured: value));
+
+  /// Sets the locked frame as a scan would; for tests.
+  @visibleForTesting
+  void debugLocked({
+    required File frame,
+    required OcrSnapshot snapshot,
+    RawFrame? raw,
+    IntRect? crop,
+    PhotoCheckResult? check,
+  }) {
+    _lockedFrame = frame;
+    _lockedSnapshot = snapshot;
+    _lockedRaw = raw;
+    _lockedCrop = crop;
+    _lockedCheck = check;
+  }
 
   Future<void> setMode(LabMode mode) async {
     if (mode == state.mode) return;
@@ -164,6 +221,9 @@ class SmartCameraLabCubit extends Cubit<LabState> {
     _stamps.clear();
     _lockedFrame = null;
     _lockedSnapshot = null;
+    _lockedRaw = null;
+    _lockedCrop = null;
+    _lockedCheck = null;
     try {
       final permission = await camera.requestPermission();
       if (permission != CameraPermissionResult.granted) {
@@ -177,12 +237,16 @@ class SmartCameraLabCubit extends Cubit<LabState> {
     }
     final dashboard = state.mode == LabMode.dashboard;
     final MeterScanPipeline<Object?> pipeline = dashboard
+        // The lab always reads the gauge, so it can be tried before the
+        // flag is on (R48).
         ? MeterScanPipeline<DashboardCandidate>(
                 source: camera,
                 engineFactory: _engines.create,
                 parse: const DashboardTextParser().parse,
-                stabilizer: ReadingStabilizer.dashboard(),
+                enrich: readGaugeOf,
+                stabilizer: ReadingStabilizer.dashboard(readGauge: true),
                 writeEvidence: defaultEvidenceWriter,
+                photoCheck: _photoCheck,
                 preRotateCrops: defaultTargetPlatform == TargetPlatform.iOS,
               )
               as MeterScanPipeline<Object?>
@@ -192,6 +256,7 @@ class SmartCameraLabCubit extends Cubit<LabState> {
                 parse: const PumpTextParser().parse,
                 stabilizer: ReadingStabilizer.pump(),
                 writeEvidence: defaultEvidenceWriter,
+                photoCheck: _photoCheck,
                 preRotateCrops: defaultTargetPlatform == TargetPlatform.iOS,
               )
               as MeterScanPipeline<Object?>;
@@ -200,7 +265,7 @@ class SmartCameraLabCubit extends Cubit<LabState> {
     _statsSub = pipeline.stats.listen(_onStats);
     _sub = pipeline
         .start(
-          box: dashboard ? GuideBox.dashboard : GuideBox.pump,
+          box: dashboard ? GuideBox.dashboardWithGauge : GuideBox.pump,
           previewSize: previewSize,
           sessionId: 'lab',
           step: dashboard ? 'dashboard-before' : 'pump-reading',
@@ -240,13 +305,27 @@ class SmartCameraLabCubit extends Cubit<LabState> {
     _lockedSnapshot = u.snapshot;
     final text = switch (locked) {
       DashboardCandidate c =>
-        'odometer ${c.odometerKm} km, range ${c.dteKm ?? '-'} km',
+        'odometer ${c.odometerKm} km, range ${c.dteKm ?? '-'} km, '
+            'gauge ${c.gauge == null ? '-' : '${c.gauge!.eighths}/8'}',
       PumpCandidate c =>
         'liters ${c.litersMl / 1000}, price ${c.unitPriceMilli / 1000}, '
             'total ${c.totalHalalas / 100}',
       _ => '$locked',
     };
-    emit(state.copyWith(fields: u.fields, lockedText: text, running: false));
+    final check = u.photoCheck;
+    final peaks = check.peakRatios.map((p) => p.toStringAsFixed(1)).join(' ');
+    emit(
+      state.copyWith(
+        fields: u.fields,
+        lockedText: text,
+        running: false,
+        photoCheckText:
+            '${check.suspected ? 'SUSPECTED' : 'clean'} · grid '
+            '${check.gridPatches}/${check.usablePatches} (T1 ${PhotoCheck.t1}) '
+            '· band ${check.bandRatio.toStringAsFixed(1)} (T2 ${PhotoCheck.t2})'
+            '\npeaks $peaks',
+      ),
+    );
   }
 
   /// Reads an NFC tag and shows its UID (the id an admin pairs to a car).
@@ -270,7 +349,7 @@ class SmartCameraLabCubit extends Cubit<LabState> {
       return;
     }
     try {
-      final docs = await getApplicationDocumentsDirectory();
+      final docs = await exportRoot();
       final dir = Directory(
         '${docs.path}/fuel_lab/${DateTime.now().millisecondsSinceEpoch}',
       )..createSync(recursive: true);
@@ -279,10 +358,23 @@ class SmartCameraLabCubit extends Cubit<LabState> {
         const JsonEncoder.withIndent('  ').convert(snap.toJson()),
       );
       File('${dir.path}/expected.json').writeAsStringSync(
-        const JsonEncoder.withIndent(
-          '  ',
-        ).convert({'kind': state.mode.name, 'expected': <String, dynamic>{}}),
+        const JsonEncoder.withIndent('  ').convert({
+          'kind': state.mode.name,
+          'expected': <String, dynamic>{},
+          'recaptured': state.recaptured,
+        }),
       );
+      final raw = _lockedRaw;
+      final crop = _lockedCrop;
+      if (raw != null && crop != null) {
+        final png = await Isolate.run(() => LumaPlane.of(raw).toPng());
+        File('${dir.path}/frame_luma.png').writeAsBytesSync(png);
+        File('${dir.path}/photo_check.json').writeAsStringSync(
+          const JsonEncoder.withIndent(
+            '  ',
+          ).convert({'crop': crop.toJson(), 'result': ?_lockedCheck?.toJson()}),
+        );
+      }
       emit(state.copyWith(exportedTo: dir.path));
     } catch (e) {
       emit(state.copyWith(error: '$e'));

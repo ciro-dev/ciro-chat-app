@@ -22,10 +22,14 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
   void initState() {
     super.initState();
     // Pre-populate with values from the mockup image
-    _businessNameController = TextEditingController(text: 'Al Noor Trading Company');
+    _businessNameController = TextEditingController(
+      text: 'Al Noor Trading Company',
+    );
     _crController = TextEditingController(text: '1010234567');
     _taxController = TextEditingController(text: '300123456700003');
-    _addressController = TextEditingController(text: 'Riyadh, Al Olaya, Kingdom of Saudi Arabia');
+    _addressController = TextEditingController(
+      text: 'Riyadh, Al Olaya, Kingdom of Saudi Arabia',
+    );
   }
 
   @override
@@ -93,7 +97,11 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.upload_outlined, color: Colors.grey.shade400, size: 36),
+                  Icon(
+                    Icons.upload_outlined,
+                    color: Colors.grey.shade400,
+                    size: 36,
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'billing_company_logo'.tr(),
@@ -151,10 +159,7 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
             ),
             child: Text(
               'billing_save_info'.tr(),
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -205,7 +210,11 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(Icons.edit_outlined, size: 16, color: Colors.grey.shade600),
+                  Icon(
+                    Icons.edit_outlined,
+                    size: 16,
+                    color: Colors.grey.shade600,
+                  ),
                 ],
               ),
             ),
@@ -221,9 +230,7 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
                 color: Colors.white,
                 border: Border.all(color: Colors.grey.shade100, width: 1.5),
               ),
-              child: CustomPaint(
-                painter: CompanyLogoPainter(),
-              ),
+              child: CustomPaint(painter: CompanyLogoPainter()),
             ),
           ),
           const SizedBox(height: 36),
@@ -274,16 +281,25 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
           keyboardType: keyboardType,
           style: const TextStyle(color: Colors.black87, fontSize: 15),
           decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
             filled: true,
             fillColor: Colors.white,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 1.2),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 1.2,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 2.0),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 2.0,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -295,7 +311,9 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
             ),
           ),
           validator: (value) {
-            if (!label.contains('Optional') && !label.contains('اختياري') && (value == null || value.trim().isEmpty)) {
+            if (!label.contains('Optional') &&
+                !label.contains('اختياري') &&
+                (value == null || value.trim().isEmpty)) {
               return 'This field is required';
             }
             return null;
@@ -344,7 +362,10 @@ class CompanyLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF005F66) // Dark cyan/teal color matching the logo in the mockup image
+      ..color =
+          const Color(
+            0xFF005F66,
+          ) // Dark cyan/teal color matching the logo in the mockup image
       ..style = PaintingStyle.fill;
 
     // Left pillar

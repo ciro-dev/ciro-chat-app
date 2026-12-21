@@ -146,7 +146,9 @@ mixin PermissionHandlerMixin<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Future<void> _showPermanentlyDeniedDialog(List<Permission> permissions) async {
+  Future<void> _showPermanentlyDeniedDialog(
+    List<Permission> permissions,
+  ) async {
     final names = permissions.map(PermissionService.labelFor).join(', ');
 
     return showDialog<void>(
@@ -174,7 +176,9 @@ mixin PermissionHandlerMixin<T extends StatefulWidget> on State<T> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.redAccent,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onPressed: () {
               Navigator.of(ctx).pop();

@@ -37,47 +37,74 @@ void main() {
       'emits [StatusLoading, StatusLoaded] when all repository calls succeed',
       build: () {
         final myStatus = buildStatus(id: 'my-status', isMine: true);
-        when(() => mockRepository.getRecentStatuses())
-            .thenAnswer((_) async => Right([buildStatus(id: 'other-1')]));
-        when(() => mockRepository.getViewedStatuses()).thenAnswer((_) async => const Right([]));
-        when(() => mockRepository.getMyStatuses()).thenAnswer((_) async => Right([myStatus]));
-        when(() => mockRepository.statusStream).thenAnswer((_) => const Stream.empty());
-        when(() => mockRepository.statusViewerAddedStream).thenAnswer((_) => const Stream.empty());
-        when(() => mockRepository.statusReactedStream).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRepository.getRecentStatuses(),
+        ).thenAnswer((_) async => Right([buildStatus(id: 'other-1')]));
+        when(
+          () => mockRepository.getViewedStatuses(),
+        ).thenAnswer((_) async => const Right([]));
+        when(
+          () => mockRepository.getMyStatuses(),
+        ).thenAnswer((_) async => Right([myStatus]));
+        when(
+          () => mockRepository.statusStream,
+        ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRepository.statusViewerAddedStream,
+        ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRepository.statusReactedStream,
+        ).thenAnswer((_) => const Stream.empty());
         return StatusCubit(mockRepository);
       },
       act: (cubit) => cubit.loadRecentStatuses(),
       expect: () => [
         isA<StatusLoading>(),
         isA<StatusLoaded>()
-            .having((s) => s.recentStatuses.map((e) => e.id), 'recentStatuses ids', ['other-1'])
-            .having((s) => s.myStatuses.map((e) => e.id), 'myStatuses ids', ['my-status']),
+            .having(
+              (s) => s.recentStatuses.map((e) => e.id),
+              'recentStatuses ids',
+              ['other-1'],
+            )
+            .having((s) => s.myStatuses.map((e) => e.id), 'myStatuses ids', [
+              'my-status',
+            ]),
       ],
     );
 
     blocTest<StatusCubit, StatusState>(
       'emits [StatusLoading, StatusError] when getRecentStatuses fails',
       build: () {
-        when(() => mockRepository.getRecentStatuses())
-            .thenAnswer((_) async => const Left(CacheFailure('boom')));
-        when(() => mockRepository.getViewedStatuses()).thenAnswer((_) async => const Right([]));
-        when(() => mockRepository.getMyStatuses()).thenAnswer((_) async => const Right([]));
-        when(() => mockRepository.statusStream).thenAnswer((_) => const Stream.empty());
-        when(() => mockRepository.statusViewerAddedStream).thenAnswer((_) => const Stream.empty());
-        when(() => mockRepository.statusReactedStream).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRepository.getRecentStatuses(),
+        ).thenAnswer((_) async => const Left(CacheFailure('boom')));
+        when(
+          () => mockRepository.getViewedStatuses(),
+        ).thenAnswer((_) async => const Right([]));
+        when(
+          () => mockRepository.getMyStatuses(),
+        ).thenAnswer((_) async => const Right([]));
+        when(
+          () => mockRepository.statusStream,
+        ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRepository.statusViewerAddedStream,
+        ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRepository.statusReactedStream,
+        ).thenAnswer((_) => const Stream.empty());
         return StatusCubit(mockRepository);
       },
       act: (cubit) => cubit.loadRecentStatuses(),
-      expect: () => [
-        isA<StatusLoading>(),
-        isA<StatusError>(),
-      ],
+      expect: () => [isA<StatusLoading>(), isA<StatusError>()],
     );
   });
 
   group('realtime updates to own status (T042/T045)', () {
-    late StreamController<({String statusId, StatusViewer viewer})> viewerController;
-    late StreamController<({String statusId, StatusReaction reaction})> reactedController;
+    late StreamController<({String statusId, StatusViewer viewer})>
+    viewerController;
+    late StreamController<({String statusId, StatusReaction reaction})>
+    reactedController;
 
     setUp(() {
       viewerController = StreamController.broadcast();
@@ -91,12 +118,24 @@ void main() {
 
     StatusCubit buildCubit() {
       final myStatus = buildStatus(id: 'my-status', isMine: true);
-      when(() => mockRepository.getRecentStatuses()).thenAnswer((_) async => const Right([]));
-      when(() => mockRepository.getViewedStatuses()).thenAnswer((_) async => const Right([]));
-      when(() => mockRepository.getMyStatuses()).thenAnswer((_) async => Right([myStatus]));
-      when(() => mockRepository.statusStream).thenAnswer((_) => const Stream.empty());
-      when(() => mockRepository.statusViewerAddedStream).thenAnswer((_) => viewerController.stream);
-      when(() => mockRepository.statusReactedStream).thenAnswer((_) => reactedController.stream);
+      when(
+        () => mockRepository.getRecentStatuses(),
+      ).thenAnswer((_) async => const Right([]));
+      when(
+        () => mockRepository.getViewedStatuses(),
+      ).thenAnswer((_) async => const Right([]));
+      when(
+        () => mockRepository.getMyStatuses(),
+      ).thenAnswer((_) async => Right([myStatus]));
+      when(
+        () => mockRepository.statusStream,
+      ).thenAnswer((_) => const Stream.empty());
+      when(
+        () => mockRepository.statusViewerAddedStream,
+      ).thenAnswer((_) => viewerController.stream);
+      when(
+        () => mockRepository.statusReactedStream,
+      ).thenAnswer((_) => reactedController.stream);
       return StatusCubit(mockRepository);
     }
 
@@ -107,7 +146,12 @@ void main() {
         await cubit.loadRecentStatuses();
         viewerController.add((
           statusId: 'my-status',
-          viewer: StatusViewer(userId: 'viewer-1', name: 'Viewer', avatarUrl: '', viewedAt: tNow),
+          viewer: StatusViewer(
+            userId: 'viewer-1',
+            name: 'Viewer',
+            avatarUrl: '',
+            viewedAt: tNow,
+          ),
         ));
         await Future.delayed(Duration.zero);
       },
@@ -115,7 +159,10 @@ void main() {
       expect: () => [
         isA<StatusLoaded>(), // initial load
         isA<StatusLoaded>().having(
-          (s) => s.myStatuses.firstWhere((e) => e.id == 'my-status').viewers.map((v) => v.userId),
+          (s) => s.myStatuses
+              .firstWhere((e) => e.id == 'my-status')
+              .viewers
+              .map((v) => v.userId),
           'myStatus viewer ids',
           ['viewer-1'],
         ),
@@ -129,7 +176,12 @@ void main() {
         await cubit.loadRecentStatuses();
         viewerController.add((
           statusId: 'someone-elses-status',
-          viewer: StatusViewer(userId: 'viewer-1', name: 'Viewer', avatarUrl: '', viewedAt: tNow),
+          viewer: StatusViewer(
+            userId: 'viewer-1',
+            name: 'Viewer',
+            avatarUrl: '',
+            viewedAt: tNow,
+          ),
         ));
         await Future.delayed(Duration.zero);
       },
@@ -146,7 +198,11 @@ void main() {
         await cubit.loadRecentStatuses();
         reactedController.add((
           statusId: 'my-status',
-          reaction: StatusReaction(userId: 'viewer-1', reaction: '❤️', createdAt: tNow),
+          reaction: StatusReaction(
+            userId: 'viewer-1',
+            reaction: '❤️',
+            createdAt: tNow,
+          ),
         ));
         await Future.delayed(Duration.zero);
       },
@@ -154,7 +210,10 @@ void main() {
       expect: () => [
         isA<StatusLoaded>(), // initial load
         isA<StatusLoaded>().having(
-          (s) => s.myStatuses.firstWhere((e) => e.id == 'my-status').reactions.map((r) => r.userId),
+          (s) => s.myStatuses
+              .firstWhere((e) => e.id == 'my-status')
+              .reactions
+              .map((r) => r.userId),
           'myStatus reaction ids',
           ['viewer-1'],
         ),

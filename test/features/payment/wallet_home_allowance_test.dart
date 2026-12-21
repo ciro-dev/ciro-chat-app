@@ -17,9 +17,11 @@ import 'package:mocktail/mocktail.dart';
 
 import '../family_allowance/presentation/ui_test_helpers.dart';
 
-class FakeParentWallet extends MockCubit<ParentWalletState> implements ParentWalletCubit {}
+class FakeParentWallet extends MockCubit<ParentWalletState>
+    implements ParentWalletCubit {}
 
-class FakeChildrenList extends MockCubit<ChildrenListState> implements ChildrenListCubit {}
+class FakeChildrenList extends MockCubit<ChildrenListState>
+    implements ChildrenListCubit {}
 
 /// 026: the parts of the wallet home this feature added (FR-026 real balance,
 /// the children section, the hidden dev entry). The rest of the screen is the
@@ -27,9 +29,21 @@ class FakeChildrenList extends MockCubit<ChildrenListState> implements ChildrenL
 void main() {
   setUpAll(initUiTests);
 
-  final wallet = ParentWallet(accountId: 'a1', balance: const Money(123456), syncedAt: DateTime.now());
+  final wallet = ParentWallet(
+    accountId: 'a1',
+    balance: const Money(123456),
+    syncedAt: DateTime.now(),
+  );
   final kids = [
-    ChildListItem(childId: 'c1', name: 'Sara', rev: 1, balance: const Money(17550), spentToday: const Money(2500), cardStatus: CardStatus.active, hasPendingRequest: true),
+    ChildListItem(
+      childId: 'c1',
+      name: 'Sara',
+      rev: 1,
+      balance: const Money(17550),
+      spentToday: const Money(2500),
+      cardStatus: CardStatus.active,
+      hasPendingRequest: true,
+    ),
   ];
 
   /// Layout errors from two pre-existing spots this feature did not touch: the mock transaction
@@ -42,7 +56,8 @@ void main() {
     final original = FlutterError.onError;
     FlutterError.onError = (details) {
       final text = details.toString();
-      if (text.contains('wallet_transaction_tile.dart') || text.contains('wallet_home_screen.dart:131:')) {
+      if (text.contains('wallet_transaction_tile.dart') ||
+          text.contains('wallet_home_screen.dart:131:')) {
         preExisting.add(details.exceptionAsString());
         return;
       }
@@ -53,15 +68,28 @@ void main() {
 
   setUp(preExisting.clear);
 
-  Future<(FakeParentWallet, FakeChildrenList)> pumpHome(WidgetTester tester, {Locale locale = const Locale('en'), double scale = 1.0}) async {
+  Future<(FakeParentWallet, FakeChildrenList)> pumpHome(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+    double scale = 1.0,
+  }) async {
     ignorePreExistingTransactionTileOverflow();
-    final walletCubit = stub(FakeParentWallet(), ParentWalletState(wallet: wallet, loaded: true));
+    final walletCubit = stub(
+      FakeParentWallet(),
+      ParentWalletState(wallet: wallet, loaded: true),
+    );
     when(() => walletCubit.refresh()).thenAnswer((_) async {});
-    final childrenCubit = stub(FakeChildrenList(), ChildrenListState(role: FamilyRole.parent, loaded: true, children: kids));
+    final childrenCubit = stub(
+      FakeChildrenList(),
+      ChildrenListState(role: FamilyRole.parent, loaded: true, children: kids),
+    );
     await pumpUi(
       tester,
       const WalletHomeScreen(),
-      providers: [BlocProvider<ParentWalletCubit>.value(value: walletCubit), BlocProvider<ChildrenListCubit>.value(value: childrenCubit)],
+      providers: [
+        BlocProvider<ParentWalletCubit>.value(value: walletCubit),
+        BlocProvider<ChildrenListCubit>.value(value: childrenCubit),
+      ],
       locale: locale,
       textScale: scale,
       height: 2400,
@@ -70,21 +98,32 @@ void main() {
   }
 
   for (final locale in kLocales) {
-    testWidgets('shows the real balance and the children section (${locale.languageCode})', (tester) async {
-      await pumpHome(tester, locale: locale);
-      expectNoOverflow(tester);
-      expectDirection(tester, locale);
-      expect(find.byType(ParentBalanceCard), findsOneWidget);
-      expect(find.text('1,234.56 ${tr(locale, 'allowance.currency')}'), findsOneWidget);
-      expect(find.byType(ChildrenSection), findsOneWidget);
-      expect(find.byType(ChildTile), findsOneWidget);
-      expect(find.text('Sara'), findsOneWidget);
-      expect(find.text(tr(locale, 'allowance.children.title')), findsOneWidget);
-      expectNoRawKeys(tester);
-    });
+    testWidgets(
+      'shows the real balance and the children section (${locale.languageCode})',
+      (tester) async {
+        await pumpHome(tester, locale: locale);
+        expectNoOverflow(tester);
+        expectDirection(tester, locale);
+        expect(find.byType(ParentBalanceCard), findsOneWidget);
+        expect(
+          find.text('1,234.56 ${tr(locale, 'allowance.currency')}'),
+          findsOneWidget,
+        );
+        expect(find.byType(ChildrenSection), findsOneWidget);
+        expect(find.byType(ChildTile), findsOneWidget);
+        expect(find.text('Sara'), findsOneWidget);
+        expect(
+          find.text(tr(locale, 'allowance.children.title')),
+          findsOneWidget,
+        );
+        expectNoRawKeys(tester);
+      },
+    );
   }
 
-  testWidgets('the eye hides the real balance and shows it again', (tester) async {
+  testWidgets('the eye hides the real balance and shows it again', (
+    tester,
+  ) async {
     await pumpHome(tester);
     final amount = '1,234.56 ${tr(const Locale('en'), 'allowance.currency')}';
     expect(find.text(amount), findsOneWidget);
@@ -97,45 +136,78 @@ void main() {
     expect(find.text(amount), findsOneWidget);
   });
 
-  testWidgets('the balance is refreshed when the app comes back (FR-026)', (tester) async {
+  testWidgets('the balance is refreshed when the app comes back (FR-026)', (
+    tester,
+  ) async {
     final (walletCubit, _) = await pumpHome(tester);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     verify(() => walletCubit.refresh()).called(1);
   });
 
-  testWidgets('the hidden simulator entry wraps the logo only in dev builds', (tester) async {
+  testWidgets('the hidden simulator entry wraps the logo only in dev builds', (
+    tester,
+  ) async {
     await pumpHome(tester);
     final target = find.byType(DevToolsTapTarget);
     expect(target, findsOneWidget);
-    final hasTapHandler = find.descendant(of: target, matching: find.byType(GestureDetector)).evaluate().any((e) => (e.widget as GestureDetector).onTap != null);
-    expect(hasTapHandler, AppConstants.kDevTools, reason: 'production builds must carry no hidden entry');
+    final hasTapHandler = find
+        .descendant(of: target, matching: find.byType(GestureDetector))
+        .evaluate()
+        .any((e) => (e.widget as GestureDetector).onTap != null);
+    expect(
+      hasTapHandler,
+      AppConstants.kDevTools,
+      reason: 'production builds must carry no hidden entry',
+    );
   });
 
   for (final locale in kLocales) {
-    testWidgets('the parts this feature added do not overflow at 2x text (${locale.languageCode})', (tester) async {
-      // The rest of this screen is pre-existing mock UI; check only our blocks, in the same screen width.
-      final walletCubit = stub(FakeParentWallet(), ParentWalletState(wallet: wallet, loaded: true));
-      final childrenCubit = stub(FakeChildrenList(), ChildrenListState(role: FamilyRole.parent, loaded: true, children: kids));
-      await pumpUi(
-        tester,
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(children: [
-            BlocBuilder<ParentWalletCubit, ParentWalletState>(
-              builder: (context, state) => ParentBalanceCard(state: state, visible: true, onToggleVisibility: () {}),
+    testWidgets(
+      'the parts this feature added do not overflow at 2x text (${locale.languageCode})',
+      (tester) async {
+        // The rest of this screen is pre-existing mock UI; check only our blocks, in the same screen width.
+        final walletCubit = stub(
+          FakeParentWallet(),
+          ParentWalletState(wallet: wallet, loaded: true),
+        );
+        final childrenCubit = stub(
+          FakeChildrenList(),
+          ChildrenListState(
+            role: FamilyRole.parent,
+            loaded: true,
+            children: kids,
+          ),
+        );
+        await pumpUi(
+          tester,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                BlocBuilder<ParentWalletCubit, ParentWalletState>(
+                  builder: (context, state) => ParentBalanceCard(
+                    state: state,
+                    visible: true,
+                    onToggleVisibility: () {},
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const ChildrenSection(),
+              ],
             ),
-            const SizedBox(height: 16),
-            const ChildrenSection(),
-          ]),
-        ),
-        providers: [BlocProvider<ParentWalletCubit>.value(value: walletCubit), BlocProvider<ChildrenListCubit>.value(value: childrenCubit)],
-        scaffold: true,
-        locale: locale,
-        textScale: 2.0,
-        height: 2400,
-      );
-      expectHealthyScreen(tester, locale);
-    });
+          ),
+          providers: [
+            BlocProvider<ParentWalletCubit>.value(value: walletCubit),
+            BlocProvider<ChildrenListCubit>.value(value: childrenCubit),
+          ],
+          scaffold: true,
+          locale: locale,
+          textScale: 2.0,
+          height: 2400,
+        );
+        expectHealthyScreen(tester, locale);
+      },
+    );
   }
 }

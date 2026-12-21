@@ -13,7 +13,10 @@ class DioFileService extends FileService {
   final DioClient _client;
 
   @override
-  Future<FileServiceResponse> get(String url, {Map<String, String>? headers}) async {
+  Future<FileServiceResponse> get(
+    String url, {
+    Map<String, String>? headers,
+  }) async {
     final response = await _client.dio.get<ResponseBody>(
       url,
       options: Options(
@@ -36,8 +39,8 @@ class _DioResponse implements FileServiceResponse {
   Stream<List<int>> get content => _response.data!.stream;
 
   @override
-  int? get contentLength => int.tryParse(
-      _response.headers.value(Headers.contentLengthHeader) ?? '');
+  int? get contentLength =>
+      int.tryParse(_response.headers.value(Headers.contentLengthHeader) ?? '');
 
   @override
   int get statusCode => _response.statusCode ?? 0;

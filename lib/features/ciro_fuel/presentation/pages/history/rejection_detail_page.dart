@@ -2,10 +2,10 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../widgets/fuel_style.dart';
 import '../../bloc/rejection_detail_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/rejection_reason_text.dart';
 
 /// A rejected fueling: car, driver, station, date and time and every reason
@@ -60,7 +60,7 @@ class RejectionDetailPage extends StatelessWidget {
             );
             final car = state.car;
             return ListView(
-              padding: const EdgeInsets.all(20),
+              padding: FuelSizes.page,
               children: [
                 Text(
                   'fuel.rejection.summary'.tr(),
@@ -72,7 +72,7 @@ class RejectionDetailPage extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: FuelColors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(FuelRadius.card),
                   ),
                   child: Column(
                     children: [

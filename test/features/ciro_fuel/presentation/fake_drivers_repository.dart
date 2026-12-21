@@ -109,7 +109,8 @@ DriverInvitation invitation({
   driverId: driverId,
   carId: carId,
   status: status,
-  car: car ??
+  car:
+      car ??
       const InvitationCar(
         id: 'c1',
         brand: 'Toyota',

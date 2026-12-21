@@ -43,51 +43,81 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder submitButton() => find.widgetWithText(ElevatedButton, 'reels.report_submit');
+  Finder submitButton() =>
+      find.widgetWithText(ElevatedButton, 'reels.report_submit');
 
   group('ReportReasonsSheet (FR-068/FR-069, v4)', () {
-    testWidgets('submit is disabled until a reason is selected', (tester) async {
+    testWidgets('submit is disabled until a reason is selected', (
+      tester,
+    ) async {
       await pumpSheet(tester);
       final button = tester.widget<ElevatedButton>(submitButton());
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('selecting a preset reason enables submit; tapping it reports with no customReason', (tester) async {
-      when(() => mockRepository.reportReel(any(), any(), customReason: any(named: 'customReason')))
-          .thenAnswer((_) async => const Right(false));
+    testWidgets(
+      'selecting a preset reason enables submit; tapping it reports with no customReason',
+      (tester) async {
+        when(
+          () => mockRepository.reportReel(
+            any(),
+            any(),
+            customReason: any(named: 'customReason'),
+          ),
+        ).thenAnswer((_) async => const Right(false));
 
-      await pumpSheet(tester);
-      await tester.tap(find.text('reels.report_reason_spam'));
-      await tester.pumpAndSettle();
+        await pumpSheet(tester);
+        await tester.tap(find.text('reels.report_reason_spam'));
+        await tester.pumpAndSettle();
 
-      final button = tester.widget<ElevatedButton>(submitButton());
-      expect(button.onPressed, isNotNull);
+        final button = tester.widget<ElevatedButton>(submitButton());
+        expect(button.onPressed, isNotNull);
 
-      await tester.tap(submitButton());
-      await tester.pumpAndSettle();
+        await tester.tap(submitButton());
+        await tester.pumpAndSettle();
 
-      verify(() => mockRepository.reportReel('reel-1', ReportReason.spam, customReason: null)).called(1);
-    });
+        verify(
+          () => mockRepository.reportReel(
+            'reel-1',
+            ReportReason.spam,
+            customReason: null,
+          ),
+        ).called(1);
+      },
+    );
 
-    testWidgets('selecting Other keeps submit disabled until non-empty text is entered', (tester) async {
-      await pumpSheet(tester);
-      await tester.tap(find.text('reels.report_reason_other'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'selecting Other keeps submit disabled until non-empty text is entered',
+      (tester) async {
+        await pumpSheet(tester);
+        await tester.tap(find.text('reels.report_reason_other'));
+        await tester.pumpAndSettle();
 
-      expect(tester.widget<ElevatedButton>(submitButton()).onPressed, isNull);
+        expect(tester.widget<ElevatedButton>(submitButton()).onPressed, isNull);
 
-      await tester.enterText(find.byType(TextField), '   ');
-      await tester.pumpAndSettle();
-      expect(tester.widget<ElevatedButton>(submitButton()).onPressed, isNull);
+        await tester.enterText(find.byType(TextField), '   ');
+        await tester.pumpAndSettle();
+        expect(tester.widget<ElevatedButton>(submitButton()).onPressed, isNull);
 
-      await tester.enterText(find.byType(TextField), 'a real reason');
-      await tester.pumpAndSettle();
-      expect(tester.widget<ElevatedButton>(submitButton()).onPressed, isNotNull);
-    });
+        await tester.enterText(find.byType(TextField), 'a real reason');
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<ElevatedButton>(submitButton()).onPressed,
+          isNotNull,
+        );
+      },
+    );
 
-    testWidgets('submits the trimmed custom reason for "other"', (tester) async {
-      when(() => mockRepository.reportReel(any(), any(), customReason: any(named: 'customReason')))
-          .thenAnswer((_) async => const Right(false));
+    testWidgets('submits the trimmed custom reason for "other"', (
+      tester,
+    ) async {
+      when(
+        () => mockRepository.reportReel(
+          any(),
+          any(),
+          customReason: any(named: 'customReason'),
+        ),
+      ).thenAnswer((_) async => const Right(false));
 
       await pumpSheet(tester);
       await tester.tap(find.text('reels.report_reason_other'));
@@ -97,13 +127,25 @@ void main() {
       await tester.tap(submitButton());
       await tester.pumpAndSettle();
 
-      verify(() => mockRepository.reportReel('reel-1', ReportReason.other, customReason: 'a real reason'))
-          .called(1);
+      verify(
+        () => mockRepository.reportReel(
+          'reel-1',
+          ReportReason.other,
+          customReason: 'a real reason',
+        ),
+      ).called(1);
     });
 
-    testWidgets('shows a distinct notice and keeps the sheet open on a 429', (tester) async {
-      when(() => mockRepository.reportReel(any(), any(), customReason: any(named: 'customReason')))
-          .thenAnswer((_) async => const Left(RateLimitedFailure()));
+    testWidgets('shows a distinct notice and keeps the sheet open on a 429', (
+      tester,
+    ) async {
+      when(
+        () => mockRepository.reportReel(
+          any(),
+          any(),
+          customReason: any(named: 'customReason'),
+        ),
+      ).thenAnswer((_) async => const Left(RateLimitedFailure()));
 
       await pumpSheet(tester);
       await tester.tap(find.text('reels.report_reason_spam'));
@@ -113,7 +155,10 @@ void main() {
 
       expect(find.text('reels.report_rate_limited'), findsOneWidget);
       // Sheet stays open on failure (only success pops it).
-      expect(find.byType(TextField), findsNothing); // spam selected, not other — sanity: sheet content still there
+      expect(
+        find.byType(TextField),
+        findsNothing,
+      ); // spam selected, not other — sanity: sheet content still there
       expect(submitButton(), findsOneWidget);
     });
   });

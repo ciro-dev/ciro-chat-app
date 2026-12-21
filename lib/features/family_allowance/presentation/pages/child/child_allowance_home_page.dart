@@ -33,7 +33,8 @@ class ChildAllowanceHomePage extends StatefulWidget {
   State<ChildAllowanceHomePage> createState() => _ChildAllowanceHomePageState();
 }
 
-class _ChildAllowanceHomePageState extends State<ChildAllowanceHomePage> with WidgetsBindingObserver {
+class _ChildAllowanceHomePageState extends State<ChildAllowanceHomePage>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -61,7 +62,10 @@ class _ChildAllowanceHomePageState extends State<ChildAllowanceHomePage> with Wi
         // 026 FR-060: 7 taps open the hidden simulator (dev builds only).
         title: DevToolsTapTarget(child: Text('allowance.child.title'.tr())),
         leading: context.canPop()
-            ? IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop())
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => context.pop(),
+              )
             : null,
       ),
       body: BlocBuilder<ChildAllowanceCubit, ChildAllowanceState>(
@@ -74,13 +78,17 @@ class _ChildAllowanceHomePageState extends State<ChildAllowanceHomePage> with Wi
               children: [
                 if (state.parent != null)
                   Text(
-                    'allowance.child.linkedTo'.tr(namedArgs: {'name': state.parent!.name}),
+                    'allowance.child.linkedTo'.tr(
+                      namedArgs: {'name': state.parent!.name},
+                    ),
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
                 if (state.isOffline && state.syncedAt != null) ...[
                   const SizedBox(height: AppConstants.spacingXs),
                   LastUpdatedLabel(syncedAt: state.syncedAt),
-                ] else if (state.errorCode != null && settings == null && state.summary == null) ...[
+                ] else if (state.errorCode != null &&
+                    settings == null &&
+                    state.summary == null) ...[
                   const SizedBox(height: AppConstants.spacingXs),
                   AllowanceErrorText(state.errorCode),
                 ],
@@ -120,7 +128,10 @@ class _CardAndRequest extends StatelessWidget {
     final answered = summary.lastResolvedRequest;
     return Container(
       padding: const EdgeInsets.all(AppConstants.spacingMd),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -128,7 +139,12 @@ class _CardAndRequest extends StatelessWidget {
             children: [
               const Icon(Icons.credit_card, color: AppColors.primary),
               const SizedBox(width: AppConstants.spacingSm),
-              Expanded(child: Text('allowance.card.title'.tr(), style: const TextStyle(fontWeight: FontWeight.w600))),
+              Expanded(
+                child: Text(
+                  'allowance.card.title'.tr(),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
               CardStatusBadge(status: summary.cardStatus),
             ],
           ),
@@ -136,7 +152,10 @@ class _CardAndRequest extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'allowance.child.cardPausedNote'.tr(),
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
           const SizedBox(height: AppConstants.spacingMd),
@@ -151,12 +170,14 @@ class _CardAndRequest extends StatelessWidget {
             width: double.infinity,
             child: pending != null
                 ? OutlinedButton.icon(
-                    onPressed: () => context.push(AppRouterName.walletAllowanceRequest),
+                    onPressed: () =>
+                        context.push(AppRouterName.walletAllowanceRequest),
                     icon: const Icon(Icons.visibility_outlined),
                     label: Text('allowance.child.viewRequest'.tr()),
                   )
                 : FilledButton.icon(
-                    onPressed: () => context.push(AppRouterName.walletAllowanceRequest),
+                    onPressed: () =>
+                        context.push(AppRouterName.walletAllowanceRequest),
                     icon: const Icon(Icons.add),
                     label: Text('allowance.child.askMore'.tr()),
                   ),
@@ -176,23 +197,39 @@ class _RecentActivity extends StatelessWidget {
   Widget build(BuildContext context) {
     final recent = items.take(kHomeRecentActivityCount).toList();
     return Container(
-      padding: const EdgeInsets.fromLTRB(AppConstants.spacingMd, AppConstants.spacingSm, AppConstants.spacingMd, AppConstants.spacingSm),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.fromLTRB(
+        AppConstants.spacingMd,
+        AppConstants.spacingSm,
+        AppConstants.spacingMd,
+        AppConstants.spacingSm,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text('allowance.activity.recent'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                child: Text(
+                  'allowance.activity.recent'.tr(),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               TextButton(
-                onPressed: () => context.push(AppRouterName.walletAllowanceTransactions),
+                onPressed: () =>
+                    context.push(AppRouterName.walletAllowanceTransactions),
                 child: Text('allowance.activity.seeAll'.tr()),
               ),
             ],
           ),
-          for (final item in recent) ActivityTile(key: ValueKey(item.id), item: item),
+          for (final item in recent)
+            ActivityTile(key: ValueKey(item.id), item: item),
         ],
       ),
     );
@@ -209,7 +246,10 @@ class _LimitsSection extends StatelessWidget {
     final monthly = settings.monthlyAmount;
     return Container(
       padding: const EdgeInsets.all(AppConstants.spacingMd),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -220,10 +260,16 @@ class _LimitsSection extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             'allowance.child.limitsNote'.tr(),
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: AppConstants.spacingMd),
-          _Row(label: 'allowance.settings.dailyLimit'.tr(), value: MoneyText(settings.dailyLimit, style: _valueStyle)),
+          _Row(
+            label: 'allowance.settings.dailyLimit'.tr(),
+            value: MoneyText(settings.dailyLimit, style: _valueStyle),
+          ),
           _Row(
             label: 'allowance.settings.perPurchaseMax'.tr(),
             value: MoneyText(settings.perPurchaseMax, style: _valueStyle),
@@ -238,7 +284,9 @@ class _LimitsSection extends StatelessWidget {
             _Row(
               label: 'allowance.settings.payoutDay'.tr(),
               value: Text(
-                'allowance.child.payoutDay'.tr(namedArgs: {'day': '${settings.payoutDay}'}),
+                'allowance.child.payoutDay'.tr(
+                  namedArgs: {'day': '${settings.payoutDay}'},
+                ),
                 style: _valueStyle,
               ),
             ),
@@ -273,9 +321,19 @@ class _Row extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
           const SizedBox(width: AppConstants.spacingSm),
-          Flexible(child: Align(alignment: AlignmentDirectional.centerEnd, child: value)),
+          Flexible(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: value,
+            ),
+          ),
         ],
       ),
     );

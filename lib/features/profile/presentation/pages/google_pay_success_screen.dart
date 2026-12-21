@@ -27,10 +27,25 @@ class GooglePaySuccessScreen extends StatelessWidget {
                     children: [
                       // Confetti dots (simple simulation)
                       ...List.generate(12, (index) {
-                        final colors = [Colors.red, Colors.blue, Colors.green, Colors.orange, Colors.purple];
+                        final colors = [
+                          Colors.red,
+                          Colors.blue,
+                          Colors.green,
+                          Colors.orange,
+                          Colors.purple,
+                        ];
                         final angle = index * (3.14159 * 2 / 12);
                         return Transform.translate(
-                          offset: Offset(80 * const EdgeInsets.all(1).horizontal * (index % 2 == 0 ? 1 : 0.8) * 0.5 * (index.isEven ? 1 : -1), 80 * const EdgeInsets.all(1).vertical * (index % 3 == 0 ? 1 : 0.7)),
+                          offset: Offset(
+                            80 *
+                                const EdgeInsets.all(1).horizontal *
+                                (index % 2 == 0 ? 1 : 0.8) *
+                                0.5 *
+                                (index.isEven ? 1 : -1),
+                            80 *
+                                const EdgeInsets.all(1).vertical *
+                                (index % 3 == 0 ? 1 : 0.7),
+                          ),
                           child: Transform.rotate(
                             angle: angle,
                             child: Container(
@@ -38,7 +53,9 @@ class GooglePaySuccessScreen extends StatelessWidget {
                               height: index.isEven ? 8 : 6,
                               decoration: BoxDecoration(
                                 color: colors[index % colors.length],
-                                shape: index % 3 == 0 ? BoxShape.rectangle : BoxShape.circle,
+                                shape: index % 3 == 0
+                                    ? BoxShape.rectangle
+                                    : BoxShape.circle,
                               ),
                             ),
                           ),

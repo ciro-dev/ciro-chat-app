@@ -8,7 +8,6 @@ bool canReplacePaymentStatus(PaymentStatus old, PaymentStatus next) =>
 PaymentStatus promotePaymentStatus(
   PaymentStatus? current,
   PaymentStatus incoming,
-) =>
-    current == null || canReplacePaymentStatus(current, incoming)
-        ? incoming
-        : current;
+) => current == null || canReplacePaymentStatus(current, incoming)
+    ? incoming
+    : current;

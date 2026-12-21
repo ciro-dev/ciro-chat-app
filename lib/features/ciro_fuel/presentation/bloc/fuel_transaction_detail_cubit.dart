@@ -54,8 +54,7 @@ class FuelTransactionDetailState extends Equatable {
   bool get hasDetail => item?.transaction.detail != null;
 
   /// At least one photo can be opened.
-  bool get evidenceAvailable =>
-      slots.any((s) => s.kind == EvidenceKind.photo);
+  bool get evidenceAvailable => slots.any((s) => s.kind == EvidenceKind.photo);
 
   /// The three evidence slots, in capture order.
   List<EvidenceSlot> get slots {
@@ -75,9 +74,7 @@ class FuelTransactionDetailState extends Equatable {
       };
     }
 
-    return [
-      for (final s in CaptureStep.values) EvidenceSlot(s, kindOf(s)),
-    ];
+    return [for (final s in CaptureStep.values) EvidenceSlot(s, kindOf(s))];
   }
 
   FuelTransactionDetailState copyWith({

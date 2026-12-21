@@ -43,7 +43,8 @@ class WalletPaymentStatusScreen extends StatelessWidget {
                 Text(
                   'wallet.payment.success.subtitle'.tr(
                     namedArgs: {
-                      'amount': '${result.amount.toStringAsFixed(2)} ${result.currency}',
+                      'amount':
+                          '${result.amount.toStringAsFixed(2)} ${result.currency}',
                       'recipient': result.recipientName,
                     },
                   ),

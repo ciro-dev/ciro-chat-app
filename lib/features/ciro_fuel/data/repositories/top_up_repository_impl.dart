@@ -45,7 +45,9 @@ class TopUpRepositoryImpl implements TopUpRepository {
         return right(TopUpCheckoutModel.fromJson(json));
       } on FuelFailure catch (f) {
         if (f.statusCode == 409) {
-          if (f.message.contains(FuelErrorMessages.idempotencyDifferentAmount) &&
+          if (f.message.contains(
+                FuelErrorMessages.idempotencyDifferentAmount,
+              ) &&
               !retriedKey) {
             retriedKey = true;
             key = _remote.newKey();

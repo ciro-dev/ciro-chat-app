@@ -243,6 +243,37 @@ void main() {
       expect(back.station, station);
     });
 
+    test('the step 1 gauge read by the camera is kept (FR-048)', () {
+      final raw = load('start_plain');
+      final s = FuelSessionModel.fromJson(raw)!;
+      DashboardReading? backWith(String json) => FuelSessionModel.fromActiveRow(
+        FuelSessionModel.toActiveRow(
+          raw,
+          s,
+          car: null,
+          station: null,
+          startedByOwner: false,
+          beforeReadingJson: json,
+        ),
+      )!.session.readings.before;
+
+      final json = FuelSessionModel.encodeBeforeReading(
+        const DashboardReading(odometerKm: 84210, gauge: GaugeLevel(5)),
+      );
+      expect(jsonDecode(json)['gaugeEighths'], 5);
+      expect(backWith(json)?.gauge, const GaugeLevel(5));
+      // Picked, not read: no gauge in the row.
+      final picked = FuelSessionModel.encodeBeforeReading(
+        const DashboardReading(odometerKm: 84210),
+      );
+      expect(jsonDecode(picked), isNot(contains('gaugeEighths')));
+      expect(backWith(picked)?.gauge, isNull);
+      // Out of range is dropped, the rest stays.
+      final bad = backWith('{"odometerKm": 84210, "gaugeEighths": 9}');
+      expect(bad?.odometerKm, 84210);
+      expect(bad?.gauge, isNull);
+    });
+
     test('a row with no car or station gives an id-only header', () {
       final raw = load('start_plain');
       final s = FuelSessionModel.fromJson(raw)!;
@@ -256,6 +287,60 @@ void main() {
       final back = FuelSessionModel.fromActiveRow(row)!;
       expect(back.car, isNull);
       expect(back.station, isNull);
+    });
+  });
+
+  group('manualReview (API.md §9.3)', () {
+    Map<String, dynamic> base(Object? review) => {
+      'id': 'v1',
+      'carId': 'c1',
+      'driverId': 'd1',
+      'stationId': 'st1',
+      'status': 'manual-review-pending',
+      'createdAt': '2026-05-01T08:00:00.000Z',
+      'updatedAt': '2026-05-01T08:00:05.000Z',
+      'manualReview': ?review,
+    };
+
+    test('a marked, waiting session', () {
+      final s = FuelSessionModel.fromJson(
+        base({
+          'requestedAt': '2026-05-01T08:01:00.000Z',
+          'reason': 'ciro:photo-suspected:dashboard-before',
+          'expiresAt': '2026-05-01T08:15:00.000Z',
+        }),
+      )!;
+      expect(s.markedForReview, isTrue);
+      expect(s.ownerReview!.requestedAt, DateTime.utc(2026, 5, 1, 8, 1));
+      expect(s.ownerReview!.expiresAt, DateTime.utc(2026, 5, 1, 8, 15));
+      expect(s.ownerReview!.reason, 'ciro:photo-suspected:dashboard-before');
+      expect(s.ownerReview!.decided, isFalse);
+    });
+
+    test('an approved review keeps the liters in ml', () {
+      final s = FuelSessionModel.fromJson(
+        base({
+          'requestedAt': '2026-05-01T08:01:00.000Z',
+          'decidedAt': '2026-05-01T08:05:00.000Z',
+          'approvedLiters': 38.45,
+          'note': 'ok',
+        }),
+      )!;
+      expect(s.ownerReview!.approvedLitersMl, 38450);
+      expect(s.ownerReview!.note, 'ok');
+      expect(s.ownerReview!.decided, isTrue);
+    });
+
+    test('no manualReview, or one without requestedAt → not marked', () {
+      expect(FuelSessionModel.fromJson(base(null))!.markedForReview, isFalse);
+      expect(
+        FuelSessionModel.fromJson(base({'reason': 'x'}))!.markedForReview,
+        isFalse,
+      );
+      expect(
+        FuelSessionModel.fromJson(base('garbage'))!.markedForReview,
+        isFalse,
+      );
     });
   });
 }

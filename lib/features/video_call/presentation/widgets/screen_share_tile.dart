@@ -69,7 +69,11 @@ class ScreenShareTile extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.screen_share_outlined, color: Colors.white70, size: 14),
+                  const Icon(
+                    Icons.screen_share_outlined,
+                    color: Colors.white70,
+                    size: 14,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     '$participantName • Screen',

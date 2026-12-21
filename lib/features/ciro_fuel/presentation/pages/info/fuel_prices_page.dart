@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/domain/entities/money.dart';
 import '../../../../family_allowance/presentation/widgets/last_updated_label.dart';
 import '../../../../family_allowance/presentation/widgets/money_text.dart';
@@ -13,6 +12,7 @@ import '../../bloc/fuel_prices_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 
 /// The published price per liter of each fuel type (FR-084).
 class FuelPricesPage extends StatelessWidget {
@@ -32,7 +32,7 @@ class FuelPricesPage extends StatelessWidget {
               onRefresh: cubit.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(20),
+                padding: FuelSizes.page,
                 children: [
                   if (!state.loaded)
                     const Padding(
@@ -106,7 +106,7 @@ class _PriceTile extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: FuelColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(FuelRadius.card),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,

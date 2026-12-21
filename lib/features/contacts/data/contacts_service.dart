@@ -63,10 +63,10 @@ class ContactsService {
       properties: {ContactProperty.phone},
     );
 
-    return compute(
-      _normalizeContactsIsolate,
-      {'contacts': contacts, 'defaultCountryCode': defaultCountryCode},
-    );
+    return compute(_normalizeContactsIsolate, {
+      'contacts': contacts,
+      'defaultCountryCode': defaultCountryCode,
+    });
   }
 
   Future<List<ChatSession>> syncContacts({

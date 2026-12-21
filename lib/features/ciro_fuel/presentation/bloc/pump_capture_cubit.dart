@@ -1,10 +1,12 @@
 import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/services/scan_camera.dart';
 import '../../domain/entities/fuel_enums.dart';
+import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_prices.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../../domain/entities/readings.dart';
@@ -55,15 +57,24 @@ class PumpCaptureCubit extends CaptureCubitBase<PumpReading> {
   }
 
   @override
-  Stream<ScanProgress<PumpReading>> startReader(Size previewSize) =>
-      _reader.start(
-        GuideBox.pump,
-        previewSize: previewSize,
-        sessionId: sessionId,
-      );
+  Stream<ScanProgress<PumpReading>> startReader(Size previewSize) => _reader
+      .start(GuideBox.pump, previewSize: previewSize, sessionId: sessionId);
 
   @override
   Future<void> stopReader() => _reader.stop();
+
+  @override
+  bool photoSuspectedOf(PumpReading reading) => reading.photoSuspected;
+
+  @override
+  bool get sessionMarkedForReview => _context?.session.markedForReview ?? false;
+
+  @override
+  bool get drivingOwnCar => _context?.drivenByOwner ?? false;
+
+  @override
+  Future<Either<FuelFailure, Object?>> markForReview() =>
+      _repository.requestOwnerReview(sessionId, CaptureStep.pump);
 
   /// FR-042: none of these blocks Continue; each says the payment will
   /// probably be rejected. A missing station or price list skips that check.

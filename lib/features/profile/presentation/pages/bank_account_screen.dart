@@ -37,10 +37,12 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
   void initState() {
     super.initState();
     // Pre-populate with values from the mockup image
-    _fullNameController = TextEditingController(text: 'Al Noor Trading Company');
+    _fullNameController = TextEditingController(
+      text: 'Al Noor Trading Company',
+    );
     _ibanController = TextEditingController(text: 'SA1234567890123456781234');
     _selectedBank = 'Al Rajhi Bank';
-    
+
     _ibanController.addListener(_validateIbanListener);
   }
 
@@ -156,10 +158,7 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
             ),
             child: Text(
               'bank_save'.tr(),
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -210,7 +209,11 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(Icons.edit_outlined, size: 16, color: Colors.grey.shade600),
+                  Icon(
+                    Icons.edit_outlined,
+                    size: 16,
+                    color: Colors.grey.shade600,
+                  ),
                 ],
               ),
             ),
@@ -256,16 +259,25 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
           controller: controller,
           style: const TextStyle(color: Colors.black87, fontSize: 15),
           decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
             filled: true,
             fillColor: Colors.white,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 1.2),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 1.2,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 2.0),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 2.0,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -314,19 +326,32 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
             }
           },
           decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
             filled: true,
             fillColor: Colors.white,
             suffixIcon: _isIbanValid
-                ? const Icon(Icons.check_circle, color: Color(0xFF4CA440), size: 22)
+                ? const Icon(
+                    Icons.check_circle,
+                    color: Color(0xFF4CA440),
+                    size: 22,
+                  )
                 : null,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 1.2),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 1.2,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 2.0),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 2.0,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -371,19 +396,31 @@ class _BankAccountScreenState extends State<BankAccountScreen> {
           icon: const Icon(Icons.keyboard_arrow_down, color: Colors.black54),
           style: const TextStyle(color: Colors.black87, fontSize: 15),
           decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
             filled: true,
             fillColor: Colors.white,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 1.2),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 1.2,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF4CA440), width: 2.0),
+              borderSide: const BorderSide(
+                color: Color(0xFF4CA440),
+                width: 2.0,
+              ),
             ),
           ),
-          hint: Text('bank_choose'.tr(), style: TextStyle(color: Colors.grey.shade400)),
+          hint: Text(
+            'bank_choose'.tr(),
+            style: TextStyle(color: Colors.grey.shade400),
+          ),
           items: _banks.map((bank) {
             return DropdownMenuItem<String>(
               value: bank,

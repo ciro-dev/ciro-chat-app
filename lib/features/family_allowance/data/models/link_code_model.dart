@@ -13,7 +13,8 @@ class LinkCodeModel extends LinkCode {
 
   static String qrPayloadFor(String code) => LinkCode.qrPayloadFor(code);
 
-  static String? codeFromQrPayload(String? raw) => LinkCode.codeFromQrPayload(raw);
+  static String? codeFromQrPayload(String? raw) =>
+      LinkCode.codeFromQrPayload(raw);
 
   /// `POST /family/link-codes` → `{ code, qrPayload, expiresAt }`.
   factory LinkCodeModel.fromJson(Map<String, dynamic> json) {
@@ -28,7 +29,8 @@ class LinkCodeModel extends LinkCode {
     );
   }
 
-  static FamilyMember familyMemberFromJson(Map<String, dynamic> json) => FamilyMember(
+  static FamilyMember familyMemberFromJson(Map<String, dynamic> json) =>
+      FamilyMember(
         id: readString(json['id'] ?? json['childId']),
         name: readString(json['name']),
         phone: readStringOrNull(json['phoneNumber'] ?? json['phone']),
@@ -36,18 +38,20 @@ class LinkCodeModel extends LinkCode {
       );
 
   Map<String, Object?> toDbMap() => {
-        'code': code,
-        'qr_payload': qrPayload,
-        'expires_at': toMillis(expiresAt),
-        'state': state.wireName,
-      };
+    'code': code,
+    'qr_payload': qrPayload,
+    'expires_at': toMillis(expiresAt),
+    'state': state.wireName,
+  };
 
   factory LinkCodeModel.fromDbMap(Map<String, Object?> row) => LinkCodeModel(
-        code: readString(row['code']),
-        qrPayload: readString(row['qr_payload']),
-        expiresAt: readDate(row['expires_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-        state: LinkCodeState.fromWire(readStringOrNull(row['state'])),
-      );
+    code: readString(row['code']),
+    qrPayload: readString(row['qr_payload']),
+    expiresAt:
+        readDate(row['expires_at']) ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    state: LinkCodeState.fromWire(readStringOrNull(row['state'])),
+  );
 }
 
 class LinkPreviewModel extends LinkPreview {

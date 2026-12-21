@@ -29,10 +29,10 @@ class _WalletQrScannerScreenState extends State<WalletQrScannerScreen> {
       if (barcode.rawValue != null) {
         _isScanned = true;
         _controller.stop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Scanned: ${barcode.rawValue}')),
-        );
-        // After scanning, optionally navigate to Add Amount screen or similar. 
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Scanned: ${barcode.rawValue}')));
+        // After scanning, optionally navigate to Add Amount screen or similar.
         // For demonstration we go to send flow or wallet amount flow.
         context.pushReplacement(AppRouterName.walletAddAmount);
       }
@@ -59,10 +59,7 @@ class _WalletQrScannerScreenState extends State<WalletQrScannerScreen> {
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-          ),
+          MobileScanner(controller: _controller, onDetect: _onDetect),
           Center(
             child: Container(
               width: 250,

@@ -6,14 +6,24 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// Translation key + args for "Updated …", relative to [now] (FR-074).
-({String key, Map<String, String> args}) relativeUpdatedParts(DateTime syncedAt, DateTime now) {
+({String key, Map<String, String> args}) relativeUpdatedParts(
+  DateTime syncedAt,
+  DateTime now,
+) {
   final diff = now.difference(syncedAt);
-  if (diff.inMinutes < 1) return (key: 'allowance.relative.justNow', args: const {});
+  if (diff.inMinutes < 1)
+    return (key: 'allowance.relative.justNow', args: const {});
   if (diff.inHours < 1) {
-    return (key: 'allowance.relative.minutes', args: {'count': '${diff.inMinutes}'});
+    return (
+      key: 'allowance.relative.minutes',
+      args: {'count': '${diff.inMinutes}'},
+    );
   }
   if (diff.inDays < 1) {
-    return (key: 'allowance.relative.hours', args: {'count': '${diff.inHours}'});
+    return (
+      key: 'allowance.relative.hours',
+      args: {'count': '${diff.inHours}'},
+    );
   }
   return (key: 'allowance.relative.days', args: {'count': '${diff.inDays}'});
 }
@@ -54,12 +64,18 @@ class _LastUpdatedLabelState extends State<LastUpdatedLabel> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.cloud_off_outlined, size: 14, color: AppColors.textSecondary),
+        const Icon(
+          Icons.cloud_off_outlined,
+          size: 14,
+          color: AppColors.textSecondary,
+        ),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
             'allowance.lastUpdated'.tr(namedArgs: {'time': time}),
-            style: widget.style ?? const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style:
+                widget.style ??
+                const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

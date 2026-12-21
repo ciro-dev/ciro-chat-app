@@ -55,8 +55,10 @@ void main() {
         BlocProvider<ParentWalletCubit>.value(value: wallet),
       ],
       extraRoutes: {
-        '/wallet/fuel/transactions': (_) => const Scaffold(body: Text('HISTORY')),
-        '/wallet/fuel/transactions/:id': (_) => const Scaffold(body: Text('ONE TX')),
+        '/wallet/fuel/transactions': (_) =>
+            const Scaffold(body: Text('HISTORY')),
+        '/wallet/fuel/transactions/:id': (_) =>
+            const Scaffold(body: Text('ONE TX')),
         '/wallet/fuel/prices': (_) => const Scaffold(body: Text('PRICES')),
         '/wallet/fuel/stations': (_) => const Scaffold(body: Text('STATIONS')),
       },
@@ -95,7 +97,9 @@ void main() {
   );
 
   for (final locale in kLocales) {
-    testWidgets('totals and recent fuelings in ${locale.languageCode}', (tester) async {
+    testWidgets('totals and recent fuelings in ${locale.languageCode}', (
+      tester,
+    ) async {
       await pump(
         tester,
         owner(
@@ -105,6 +109,9 @@ void main() {
         locale: locale,
       );
       expect(find.byKey(const ValueKey('spending-section')), findsOneWidget);
+      // Masked until the eye is tapped (PU-092).
+      await tester.tap(find.byKey(const ValueKey('balance-toggle')));
+      await tester.pump();
       expect(find.byKey(const ValueKey('month-spent')), findsOneWidget);
       expect(find.byKey(const ValueKey('month-liters')), findsOneWidget);
       expect(find.textContaining('60.25'), findsOneWidget);
@@ -122,16 +129,22 @@ void main() {
       tester,
       owner(monthly: const MonthlyTotals(spentHalalas: 15050, litersMl: 60250)),
     );
+    await tester.tap(find.byKey(const ValueKey('balance-toggle')));
+    await tester.pump();
     expect(find.textContaining('150.50'), findsOneWidget);
   });
 
   testWidgets('no fueling yet: zero totals and a plain note', (tester) async {
     await pump(tester, owner());
     expect(find.byKey(const ValueKey('recent-empty')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('balance-toggle')));
+    await tester.pump();
     expect(find.textContaining('0.00'), findsWidgets);
   });
 
-  testWidgets('a row opens its detail and See all opens the history', (tester) async {
+  testWidgets('a row opens its detail and See all opens the history', (
+    tester,
+  ) async {
     await pump(tester, owner(recent: [1]));
     await tester.tap(find.byKey(const ValueKey('tx-tile-t1')));
     await go(tester);
@@ -146,7 +159,9 @@ void main() {
     expect(find.text('HISTORY'), findsOneWidget);
   });
 
-  testWidgets('a driver with no car of their own sees no spending', (tester) async {
+  testWidgets('a driver with no car of their own sees no spending', (
+    tester,
+  ) async {
     await pump(tester, const FuelHomeState(loading: false, carsLoaded: true));
     expect(find.byKey(const ValueKey('spending-section')), findsNothing);
   });

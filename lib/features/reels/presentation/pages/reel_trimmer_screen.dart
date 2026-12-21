@@ -51,20 +51,23 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
       minDuration: const Duration(seconds: 1),
       maxDuration: widget.maxDuration,
     );
-    _controller.initialize().then((_) {
-      if (mounted) setState(() => _initialized = true);
-    }).catchError((Object e) {
-      // Surface a user-facing reason and return to the picker rather than
-      // silently popping to an unchanged screen (which reads as "nothing
-      // happened"). See upload_reel_screen for the space-in-path root cause.
-      debugPrint('[ReelTrimmerScreen] initialize failed: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('reels.trim_export_failed'.tr())),
-        );
-        Navigator.of(context).pop<Reel?>(null);
-      }
-    });
+    _controller
+        .initialize()
+        .then((_) {
+          if (mounted) setState(() => _initialized = true);
+        })
+        .catchError((Object e) {
+          // Surface a user-facing reason and return to the picker rather than
+          // silently popping to an unchanged screen (which reads as "nothing
+          // happened"). See upload_reel_screen for the space-in-path root cause.
+          debugPrint('[ReelTrimmerScreen] initialize failed: $e');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('reels.trim_export_failed'.tr())),
+            );
+            Navigator.of(context).pop<Reel?>(null);
+          }
+        });
   }
 
   @override
@@ -107,15 +110,21 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
       final videoCode = await videoSession.getReturnCode();
       if (!ReturnCode.isSuccess(videoCode)) {
         final logs = await videoSession.getAllLogsAsString();
-        debugPrint('[ReelTrimmerScreen] ffmpeg export FAILED (code=$videoCode):\n$logs');
+        debugPrint(
+          '[ReelTrimmerScreen] ffmpeg export FAILED (code=$videoCode):\n$logs',
+        );
         throw Exception('ffmpeg trim export failed');
       }
       final outBytes = await File(videoExec.outputPath).length();
-      debugPrint('[ReelTrimmerScreen] export OK: '
-          '${(outBytes / 1048576).toStringAsFixed(1)}MB at ${videoExec.outputPath}');
+      debugPrint(
+        '[ReelTrimmerScreen] export OK: '
+        '${(outBytes / 1048576).toStringAsFixed(1)}MB at ${videoExec.outputPath}',
+      );
 
       String? thumbnailPath;
-      final coverExec = await CoverFFmpegVideoEditorConfig(_controller).getExecuteConfig();
+      final coverExec = await CoverFFmpegVideoEditorConfig(
+        _controller,
+      ).getExecuteConfig();
       if (coverExec != null) {
         final coverSession = await FFmpegKit.execute(coverExec.command);
         final coverCode = await coverSession.getReturnCode();
@@ -148,9 +157,9 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _exporting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('reels.trim_export_failed'.tr())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('reels.trim_export_failed'.tr())));
     }
   }
 
@@ -200,7 +209,10 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
                 onPressed: _confirm,
                 child: Text(
                   'reels.trim_next'.tr(),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
           ],
@@ -208,36 +220,42 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
         body: !_initialized
             ? const ReelTrimmerSkeleton()
             : _exporting
-                ? const Center(child: CircularProgressIndicator())
-                : SafeArea(
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: Center(
-                            child: AspectRatio(
-                              aspectRatio: _controller.video.value.aspectRatio,
-                              child: VideoPlayer(_controller.video),
-                            ),
-                          ),
+            ? const Center(child: CircularProgressIndicator())
+            : SafeArea(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: AspectRatio(
+                          aspectRatio: _controller.video.value.aspectRatio,
+                          child: VideoPlayer(_controller.video),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            'reels.trim_duration_hint'.tr(),
-                            style: const TextStyle(color: Colors.white70, fontSize: 13),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                          child: TrimSlider(
-                            controller: _controller,
-                            height: 60,
-                            horizontalMargin: 16,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'reels.trim_duration_hint'.tr(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                      child: TrimSlider(
+                        controller: _controller,
+                        height: 60,
+                        horizontalMargin: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }

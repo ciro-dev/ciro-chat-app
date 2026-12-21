@@ -44,13 +44,21 @@ class AllowanceFiguresCard extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: MoneyText(
               summary.availableToday,
-              style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 40,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           if (reset != null) ...[
             const SizedBox(height: 2),
             Text(
-              'allowance.figures.resetsAt'.tr(namedArgs: {'time': DateFormat.jm(locale).format(reset.toLocal())}),
+              'allowance.figures.resetsAt'.tr(
+                namedArgs: {
+                  'time': DateFormat.jm(locale).format(reset.toLocal()),
+                },
+              ),
               style: const TextStyle(color: Colors.white70, fontSize: 12),
             ),
           ],
@@ -88,9 +96,19 @@ class _Secondary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
         const SizedBox(height: 2),
-        MoneyText(value, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+        MoneyText(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }

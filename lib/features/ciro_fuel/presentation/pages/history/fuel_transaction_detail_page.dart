@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/domain/entities/money.dart';
 import '../../../../family_allowance/presentation/widgets/money_text.dart';
 import '../../../domain/entities/fuel_enums.dart';
@@ -13,6 +12,7 @@ import '../../widgets/evidence_image.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/payment_status_chip.dart';
 import '../../widgets/transaction_tile.dart';
 import 'evidence_viewer_page.dart';
@@ -28,44 +28,50 @@ class FuelTransactionDetailPage extends StatelessWidget {
       backgroundColor: FuelColors.background,
       appBar: FuelAppBar(title: Text('fuel.history.detail_title'.tr())),
       body: FuelPageText(
-        child: BlocBuilder<FuelTransactionDetailCubit, FuelTransactionDetailState>(
-          builder: (context, state) {
-            final item = state.item;
-            if (item == null) {
-              if (state.error != null) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FuelErrorText(state.error!, textAlign: TextAlign.center),
-                        TextButton(
-                          key: const ValueKey('detail-retry'),
-                          onPressed: context.read<FuelTransactionDetailCubit>().refresh,
-                          child: Text('fuel.common.retry'.tr()),
+        child:
+            BlocBuilder<FuelTransactionDetailCubit, FuelTransactionDetailState>(
+              builder: (context, state) {
+                final item = state.item;
+                if (item == null) {
+                  if (state.error != null) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FuelErrorText(
+                              state.error!,
+                              textAlign: TextAlign.center,
+                            ),
+                            TextButton(
+                              key: const ValueKey('detail-retry'),
+                              onPressed: context
+                                  .read<FuelTransactionDetailCubit>()
+                                  .refresh,
+                              child: Text('fuel.common.retry'.tr()),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    );
+                  }
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return RefreshIndicator(
+                  onRefresh: context.read<FuelTransactionDetailCubit>().refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: FuelSizes.page,
+                    children: [
+                      _Summary(item: item),
+                      const SizedBox(height: 16),
+                      _Photos(state: state, item: item),
+                    ],
                   ),
                 );
-              }
-              return const Center(child: CircularProgressIndicator());
-            }
-            return RefreshIndicator(
-              onRefresh: context.read<FuelTransactionDetailCubit>().refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(20),
-                children: [
-                  _Summary(item: item),
-                  const SizedBox(height: 16),
-                  _Photos(state: state, item: item),
-                ],
-              ),
-            );
-          },
-        ),
+              },
+            ),
       ),
     );
   }
@@ -81,7 +87,9 @@ class _Summary extends StatelessWidget {
     final t = item.transaction;
     final d = t.detail;
     final locale = context.locale.toString();
-    final when = DateFormat.yMMMd(locale).add_jm().format(t.createdAt.toLocal());
+    final when = DateFormat.yMMMd(
+      locale,
+    ).add_jm().format(t.createdAt.toLocal());
     final car = item.car;
     final km = 'fuel.common.km'.tr();
     final price = d?.unitPriceMilli;
@@ -93,7 +101,7 @@ class _Summary extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: FuelColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(FuelRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,7 +121,9 @@ class _Summary extends StatelessWidget {
           _Row('fuel.result.fuel'.tr(), Text(fuelTypeLabel(t.fuelType))),
           _Row(
             'fuel.result.liters'.tr(),
-            Text('${LitersDisplay.format(t.litersMl)} ${'fuel.common.liters'.tr()}'),
+            Text(
+              '${LitersDisplay.format(t.litersMl)} ${'fuel.common.liters'.tr()}',
+            ),
           ),
           if (price != null)
             _Row(
@@ -133,9 +143,15 @@ class _Summary extends StatelessWidget {
           ),
           _Row('fuel.result.when'.tr(), Text(when)),
           if (before?.odometerKm != null)
-            _Row('fuel.history.odometer_before'.tr(), Text('${before!.odometerKm} $km')),
+            _Row(
+              'fuel.history.odometer_before'.tr(),
+              Text('${before!.odometerKm} $km'),
+            ),
           if (after?.odometerKm != null)
-            _Row('fuel.history.odometer_after'.tr(), Text('${after!.odometerKm} $km')),
+            _Row(
+              'fuel.history.odometer_after'.tr(),
+              Text('${after!.odometerKm} $km'),
+            ),
           if (before?.dteKm != null)
             _Row('fuel.history.dte_before'.tr(), Text('${before!.dteKm} $km')),
           if (after?.dteKm != null)
@@ -220,7 +236,10 @@ class _Photos extends StatelessWidget {
             child: Text(
               'fuel.history.photos_unavailable'.tr(),
               key: const ValueKey('photos-unavailable'),
-              style: const TextStyle(color: FuelColors.textSecondary, height: 1.4),
+              style: const TextStyle(
+                color: FuelColors.textSecondary,
+                height: 1.4,
+              ),
             ),
           ),
         for (final slot in slots) ...[
@@ -229,7 +248,7 @@ class _Photos extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: FuelColors.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(FuelRadius.card),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +271,7 @@ class _Photos extends StatelessWidget {
                       ),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(FuelRadius.iconBox),
                       child: EvidenceImage(
                         verificationId: item.transaction.verificationId,
                         step: slot.step,

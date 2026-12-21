@@ -22,7 +22,7 @@ class ProfileVerificationSuccessScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(flex: 3),
-              
+
               // Success Image
               Center(
                 child: Image.asset(
@@ -32,9 +32,9 @@ class ProfileVerificationSuccessScreen extends StatelessWidget {
                   fit: BoxFit.contain,
                 ),
               ),
-              
+
               SizedBox(height: 32.resH),
-              
+
               // Title
               Text(
                 'profile_verification_success_title'.tr(),
@@ -45,9 +45,9 @@ class ProfileVerificationSuccessScreen extends StatelessWidget {
                   color: Colors.black,
                 ),
               ),
-              
+
               SizedBox(height: 12.resH),
-              
+
               // Subtitle
               Text(
                 'profile_verification_success_subtitle'.tr(),
@@ -57,9 +57,9 @@ class ProfileVerificationSuccessScreen extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
               ),
-              
+
               const Spacer(flex: 4),
-              
+
               // Finish Button
               PrimaryButton(
                 onPressed: () {
@@ -67,7 +67,7 @@ class ProfileVerificationSuccessScreen extends StatelessWidget {
                 },
                 text: 'profile_verification_finish'.tr(),
               ),
-              
+
               SizedBox(height: 32.resH),
             ],
           ),

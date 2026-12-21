@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/routing/app_router.dart';
-import '../../widgets/fuel_style.dart';
 import '../../../../../core/theme/app_constants.dart';
 import '../../../../family_allowance/domain/entities/money.dart';
 import '../../../../family_allowance/presentation/widgets/money_text.dart';
@@ -13,6 +12,7 @@ import '../../../domain/entities/fuel_failure.dart';
 import '../../bloc/fuel_top_up_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import 'fuel_checkout_webview_page.dart';
 
 /// Top up the wallet by EdfaPay checkout (R22).
@@ -29,7 +29,8 @@ class FuelTopUpPage extends StatelessWidget {
         fullscreenDialog: true,
         builder: (_) => FuelCheckoutWebViewPage(
           url: url,
-          returnPrefixes: returnPrefixes ?? AppConstants.fuelCheckoutReturnUrlPrefixes,
+          returnPrefixes:
+              returnPrefixes ?? AppConstants.fuelCheckoutReturnUrlPrefixes,
         ),
       ),
     );
@@ -44,7 +45,8 @@ class FuelTopUpPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<FuelTopUpCubit, FuelTopUpState>(
-      listenWhen: (a, b) => a.step != TopUpStep.paying && b.step == TopUpStep.paying,
+      listenWhen: (a, b) =>
+          a.step != TopUpStep.paying && b.step == TopUpStep.paying,
       listener: (context, state) {
         final url = state.redirectUrl;
         if (url != null) _openCheckout(context, url);
@@ -92,10 +94,11 @@ class _AmountState extends State<_Amount> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final cubit = context.read<FuelTopUpCubit>();
-    final creating = state.step == TopUpStep.creating || state.step == TopUpStep.paying;
+    final creating =
+        state.step == TopUpStep.creating || state.step == TopUpStep.paying;
     final needsEmail = state.step == TopUpStep.needsEmail;
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: FuelSizes.page,
       child: Column(
         children: [
           const SizedBox(height: 8),
@@ -149,11 +152,13 @@ class _AmountState extends State<_Amount> {
               autofillHints: const [AutofillHints.email],
               decoration: InputDecoration(
                 labelText: 'fuel.top_up.email_label'.tr(),
-                errorText: state.emailInvalid ? 'fuel.top_up.email_invalid'.tr() : null,
+                errorText: state.emailInvalid
+                    ? 'fuel.top_up.email_invalid'.tr()
+                    : null,
                 filled: true,
                 fillColor: FuelColors.surface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(FuelRadius.iconBox),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -180,14 +185,19 @@ class _AmountState extends State<_Amount> {
                 key: const ValueKey('top-up-pay'),
                 onPressed: state.amountValid && !creating ? cubit.pay : null,
                 child: Text(
-                  creating ? 'fuel.top_up.creating'.tr() : 'fuel.top_up.pay'.tr(),
+                  creating
+                      ? 'fuel.top_up.creating'.tr()
+                      : 'fuel.top_up.pay'.tr(),
                 ),
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'fuel.top_up.secure'.tr(),
-              style: const TextStyle(fontSize: 12, color: FuelColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 12,
+                color: FuelColors.textSecondary,
+              ),
             ),
           ],
         ],
@@ -233,7 +243,9 @@ class _Done extends StatelessWidget {
       body: 'fuel.top_up.done_body'.tr(namedArgs: {'amount': amount}),
       primary: FilledButton(
         key: const ValueKey('top-up-done'),
-        onPressed: () => context.canPop() ? context.pop() : context.go(AppRouterName.fuelHome),
+        onPressed: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRouterName.fuelHome),
         child: Text('fuel.common.done'.tr()),
       ),
     );
@@ -269,7 +281,8 @@ class _StillPending extends StatelessWidget {
     ),
     secondary: TextButton(
       key: const ValueKey('top-up-close'),
-      onPressed: () => context.canPop() ? context.pop() : context.go(AppRouterName.fuelHome),
+      onPressed: () =>
+          context.canPop() ? context.pop() : context.go(AppRouterName.fuelHome),
       child: Text('fuel.common.close'.tr()),
     ),
   );
@@ -306,7 +319,11 @@ class _Outcome extends StatelessWidget {
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
-        Text(body, textAlign: TextAlign.center, style: const TextStyle(height: 1.4)),
+        Text(
+          body,
+          textAlign: TextAlign.center,
+          style: const TextStyle(height: 1.4),
+        ),
         const SizedBox(height: 24),
         SizedBox(width: double.infinity, child: primary),
         if (secondary != null) secondary!,

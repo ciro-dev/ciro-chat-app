@@ -304,8 +304,7 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
 
     _db = await openDatabase(
       path,
-      version:
-          19, // v19: add call_history table (020-native-voip-callkit)
+      version: 19, // v19: add call_history table (020-native-voip-callkit)
       onCreate: (db, version) async {
         await db.execute(_messagesSchema);
         await db.execute(_roomsSchema);

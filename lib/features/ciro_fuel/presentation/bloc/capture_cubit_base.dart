@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Size;
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Size;
 
+import 'package:camera/camera.dart' show ResolutionPreset;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/services/scan_camera.dart';
+import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/readings.dart';
 import '../../domain/entities/scan_progress.dart';
@@ -38,10 +41,27 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
   /// step (FR-026).
   int attempts = 0;
 
+  /// Suspected photos thrown away on this step, apart from [attempts]. In
+  /// memory only, so it restarts with the step (FR-091, R47).
+  int suspectedLocks = 0;
+
+  /// Suspected photos thrown away before the next one is accepted.
+  static const maxSuspectedTries = 3;
+
+  /// The message over the camera after a suspected photo, until a lock is
+  /// accepted.
+  bool _showSuspected = false;
+
+  /// The reader's last move-closer hint on this scan (R51).
+  bool _textTooSmall = false;
+
   StreamSubscription<ScanProgress<R>>? _sub;
   Timer? _timer;
   Size? _previewSize;
   bool _torchOn = false;
+
+  /// The driver's zoom choice; kept across rescans on this step (R37).
+  bool _zoomed = false;
   bool _resumeScan = false;
   bool _resumeCameraOnly = false;
   EvidencePhoto? _evidence;
@@ -55,6 +75,39 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
   /// The state shown once the reader locked. Subclasses add warnings here.
   CaptureLocked<R> buildLocked(R reading, EvidencePhoto evidence) =>
       CaptureLocked<R>(reading: reading, evidence: evidence);
+
+  /// Whether [reading] locked on a suspected photo (FR-090).
+  @protected
+  bool photoSuspectedOf(R reading) => false;
+
+  /// The session is already marked for the owner's review: a suspected
+  /// photo is accepted at once (FR-091).
+  @protected
+  bool get sessionMarkedForReview => false;
+
+  /// The driver owns the car: the 4th suspected photo is accepted with no
+  /// review, because the money is theirs (FR-091).
+  @protected
+  bool get drivingOwnCar => false;
+
+  /// Marks the session for the owner's review, before a step with a
+  /// suspected photo is sent (FR-091).
+  @protected
+  Future<Either<FuelFailure, Object?>> markForReview() async => right(null);
+
+  CaptureScanning _scanning([
+    Map<ScanField, ScanFieldState> fields = const {},
+  ]) => CaptureScanning(
+    fields: fields,
+    torchOn: _torchOn,
+    zoomed: _zoomed,
+    suspectedAttempt: _showSuspected ? suspectedLocks : 0,
+    textTooSmall: _textTooSmall,
+  );
+
+  /// The camera resolution for this step; the dashboard steps may ask for
+  /// 1080p (R54).
+  ResolutionPreset get cameraPreset => ResolutionPreset.high;
 
   /// Opens the camera and starts the first scan.
   Future<void> start(Size previewSize) async {
@@ -77,7 +130,7 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
       return;
     }
     try {
-      await camera.open();
+      await camera.open(preset: cameraPreset);
     } on CameraAccessDenied catch (e) {
       if (!isClosed) emit(CapturePermissionDenied(permanently: e.permanently));
       return;
@@ -87,7 +140,18 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
       return;
     }
     if (isClosed) return;
-    emit(CaptureScanning(torchOn: _torchOn));
+    if (_zoomed) {
+      // A new camera starts at 1×: put the driver's zoom back.
+      try {
+        await camera.setZoom(await _zoomTarget());
+      } catch (e) {
+        debugPrint('[Capture] zoom after open: $e');
+        _zoomed = false;
+      }
+      if (isClosed) return;
+    }
+    _textTooSmall = false;
+    emit(_scanning());
     _timer?.cancel();
     _timer = Timer(readTimeout, _onTimeout);
     var lockedOnce = false;
@@ -97,15 +161,37 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
         if (isClosed) return;
         final locked = p.locked;
         if (locked == null) {
-          emit(CaptureScanning(fields: p.fields, torchOn: _torchOn));
+          _textTooSmall = p.textTooSmall;
+          emit(_scanning(p.fields));
           return;
         }
         if (lockedOnce) return;
         lockedOnce = true;
         _timer?.cancel();
         final evidence = p.evidence!;
+        final suspected = photoSuspectedOf(locked);
+        if (suspected &&
+            !sessionMarkedForReview &&
+            suspectedLocks < maxSuspectedTries) {
+          // FR-090: thrown away, and the camera reads again at once with the
+          // message over it. The camera stays open.
+          suspectedLocks++;
+          _showSuspected = true;
+          emit(_scanning());
+          unawaited(_deleteFile(evidence.filePath));
+          await _beginScan();
+          return;
+        }
+        _showSuspected = false;
         _evidence = evidence;
-        emit(buildLocked(locked, evidence));
+        final review = !suspected
+            ? ReviewMark.none
+            : sessionMarkedForReview
+            ? ReviewMark.marked
+            : drivingOwnCar
+            ? ReviewMark.none
+            : ReviewMark.pending;
+        emit(buildLocked(locked, evidence).copyWith(review: review));
         unawaited(feedback.lock());
         // The camera is not needed while the driver checks the values.
         _torchOn = false;
@@ -172,7 +258,41 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
       _torchOn = s.torchOn;
       return;
     }
-    emit(CaptureScanning(fields: s.fields, torchOn: _torchOn));
+    emit(_scanning(s.fields));
+  }
+
+  /// 2×, or the camera's maximum when it is lower.
+  Future<double> _zoomTarget() async => math.min(2.0, await camera.maxZoom());
+
+  /// Switches between 1× and 2× while scanning (PU-024, R37). A camera that
+  /// cannot zoom, or fails to, leaves the state as it was.
+  Future<void> toggleZoom() async {
+    final s = state;
+    if (s is! CaptureScanning) return;
+    final want = !s.zoomed;
+    try {
+      final target = want ? await _zoomTarget() : 1.0;
+      if (want && target <= 1.0) return;
+      await camera.setZoom(target);
+    } catch (e) {
+      debugPrint('[Capture] zoom: $e');
+      return;
+    }
+    _zoomed = want;
+    if (isClosed) return;
+    final now = state;
+    if (now is CaptureScanning) emit(_scanning(now.fields));
+  }
+
+  /// A tap on the preview while scanning: focus and meter at [point] of the
+  /// preview, (0, 0) top left to (1, 1) bottom right (R52, PU-025).
+  Future<void> focusAt(Offset point) async {
+    if (state is! CaptureScanning) return;
+    try {
+      await camera.focusAt(point);
+    } catch (e) {
+      debugPrint('[Capture] focus: $e');
+    }
   }
 
   /// The screen is going to the background: release the camera.
@@ -198,7 +318,7 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
     } else if (_resumeCameraOnly) {
       _resumeCameraOnly = false;
       try {
-        await camera.open();
+        await camera.open(preset: cameraPreset);
       } catch (e) {
         if (!isClosed) {
           emit(const CaptureError(FuelErrorCode.cameraUnavailable));
@@ -211,32 +331,49 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
   /// the state at "sending" until the session host swaps this step out;
   /// a failure keeps the values and the photo so Continue can be tried again.
   /// Nothing is retried or queued (SC-011).
+  ///
+  /// A suspected photo that needs the owner's review marks the session
+  /// first; if that fails, nothing is sent (FR-091).
   @protected
   Future<void> submitWith(
     Future<Either<FuelFailure, Object?>> Function(CaptureLocked<R> locked) send,
   ) async {
     final s = state;
     if (s is! CaptureLocked<R> || s.submit is SubmitSending) return;
-    emit(s.copyWith(submit: const SubmitSending()));
-    final result = await send(s);
+    var sending = s.copyWith(submit: const SubmitSending());
+    emit(sending);
+    if (s.review == ReviewMark.pending) {
+      final marked = await markForReview();
+      if (isClosed) return;
+      final failure = marked.match<FuelFailure?>((f) => f, (_) => null);
+      if (failure != null) {
+        _submitFailed(failure);
+        return;
+      }
+      final now = state;
+      if (now is CaptureLocked<R>) {
+        sending = now.copyWith(review: ReviewMark.marked);
+        emit(sending);
+      }
+    }
+    final result = await send(sending);
     if (isClosed) return;
+    result.match(_submitFailed, (_) {
+      evidenceHandedOff();
+      onSessionChanged?.call();
+    });
+  }
+
+  void _submitFailed(FuelFailure f) {
     final now = state;
-    result.match(
-      (f) {
-        if (now is CaptureLocked<R>) {
-          emit(now.copyWith(submit: SubmitFailed(f.code)));
-        }
-        if (f.code == FuelErrorCode.stepOutOfOrder ||
-            f.code == FuelErrorCode.sessionExpired ||
-            f.code == FuelErrorCode.notFound) {
-          onSessionChanged?.call();
-        }
-      },
-      (_) {
-        evidenceHandedOff();
-        onSessionChanged?.call();
-      },
-    );
+    if (now is CaptureLocked<R>) {
+      emit(now.copyWith(submit: SubmitFailed(f.code)));
+    }
+    if (f.code == FuelErrorCode.stepOutOfOrder ||
+        f.code == FuelErrorCode.sessionExpired ||
+        f.code == FuelErrorCode.notFound) {
+      onSessionChanged?.call();
+    }
   }
 
   /// Marks the evidence as handed to the repository, so closing the Cubit
@@ -248,8 +385,12 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
     final e = _evidence;
     _evidence = null;
     if (e == null) return;
+    await _deleteFile(e.filePath);
+  }
+
+  Future<void> _deleteFile(String path) async {
     try {
-      final f = File(e.filePath);
+      final f = File(path);
       if (f.existsSync()) await f.delete();
     } catch (err) {
       debugPrint('[Capture] delete evidence: $err');
@@ -269,6 +410,15 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
       await stopReader(); // 2
     } catch (e) {
       debugPrint('[Capture] close/2: $e');
+    }
+    if (_zoomed) {
+      // The camera is shared: leave it at 1× for the next screen.
+      _zoomed = false;
+      try {
+        await camera.setZoom(1.0);
+      } catch (e) {
+        debugPrint('[Capture] close/zoom: $e');
+      }
     }
     try {
       await camera.close(); // 3

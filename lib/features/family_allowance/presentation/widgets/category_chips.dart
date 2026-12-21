@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/spending_category.dart';
 
-String categoryLabel(SpendingCategory category) => 'allowance.categories.${category.wireName}'.tr();
+String categoryLabel(SpendingCategory category) =>
+    'allowance.categories.${category.wireName}'.tr();
 
 /// Blockable categories as toggles, plus the always-blocked ones shown
 /// locked (FR-011). In [readOnly] mode only blocked categories are shown.
@@ -38,7 +39,9 @@ class CategoryChips extends StatelessWidget {
               FilterChip(
                 label: Text(categoryLabel(category)),
                 selected: blocked.contains(category),
-                avatar: blocked.contains(category) ? const Icon(Icons.block, size: 16) : null,
+                avatar: blocked.contains(category)
+                    ? const Icon(Icons.block, size: 16)
+                    : null,
                 showCheckmark: false,
                 selectedColor: AppColors.error.withValues(alpha: 0.12),
                 onSelected: readOnly || onChanged == null

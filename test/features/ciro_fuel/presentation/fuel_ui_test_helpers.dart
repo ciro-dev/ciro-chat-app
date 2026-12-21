@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 export '../../family_allowance/presentation/ui_test_helpers.dart'
-    show initUiTests, kLocales, pumpUi, stub, tr, expectNoOverflow, expectDirection;
+    show
+        initUiTests,
+        kLocales,
+        pumpUi,
+        stub,
+        tr,
+        expectNoOverflow,
+        expectDirection;
 
 /// A raw `fuel.` key on screen means a missing string.
 void expectNoRawFuelKeys(WidgetTester tester) {
@@ -35,3 +43,12 @@ void expectNoTextInput(WidgetTester tester) {
   expect(find.byType(TextFormField), findsNothing);
   expect(find.byType(EditableText), findsNothing);
 }
+
+/// An `SvgPicture.asset` of [asset] (a `FuelAssets` path).
+Finder findSvg(String asset) => find.byWidgetPredicate(
+  (w) =>
+      w is SvgPicture &&
+      w.bytesLoader is SvgAssetLoader &&
+      (w.bytesLoader as SvgAssetLoader).assetName == asset,
+  description: 'SvgPicture.asset($asset)',
+);

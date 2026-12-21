@@ -8,7 +8,10 @@ abstract class RecordingsRepository {
   Future<Either<Failure, void>> delete(String id);
   Future<Either<Failure, void>> rename(String id, String newName);
   // FR-035: post-save gallery path and share-pipeline status updates
-  Future<Either<Failure, void>> updateGalleryPath(String id, String galleryPath);
+  Future<Either<Failure, void>> updateGalleryPath(
+    String id,
+    String galleryPath,
+  );
   Future<Either<Failure, void>> updateShareStatus(
     String id,
     ShareStatus status, {

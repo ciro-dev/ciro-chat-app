@@ -53,7 +53,10 @@ class _MobileNumberScreenState extends State<MobileNumberScreen>
           );
         } else if (state is Unauthenticated && _phoneNumber.isNotEmpty) {
           // Send OTP was successful natively.
-          context.push('${AppRouterName.auth}/${AppRouterName.verify}', extra: _phoneNumber);
+          context.push(
+            '${AppRouterName.auth}/${AppRouterName.verify}',
+            extra: _phoneNumber,
+          );
         }
       },
       builder: (context, state) {

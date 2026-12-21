@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-import 'fuel_style.dart';
 import '../../../family_allowance/domain/entities/money.dart';
 import '../../../family_allowance/presentation/widgets/money_text.dart';
+import 'fuel_assets.dart';
+import 'fuel_style.dart';
 
 /// "Your wallet may not cover a full tank" (FR-016, informational only).
 /// A driver gets no balance (it is the owner's); the owner's own car shows it.
@@ -22,12 +24,20 @@ class LowBalanceHintBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: FuelColors.warningLight,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(FuelRadius.iconBox),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: FuelColors.warning),
+          SvgPicture.asset(
+            FuelAssets.info,
+            width: 22,
+            height: 22,
+            colorFilter: const ColorFilter.mode(
+              FuelColors.warning,
+              BlendMode.srcIn,
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

@@ -16,6 +16,7 @@ enum MessageType {
   poll,
   event,
   video,
+
   /// 021-reels-video-feed: in-app reel share, rendered as a rich preview
   /// card (FR-021c). Metadata keys: reelId, thumbnailUrl, creatorName, deepLink.
   reelShare,
@@ -91,8 +92,10 @@ class Message extends Equatable {
   final String clientMessageId;
   final String roomId;
   final String senderId;
+
   /// Phone number of the sender — used to resolve the display name in group chats.
   final String senderPhone;
+
   /// Registered display name of the sender (from User.name on the backend).
   /// Used as the fallback label in group bubbles when the phone is not in the
   /// local contacts ("+phone ~SenderName").

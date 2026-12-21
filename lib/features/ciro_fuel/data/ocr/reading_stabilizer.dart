@@ -27,9 +27,10 @@ class StabilizerStep<C> {
 ///
 /// **Lock**: every required field holds the same value in the same 3
 /// consecutive processed frames. A frame with no value for a field breaks its
-/// streak. Optional fields (D.T.E.) become required once read in any of the
-/// last 3 frames; if the first required field has been stable for 6 frames
-/// while an optional one still is not, it locks with the optional field absent.
+/// streak. Optional fields (D.T.E., the fuel gauge) become required once read
+/// in any of the last 3 frames; if the required fields have been stable for 6
+/// frames while an optional one still is not, it locks without the unstable
+/// ones. Stable optional fields are kept.
 class ReadingStabilizer<C> {
   ReadingStabilizer({
     required Set<ScanField> required,
@@ -43,20 +44,32 @@ class ReadingStabilizer<C> {
        _extract = extract,
        _finish = finish;
 
-  /// Dashboard: odometer, with D.T.E. optional.
-  static ReadingStabilizer<DashboardCandidate> dashboard() =>
-      ReadingStabilizer<DashboardCandidate>(
-        required: {ScanField.odometer},
-        optional: {ScanField.dte},
-        extract: (c) => {
-          ScanField.odometer: c.odometerKm,
-          ScanField.dte: c.dteKm,
-        },
-        finish: (stable, latest) => DashboardCandidate(
-          odometerKm: stable[ScanField.odometer]! as int,
-          dteKm: stable[ScanField.dte] as int?,
-        ),
+  /// Dashboard: odometer, with D.T.E. optional. With [readGauge] (step 1,
+  /// R48), the fuel gauge is optional too, by the same rule (FR-048).
+  static ReadingStabilizer<DashboardCandidate> dashboard({
+    bool readGauge = false,
+  }) => ReadingStabilizer<DashboardCandidate>(
+    required: {ScanField.odometer},
+    optional: {ScanField.dte, if (readGauge) ScanField.fuelGauge},
+    extract: (c) => {
+      ScanField.odometer: c.odometerKm,
+      ScanField.dte: c.dteKm,
+      if (readGauge) ScanField.fuelGauge: c.gauge?.eighths,
+    },
+    // The boxes are the locking frame's (R39).
+    finish: (stable, latest) {
+      final dte = stable[ScanField.dte] as int?;
+      final eighths = stable[ScanField.fuelGauge] as int?;
+      final g = latest.gauge;
+      return DashboardCandidate(
+        odometerKm: stable[ScanField.odometer]! as int,
+        dteKm: dte,
+        gauge: eighths == null || g == null || g.eighths != eighths ? null : g,
+        odometerBox: latest.odometerBox,
+        dteBox: dte == null ? null : latest.dteBox,
       );
+    },
+  );
 
   /// Pump: liters, unit price and total, all required.
   static ReadingStabilizer<PumpCandidate> pump() =>
@@ -72,6 +85,9 @@ class ReadingStabilizer<C> {
           litersDecimals: latest.litersDecimals,
           unitPriceMilli: stable[ScanField.unitPrice]! as int,
           totalHalalas: stable[ScanField.total]! as int,
+          litersBox: latest.litersBox,
+          unitPriceBox: latest.unitPriceBox,
+          totalBox: latest.totalBox,
         ),
       );
 
@@ -127,21 +143,18 @@ class ReadingStabilizer<C> {
     bool stable(ScanField f) => (_streak[f] ?? 0) >= streakToLock;
 
     var lock = required.every(stable);
-    var giveUpOptional = false;
     if (!lock) {
       final base = _required.every((f) => (_streak[f] ?? 0) >= optionalGiveUp);
-      if (base && _optional.isNotEmpty) {
-        lock = true;
-        giveUpOptional = true;
-      }
+      if (base && _optional.isNotEmpty) lock = true;
     }
 
     if (lock && candidate != null) {
       _done = true;
+      // On a give-up, an optional field that is stable is still kept: a
+      // flickering gauge must not cost a steady D.T.E. (FR-048).
       final stableValues = <ScanField, Object?>{
         for (final f in _required) f: _value[f],
-        for (final f in _optional)
-          f: (!giveUpOptional && stable(f)) ? _value[f] : null,
+        for (final f in _optional) f: stable(f) ? _value[f] : null,
       };
       final fields = <ScanField, ScanFieldState>{
         for (final f in _required) f: ScanFieldState.locked,

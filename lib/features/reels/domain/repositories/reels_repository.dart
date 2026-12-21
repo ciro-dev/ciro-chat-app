@@ -23,6 +23,7 @@ abstract class ReelsRepository {
 
   /// v3 (FR-067): owner-only, any status.
   Future<Either<Failure, Unit>> deleteReel(String id);
+
   /// Main feed when [creatorId]/[hashtag] are null (loops the catalog,
   /// FR-007); creator-scoped (FR-026) or hashtag-scoped (FR-047a) otherwise
   /// — both finite.
@@ -37,19 +38,24 @@ abstract class ReelsRepository {
 
   Future<Either<Failure, ({bool liked, int likesCount})>> toggleLike(String id);
 
-  Future<Either<Failure, ({List<ReelComment> items, String? nextCursor, int commentsCount})>>
-      fetchComments(String id, {String? cursor});
+  Future<
+    Either<
+      Failure,
+      ({List<ReelComment> items, String? nextCursor, int commentsCount})
+    >
+  >
+  fetchComments(String id, {String? cursor});
 
-  Future<Either<Failure, ({ReelComment comment, int commentsCount})>> postComment(
-    String id,
-    String text,
-  );
+  Future<Either<Failure, ({ReelComment comment, int commentsCount})>>
+  postComment(String id, String text);
 
   Future<Either<Failure, int>> recordShare(String id);
 
   Future<Either<Failure, CreatorProfile>> fetchProfile(String userId);
 
-  Future<Either<Failure, ({bool following, int followersCount})>> toggleFollow(String userId);
+  Future<Either<Failure, ({bool following, int followersCount})>> toggleFollow(
+    String userId,
+  );
 
   /// FR-048: fire-and-forget on playback start; deduped server-side per
   /// user per reel.
@@ -66,16 +72,20 @@ abstract class ReelsRepository {
 
   /// v6: a user's public Reposts list, newest-repost-first. [userId] null →
   /// the caller's own reposts.
-  Future<Either<Failure, ReelsPage>> fetchReposted({String? userId, String? cursor});
+  Future<Either<Failure, ReelsPage>> fetchReposted({
+    String? userId,
+    String? cursor,
+  });
 
   /// FR-057: reels whose hashtags contain [query] (case-insensitive substring).
-  Future<Either<Failure, ReelsPage>> searchReels(String query, {String? cursor});
-
-  /// FR-057: users whose username/name contain [query].
-  Future<Either<Failure, ({List<SearchUser> items, String? nextCursor})>> searchUsers(
+  Future<Either<Failure, ReelsPage>> searchReels(
     String query, {
     String? cursor,
   });
+
+  /// FR-057: users whose username/name contain [query].
+  Future<Either<Failure, ({List<SearchUser> items, String? nextCursor})>>
+  searchUsers(String query, {String? cursor});
 
   /// FR-052: toggles the shared block relationship with [userId].
   Future<Either<Failure, bool>> toggleBlock(String userId);
@@ -105,14 +115,11 @@ abstract class ReelsRepository {
 
   /// v5 (FR-084): the caller's followees, most-recently-followed first —
   /// feeds the post-details `@`-mention suggestion overlay (FR-083).
-  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>> getFollowingUsers({
-    String? cursor,
-  });
+  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>>
+  getFollowingUsers({String? cursor});
 
   /// v6: everyone who reposted [reelId], most-recent-first — the reposters
   /// bottom sheet.
-  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>> fetchReposters(
-    String reelId, {
-    String? cursor,
-  });
+  Future<Either<Failure, ({List<FollowedUser> items, String? nextCursor})>>
+  fetchReposters(String reelId, {String? cursor});
 }

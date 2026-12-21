@@ -109,13 +109,16 @@ class ReelsFeedState extends Equatable {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       failedItemIds: failedItemIds ?? this.failedItemIds,
       paginationFailed: paginationFailed ?? this.paginationFailed,
-      initialReelId: clearInitialReelId ? null : (initialReelId ?? this.initialReelId),
+      initialReelId: clearInitialReelId
+          ? null
+          : (initialReelId ?? this.initialReelId),
       deepLinkFailed: deepLinkFailed ?? this.deepLinkFailed,
       creatorId: clearCreatorId ? null : (creatorId ?? this.creatorId),
       hashtag: clearHashtag ? null : (hashtag ?? this.hashtag),
       listSource: clearListSource ? null : (listSource ?? this.listSource),
-      listSourceUserId:
-          clearListSourceUserId ? null : (listSourceUserId ?? this.listSourceUserId),
+      listSourceUserId: clearListSourceUserId
+          ? null
+          : (listSourceUserId ?? this.listSourceUserId),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       feedScope: feedScope ?? this.feedScope,
       scopeSnapshots: scopeSnapshots ?? this.scopeSnapshots,
@@ -124,21 +127,21 @@ class ReelsFeedState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        reels,
-        currentIndex,
-        nextCursor,
-        isLoadingMore,
-        failedItemIds,
-        paginationFailed,
-        initialReelId,
-        deepLinkFailed,
-        creatorId,
-        hashtag,
-        listSource,
-        listSourceUserId,
-        errorMessage,
-        feedScope,
-        scopeSnapshots,
-      ];
+    status,
+    reels,
+    currentIndex,
+    nextCursor,
+    isLoadingMore,
+    failedItemIds,
+    paginationFailed,
+    initialReelId,
+    deepLinkFailed,
+    creatorId,
+    hashtag,
+    listSource,
+    listSourceUserId,
+    errorMessage,
+    feedScope,
+    scopeSnapshots,
+  ];
 }

@@ -46,7 +46,10 @@ class QrCodeScreen extends StatelessWidget {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24.0,
+                  vertical: 24.0,
+                ),
                 child: Column(
                   children: [
                     Stack(
@@ -105,9 +108,15 @@ class QrCodeScreen extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   GestureDetector(
                                     onTap: () {
-                                      Clipboard.setData(ClipboardData(text: user.ciroId));
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('profile_copied'.tr())),
+                                      Clipboard.setData(
+                                        ClipboardData(text: user.ciroId),
+                                      );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text('profile_copied'.tr()),
+                                        ),
                                       );
                                     },
                                     child: Icon(
@@ -133,7 +142,9 @@ class QrCodeScreen extends StatelessWidget {
                                   dataModuleShape: QrDataModuleShape.square,
                                   color: Colors.black,
                                 ),
-                                embeddedImage: const AssetImage('assets/AppLogo.png'),
+                                embeddedImage: const AssetImage(
+                                  'assets/AppLogo.png',
+                                ),
                                 embeddedImageStyle: const QrEmbeddedImageStyle(
                                   size: Size(48, 48),
                                 ),
@@ -150,7 +161,9 @@ class QrCodeScreen extends StatelessWidget {
                             ),
                             child: CircleAvatar(
                               radius: 32,
-                              backgroundImage: CachedNetworkImageProvider(user.avatarUrl),
+                              backgroundImage: CachedNetworkImageProvider(
+                                user.avatarUrl,
+                              ),
                             ),
                           ),
                         ),

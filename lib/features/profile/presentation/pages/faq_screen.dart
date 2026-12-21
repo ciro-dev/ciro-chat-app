@@ -16,19 +16,23 @@ class _FaqScreenState extends State<FaqScreen> {
   final List<Map<String, String>> _allFaqs = [
     {
       'question': 'How do I change my profile picture?',
-      'answer': 'Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard',
+      'answer':
+          'Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry\'s standard',
     },
     {
       'question': 'How do I add a bank account?',
-      'answer': 'Go to Profile → Bank Account. Tap Edit or input details (Full name, IBAN, Select your Bank) and tap Save.',
+      'answer':
+          'Go to Profile → Bank Account. Tap Edit or input details (Full name, IBAN, Select your Bank) and tap Save.',
     },
     {
       'question': 'How do I verify my account?',
-      'answer': 'Go to Profile → Identity Verification. Follow the instructions to upload your ID document and take a selfie.',
+      'answer':
+          'Go to Profile → Identity Verification. Follow the instructions to upload your ID document and take a selfie.',
     },
     {
       'question': 'How do I invite friends?',
-      'answer': 'Go to Profile → Invite a Friend. You can share your custom invite link or send invites via other apps.',
+      'answer':
+          'Go to Profile → Invite a Friend. You can share your custom invite link or send invites via other apps.',
     },
   ];
 
@@ -37,8 +41,11 @@ class _FaqScreenState extends State<FaqScreen> {
   List<Map<String, String>> get _filteredFaqs {
     if (_searchQuery.isEmpty) return _allFaqs;
     return _allFaqs
-        .where((faq) =>
-            faq['question']!.toLowerCase().contains(_searchQuery.toLowerCase()))
+        .where(
+          (faq) => faq['question']!.toLowerCase().contains(
+            _searchQuery.toLowerCase(),
+          ),
+        )
         .toList();
   }
 
@@ -84,18 +91,31 @@ class _FaqScreenState extends State<FaqScreen> {
                 style: const TextStyle(color: Colors.black87, fontSize: 15),
                 decoration: InputDecoration(
                   hintText: 'faq_search_placeholder'.tr(),
-                  hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-                  prefixIcon: Icon(Icons.search, color: Colors.grey.shade400, size: 22),
+                  hintStyle: TextStyle(
+                    color: Colors.grey.shade400,
+                    fontSize: 15,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Colors.grey.shade400,
+                    size: 22,
+                  ),
                   fillColor: Colors.white,
                   filled: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(28),
-                    borderSide: BorderSide(color: Colors.grey.shade200, width: 1.5),
+                    borderSide: BorderSide(
+                      color: Colors.grey.shade200,
+                      width: 1.5,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(28),
-                    borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                    borderSide: BorderSide(
+                      color: Colors.grey.shade300,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -115,7 +135,10 @@ class _FaqScreenState extends State<FaqScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade100, width: 1),
+                        border: Border.all(
+                          color: Colors.grey.shade100,
+                          width: 1,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,7 +151,10 @@ class _FaqScreenState extends State<FaqScreen> {
                             },
                             borderRadius: BorderRadius.circular(12),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 16,
+                              ),
                               child: Row(
                                 children: [
                                   Expanded(
@@ -136,7 +162,9 @@ class _FaqScreenState extends State<FaqScreen> {
                                       faq['question']!,
                                       style: TextStyle(
                                         fontSize: 14,
-                                        fontWeight: isExpanded ? FontWeight.w700 : FontWeight.w500,
+                                        fontWeight: isExpanded
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
                                         color: Colors.black87,
                                       ),
                                     ),
@@ -156,7 +184,12 @@ class _FaqScreenState extends State<FaqScreen> {
                           if (isExpanded) ...[
                             Divider(height: 1, color: Colors.grey.shade100),
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                16,
+                              ),
                               child: Text(
                                 faq['answer']!,
                                 style: TextStyle(

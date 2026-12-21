@@ -84,9 +84,23 @@ enum GaugePosition {
   int levelMl(int capacityMl) => (capacityMl * quarters / 4).round();
 }
 
-enum ScanField { odometer, dte, liters, unitPrice, total }
+/// The values a camera step reads. [fuelGauge] is read on step 1 only, and
+/// only with `AppConstants.kFuelGaugeReading` (FR-048, R48).
+enum ScanField { odometer, dte, fuelGauge, liters, unitPrice, total }
 
 enum ScanFieldState { notFound, reading, locked }
+
+/// A value a detection label on the locked photo can name (PU-032).
+/// [fuelGauge] marks the needle (R48); [ciroCode] is not a lock field.
+enum MarkedValue {
+  odometer,
+  dte,
+  fuelGauge,
+  liters,
+  unitPrice,
+  total,
+  ciroCode,
+}
 
 enum PumpWarning {
   stationFuelUnsupported,
@@ -97,6 +111,10 @@ enum PumpWarning {
   /// Dashboard-after step: the odometer went down since the first reading
   /// (FR-046). Shown with the same warning UI.
   odometerDrop,
+
+  /// Either dashboard step: the odometer is below the car's registered total
+  /// kilometers, so it was probably misread (FR-049).
+  odometerBelowRegistered,
 }
 
 enum CaptureStep { dashboardBefore, pump, dashboardAfter }

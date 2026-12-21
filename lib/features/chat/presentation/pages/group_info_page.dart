@@ -36,7 +36,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   Future<void> _pickAvatar(ChatSession chat) async {
     final cubit = context.read<ChatCubit>();
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+    );
     if (picked == null) return;
     if (!mounted) return;
     setState(() => _isUploadingAvatar = true);
@@ -47,7 +50,9 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
         await cubit.updateGroupAvatar(chat.id, url);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Avatar upload failed. Group photo not changed.')),
+          const SnackBar(
+            content: Text('Avatar upload failed. Group photo not changed.'),
+          ),
         );
       }
     } finally {
@@ -78,11 +83,16 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Remove Participant'),
-        content: Text('Are you sure you want to remove $phoneNumber from the group?'),
+        content: Text(
+          'Are you sure you want to remove $phoneNumber from the group?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textPrimary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textPrimary),
+            ),
           ),
           TextButton(
             onPressed: () {
@@ -100,7 +110,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   }
 
   void _leaveGroup(ChatSession currentChatData) {
-    final isLastAdmin = currentChatData.admins.length == 1 &&
+    final isLastAdmin =
+        currentChatData.admins.length == 1 &&
         currentChatData.admins.contains(_currentUserPhone);
     final hasOtherMembers = currentChatData.participants.length > 1;
     final body = isLastAdmin && hasOtherMembers
@@ -116,7 +127,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textPrimary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textPrimary),
+            ),
           ),
           TextButton(
             onPressed: () {
@@ -147,7 +161,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           TextButton(
             onPressed: () {
@@ -169,7 +186,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
     return StreamBuilder<List<ChatSession>>(
       stream: context.read<ChatCubit>().recentChatsStream,
       builder: (context, snapshot) {
-        final currentChatData = snapshot.data?.firstWhere(
+        final currentChatData =
+            snapshot.data?.firstWhere(
               (r) => r.id == widget.chatData.id,
               orElse: () => widget.chatData,
             ) ??
@@ -185,7 +203,11 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
             centerTitle: true,
             title: const Text(
               'Group information',
-              style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             leading: IconButton(
               icon: Icon(Icons.arrow_back, color: AppColors.textPrimary),
@@ -201,7 +223,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
           ),
           body: SingleChildScrollView(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 8.resH),
+              padding: EdgeInsets.symmetric(
+                horizontal: 16.resW,
+                vertical: 8.resH,
+              ),
               child: Column(
                 children: [
                   _buildHeader(currentChatData),
@@ -231,8 +256,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
     final isAdmin = chat.admins.contains(_currentUserPhone);
     final initials = chat.name.isNotEmpty
         ? (chat.name.length >= 2
-            ? chat.name.substring(0, 2).toUpperCase()
-            : chat.name[0].toUpperCase())
+              ? chat.name.substring(0, 2).toUpperCase()
+              : chat.name[0].toUpperCase())
         : 'G';
 
     final avatar = CircleAvatar(
@@ -244,15 +269,15 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
       child: _isUploadingAvatar
           ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
           : chat.avatarUrl.isEmpty
-              ? Text(
-                  initials,
-                  style: TextStyle(
-                    color: AppColors.surface,
-                    fontSize: 32.resH,
-                    fontWeight: FontWeight.bold,
-                  ),
-                )
-              : null,
+          ? Text(
+              initials,
+              style: TextStyle(
+                color: AppColors.surface,
+                fontSize: 32.resH,
+                fontWeight: FontWeight.bold,
+              ),
+            )
+          : null,
     );
 
     return Column(
@@ -269,7 +294,11 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                       child: CircleAvatar(
                         radius: 13.resR,
                         backgroundColor: AppColors.primary,
-                        child: Icon(Icons.camera_alt, color: Colors.white, size: 14.resR),
+                        child: Icon(
+                          Icons.camera_alt,
+                          color: Colors.white,
+                          size: 14.resR,
+                        ),
                       ),
                     ),
                   ],
@@ -349,9 +378,13 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            chat.description.isEmpty ? 'Add group description' : chat.description,
+            chat.description.isEmpty
+                ? 'Add group description'
+                : chat.description,
             style: TextStyle(
-              color: chat.description.isEmpty ? AppColors.primary : AppColors.textPrimary,
+              color: chat.description.isEmpty
+                  ? AppColors.primary
+                  : AppColors.textPrimary,
               fontSize: 14.resH,
             ),
           ),
@@ -376,7 +409,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
             children: [
               Text(
                 'Media, links and documents',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 14.resH),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 14.resH,
+                ),
               ),
               Icon(Icons.chevron_right, color: AppColors.textSecondary),
             ],
@@ -402,7 +438,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
           _buildSettingsTile(
             Icons.star_border,
             'Starred Messages',
-            trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppColors.textSecondary,
+            ),
           ),
           _buildSettingsTile(
             Icons.notifications_none,
@@ -416,12 +455,18 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
           _buildSettingsTile(
             Icons.palette_outlined,
             'Chat feature',
-            trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppColors.textSecondary,
+            ),
           ),
           _buildSettingsTile(
             Icons.download_outlined,
             'Save in pictures',
-            trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppColors.textSecondary,
+            ),
           ),
           _buildSettingsTile(
             Icons.lock_outline,
@@ -437,7 +482,11 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
     );
   }
 
-  Widget _buildSettingsTile(IconData icon, String title, {required Widget trailing}) {
+  Widget _buildSettingsTile(
+    IconData icon,
+    String title, {
+    required Widget trailing,
+  }) {
     return ListTile(
       leading: Icon(icon, color: AppColors.textSecondary),
       title: Text(title, style: TextStyle(color: AppColors.textPrimary)),
@@ -462,7 +511,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
               children: [
                 Text(
                   '${chat.participants.length} member${chat.participants.length > 1 ? 's' : ''}',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 14.resH),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14.resH,
+                  ),
                 ),
                 Icon(Icons.search, color: AppColors.textSecondary),
               ],
@@ -472,18 +524,32 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
             ListTile(
               leading: CircleAvatar(
                 backgroundColor: Colors.transparent,
-                child: Icon(Icons.add_circle_outline, color: AppColors.textSecondary, size: 28),
+                child: Icon(
+                  Icons.add_circle_outline,
+                  color: AppColors.textSecondary,
+                  size: 28,
+                ),
               ),
-              title: Text('Add member', style: TextStyle(color: AppColors.textPrimary)),
+              title: Text(
+                'Add member',
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
               dense: true,
               onTap: () => _showAddParticipants(chat),
             ),
             ListTile(
               leading: CircleAvatar(
                 backgroundColor: Colors.transparent,
-                child: Icon(Icons.qr_code_2, color: AppColors.textSecondary, size: 28),
+                child: Icon(
+                  Icons.qr_code_2,
+                  color: AppColors.textSecondary,
+                  size: 28,
+                ),
               ),
-              title: Text('Invite via link or QR code', style: TextStyle(color: AppColors.textPrimary)),
+              title: Text(
+                'Invite via link or QR code',
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
               dense: true,
             ),
           ],
@@ -515,7 +581,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
           _buildDangerTile(Icons.flag_outlined, 'Report'),
           ListTile(
             leading: Icon(Icons.delete_outline, color: AppColors.error),
-            title: Text('Leave group', style: TextStyle(color: AppColors.error)),
+            title: Text(
+              'Leave group',
+              style: TextStyle(color: AppColors.error),
+            ),
             dense: true,
             visualDensity: VisualDensity.compact,
             onTap: () => _leaveGroup(chat),
@@ -609,7 +678,8 @@ class _AddParticipantsSheetState extends State<_AddParticipantsSheet> {
 
                 final contacts = snapshot.data!
                     .where(
-                      (c) => !widget.existingParticipants.contains(c.phoneNumber),
+                      (c) =>
+                          !widget.existingParticipants.contains(c.phoneNumber),
                     )
                     .toList();
 
@@ -621,7 +691,9 @@ class _AddParticipantsSheetState extends State<_AddParticipantsSheet> {
                   itemCount: contacts.length,
                   itemBuilder: (context, index) {
                     final contact = contacts[index];
-                    final isSelected = _selectedPhones.contains(contact.phoneNumber);
+                    final isSelected = _selectedPhones.contains(
+                      contact.phoneNumber,
+                    );
                     return ListTile(
                       leading: CircleAvatar(
                         backgroundColor: AppColors.primary.withOpacity(0.1),
@@ -648,4 +720,3 @@ class _AddParticipantsSheetState extends State<_AddParticipantsSheet> {
     );
   }
 }
-

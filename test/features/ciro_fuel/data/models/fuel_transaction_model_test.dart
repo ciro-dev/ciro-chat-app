@@ -42,7 +42,10 @@ void main() {
 
     test('failureReason present', () {
       final t = FuelTransactionModel.fromJson(
-        txJson(status: 'failed', extra: {'failureReason': 'insufficient_balance'}),
+        txJson(
+          status: 'failed',
+          extra: {'failureReason': 'insufficient_balance'},
+        ),
       )!;
       expect(t.failureReason, PaymentFailureReason.insufficientBalance);
       final e = FuelTransactionModel.fromJson(
@@ -56,10 +59,7 @@ void main() {
         FuelTransactionModel.fromJson(txJson(status: 'failed'))!.failureReason,
         PaymentFailureReason.unknown,
       );
-      expect(
-        FuelTransactionModel.fromJson(txJson())!.failureReason,
-        isNull,
-      );
+      expect(FuelTransactionModel.fromJson(txJson())!.failureReason, isNull);
     });
 
     test('an unknown status gives null', () {
@@ -68,10 +68,7 @@ void main() {
 
     test('an unknown fuel type or no id gives null', () {
       expect(FuelTransactionModel.fromJson(txJson(fuelType: 'lpg')), isNull);
-      expect(
-        FuelTransactionModel.fromJson({...txJson(), 'id': null}),
-        isNull,
-      );
+      expect(FuelTransactionModel.fromJson({...txJson(), 'id': null}), isNull);
     });
 
     test('a list DTO has no detail', () {
@@ -94,7 +91,11 @@ void main() {
               'lifeTimeKilometers': 12000,
             },
             'driver': {'id': 'd1', 'name': 'Sara', 'avatarUrl': '/a.png'},
-            'station': {'id': 'st1', 'name': 'Ciro Station', 'address': 'Olaya'},
+            'station': {
+              'id': 'st1',
+              'name': 'Ciro Station',
+              'address': 'Olaya',
+            },
             'unitPrice': 2.33,
             'readings': {
               'before': {'odometerKm': 12000, 'distanceToEmptyKm': 40},
@@ -195,7 +196,11 @@ void main() {
         extra: {
           'driver': {'id': 'd1', 'name': 'Sara'},
           'unitPrice': 2.33,
-          'evidence': {'dashboardBefore': true, 'pump': true, 'dashboardAfter': true},
+          'evidence': {
+            'dashboardBefore': true,
+            'pump': true,
+            'dashboardAfter': true,
+          },
         },
       );
       final t = FuelTransactionModel.fromDetailJson(json)!;

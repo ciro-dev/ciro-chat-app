@@ -169,7 +169,7 @@ Further rules:
 
 | Field | Range |
 |---|---|
-| Odometer | 0–1,999,999 km |
+| Odometer | 0–1,999,999 km, read with at least 3 digits (R50) |
 | D.T.E. | 0–1,500 km |
 | Liters | 0.001–300 |
 | Unit price | 0.50–9.99 SAR |
@@ -452,6 +452,8 @@ Further rules:
 
 ### R30. Later optional phase: reading gauge bars (not built now)
 
+*2026-12-18: the spec now reads needle fuel gauges (FR-048) with R48's method, which needs no model. This model stays the later path for bar and digital gauges.* *2026-12-20: bars with E and F are read without a model too (R54). The model stays the later path for digital gauges, bars without letters, and bars whose unlit part can't be seen.*
+
 - **What**: a YOLO-nano class detector (YOLOv8n or YOLO11n), exported as **TFLite INT8, about 2–3 MB**. It finds the fuel gauge (needle or bar segments) and the temperature gauge in the dashboard frame and estimates the fuel fraction, which would **pre-select** the gauge position. The driver still confirms with one tap; FR-045 is unchanged, and `currentTankLevelLiters` is still computed from the chosen position. It also gives an audit signal: tank level before and after compared with the liters pumped.
 - **How**: `tflite_flutter` 0.12.1 (fits Flutter 3.41) with the GPU delegate on iOS and NNAPI or GPU on Android. It runs on the same locked frame, once, not per frame. Training data: about 3–5k labeled dashboard frames, taken from consenting evidence photos once B-01 stores them.
 - **Gate to start**: the Phase 3 field data shows the gauge pick is often wrong, or product wants an automatic check. Accept it only if the fraction is within ±⅛ tank in 90 % of a held-out set on the reference phones.
@@ -473,6 +475,323 @@ Further rules:
 
 - **Decision**: `HapticFeedback.lightImpact()` once per lock, as the spec says (FR-022, P1 scenario 5: "one light haptic"). Decided after /speckit-analyze (I1). The spec is kept, and T084 uses `lightImpact()`.
 - **Previously**: the plan brief asked for `mediumImpact()`. It was dropped in favor of the spec. If field tests show a light tap is too easy to miss, the change is one line in `ReadingLockFeedback`, and the spec must change with it.
+
+### R33. Prototype UI: restyle the existing widgets, don't copy the prototype (2026-12-17)
+
+- **Decision**: Fuel takes the prototype's look by restyling its own pages and widgets. Only these are copied from the prototype, as code:
+  - its painters: the wallet card's background and icon painters, the scanner corners painter, and the bank card's EMV chip painter;
+  - its sizes, colors and Arabic copy.
+
+  Every `ValueKey` and translation key stays.
+- **Why**: the prototype's files keep the camera, capture and navigation in widget `State` (constitution I, II). They also:
+  - show photos with `Image.network` (VIII-C);
+  - push one route per step (which breaks the step host, R16, and resume, FR-056);
+  - hold sample data and Arabic-only strings.
+
+  The /speckit-analyze run of 2026-12-17 found 5 critical conflicts if the files were copied in. The 1,121 Ciro Fuel tests find widgets by key, and keeping the keys keeps them useful.
+- **Alternatives**:
+  - Copy the files and wire them to the Cubits. Rejected: every file would need rewriting anyway.
+  - A second "v2" set of pages behind a flag. Rejected: two UIs to test for one design.
+
+### R34. Prototype tokens and type
+
+- **Decision**:
+  - `FuelColors` keeps its names and takes the prototype's values (table in [design/screens.md §9.1](design/screens.md)). The 50 presentation files that use it follow with no edits.
+  - Radii, heights and the type scale move to `FuelRadius` and `FuelText` constants in `fuel_style.dart`, with the prototype's values.
+  - The font stays **Cairo**. The prototype declares Cairo in its pubspec but never applies it (no `fontFamily` or `ThemeData`), so its screens render in the system font. 027 already bundles Cairo 400–800.
+  - Error, warning and info colors keep 027's values, because the prototype draws no error states.
+- **Alternatives**: rename the tokens to the prototype's literal names. Rejected: 50 files of churn and no visual gain.
+
+### R35. Prototype assets
+
+- **Decision**: copy into `assets/icons/fuel/` (snake_case names, one new pubspec line):
+  - 21 SVGs: QR, green fuel, fuel, pin, green pin, road, drop, shield, wallet, plus, exchange, home, info, close, flash on and off, credit, car, indicator, wifi (contactless), and the side-view sedan as `car_side.svg`;
+  - the bank marks `bank_icon.svg`, `blue_bank_icon.svg` and `mada.svg`, used only by the receipt's static card (PU-081);
+  - two PNGs: `fuel_nozzle.png` (wallet card decoration, 16 KB) and `ciro_fuel_logo.png` (the "ciro FUEL" wordmark, 210×60).
+
+  `flutter_svg` is already a dependency, so no package is added.
+- **Excluded**:
+  - `car.png`, a photo of a specific real SUV model, and the raster `Toyota Camry.png`. The SVG sedan has no badge and works as the generic car illustration (PU-005).
+  - `driver.png`, a photo of a person (1.4 MB; PU-005).
+- **Why**: PU-002 and PU-005. Plan line "no image assets are added" (Project Structure) is replaced by this list.
+
+### R36. Camera chrome with automatic reading
+
+- **Decision**: `CaptureScreen` takes the prototype's layout:
+  - a dark top gradient;
+  - frosted round header buttons (Close, flash);
+  - the instruction pill;
+  - `ScannerCornersPainter` over the guide box;
+  - dark status chips (green with a check when locked);
+  - a bottom row with tips (info icon), the existing `_AutoReadRing` in the shutter's place, and the zoom toggle.
+
+  The pump screen's second pill says "Hold steady, reading automatically". The tips sheet becomes the prototype's sheet: a title, three tips per step and **Got it**. `ReadTipsSheet` is restyled and its texts reduced to the prototype's three per step.
+- **Frosted glass**: the prototype blurs behind its camera buttons (`BackdropFilter`). Blur over a live preview costs raster time on mid-range Android phones. Keep the blur only if the T110 frame-time check stays within SC-006. Otherwise use the same translucent fill without blur. Both look alike over a dark gradient.
+
+### R37. Zoom (PU-024)
+
+- **Decision**:
+  - `ScanCamera` gains `setZoom(double)`, clamped to the controller's minimum and maximum, plus `maxZoom`.
+  - The capture Cubits gain `toggleZoom()`; `CaptureScanning.zoomed` drives the 1×/2× label. It's 2×, or the maximum when that is lower.
+  - Zoom resets to 1× when the Cubit closes.
+  - Zoom applies to both preview and image stream (CameraX use-case group on Android, `videoZoomFactor` on iOS). The guide box maps preview to frame the same way at any zoom (R7), so the OCR pipeline doesn't change.
+- **Check**: quickstart §8 confirms the guide box still lines up at 2× on both platforms.
+
+### R38. Ciro code chip (PU-021)
+
+- **Decision**: the Ciro code is not a lock field. It is read once, on the locked frame, by `QrImageReader` (one barcode path, R4).
+  - During scanning its chip stays neutral ("Ciro code"). It turns green on lock when the locked frame contains a Ciro QR code.
+  - **Match (PU-032)**: API.md steps carry no dashboard QR (A-3), so the server can't check it. The phone compares instead:
+    - it compares the code on the locked frame with the id that started the session, the tag UID or the start QR, both normalized as `CarQrPayload` does;
+    - that id is kept **in memory only**, on `StartedSession.startId`. It's never written to SQLite and never shown, because it pays for fuel (G-38);
+    - the result (`true`, `false` or unknown) is saved with the accepted step 1 reading (R40), so the recap still has it after a restart.
+  - A session resumed on another phone, or with no code read, shows "Ciro code read" or nothing, never "matches".
+- **Alternatives**:
+  - Decode QR codes live from the image stream. Rejected: a second barcode path and more per-frame work against SC-006's budget.
+  - Store a hash of the start id to survive restarts. Rejected: it needs a new `crypto` dependency, and saving the result is enough.
+
+### R39. Detection labels on the locked photo (PU-032)
+
+- **Decision**: each detection label is a `ValueMark` (field plus a rectangle as fractions of the evidence photo).
+  - The parsers already work on element boxes in the crop's own pixels (`OcrSnapshot`, `IntRect`). The winning candidate keeps its box.
+  - When the stabilizer locks, `MeterScanPipeline` maps the box to the full evidence frame using the crop rectangle and rotation it already holds, then divides by the photo size. This runs once per lock, not per frame.
+  - The Ciro code label comes from the barcode corners `analyzeImage` returns. `QrImageReader.readQr` becomes `readQr → QrRead { value, box? }`.
+  - A value without a box gets no label. Its value still shows in the rows.
+- **Alternatives**: place labels on the guide box edge. Rejected by PU-032 ("at the place where they were read"). It stays the fallback when a box can't be mapped.
+
+### R40. Step 4 recap: photos and values of accepted steps
+
+- **Decision**:
+  - **Pump values**: from the server session (`liters`, `unitPrice`, `totalAmount`, as `litersMl`, `unitPriceMilli`, `totalHalalas`).
+  - **Step 1 values**: the odometer, D.T.E. and Ciro code result. API.md stores none of them (A-3), and `accepted_readings_json` holds the raw server response, so today they are lost once step 1 is sent. When the server accepts step 1, the repository now saves that step's locked `DashboardReading` and the Ciro code result (R38) in a new `fuel_active_session.before_reading_json` column (local schema 5).
+    - It is display data for a step the server already accepted, never sent again, so constitution III's "no replay" still holds (same rule as `tank_level_before_ml`, A-1).
+    - It goes with the row when the session ends, and logout empties the table (V-A step 8).
+    - `FuelSessionRepository` merges it into `session.readings.before`.
+  - **Tank level and station**: from `StartedSession`.
+  - **Photos of accepted steps**: the existing `EvidenceImage` (authenticated `CachedNetworkImage` on `/payment-verification/:id/images/:type`, R19). API.md allows this route for the session's driver and the car owner.
+  - **The after photo**: the local locked frame, not yet sent.
+- **Why**: the repository deletes a step's evidence file once the server accepts it, and the server already has every accepted photo.
+- **Side effect (fixes an existing gap)**: FR-046's odometer-drop warning reads `session.readings.before`, which is always empty against the API.md server. With the saved reading it works again.
+- **Resumed on another phone**: no saved step 1 reading. The odometer-before row shows "—", there's no drop check, and the Ciro code row is hidden.
+- **Image access check (T278, 2026-12-17)**: checked in the backend source (`ciro-app-backend-local`), not yet on a live session.
+  - `GET /payment-verification/:id/images/:type` loads the session with `findByIdForParticipant`, which matches `driver` or `carOwnerIdSnapshot`, with no status filter.
+  - The session's driver can read their own step images in every status. A step not yet uploaded returns 404 ("Image has not been uploaded yet").
+  - No fallback is needed: T310 loads the before and pump photos with `EvidenceImage`. The live request stays in quickstart §8 step 2.
+
+### R41. Fuel estimate (PU-041)
+
+- **Decision**: a pure rule, `domain/rules/fuel_estimate.dart`:
+  - expected ml = tank capacity − level picked before fueling, when both are known and the difference is above 0;
+  - amount = `totalHalalasFor(expectedMl, publishedPriceMilli)`, the backend's own rounding (pump_checks).
+
+  Display: liters rounded to whole liters ("about 50 L"); amount to 2 decimals ("about 116.50 SAR"). `FuelToAskCubit.load` takes the capacity and the level and returns the estimate with the price. The level comes from `StartedSession.tankLevelBeforeMl`, so a session resumed on another phone hides the estimate.
+
+### R42. Start screen's assigned car (PU-013)
+
+- **Decision**: `FuelStartCubit` gains `CarsRepository`. It reads the cached owned and driven cars that can be fueled (`isActive && hasTag`).
+  - Exactly one such car becomes `StartReady.assignedCar`.
+  - None or several show the neutral prompt.
+  - It's cache only, so the screen works offline, as the rest of start does. Once a session starts, the car from `StartedSession.car` replaces it.
+
+### R43. Home top bar and wallet card
+
+- **Decision**:
+  - **Top bar**: a white 40 px rounded Back with a soft shadow, `ciro_fuel_logo.png` at 30 px centered (it replaces `FuelLogo`'s composed logo everywhere), and an avatar ring.
+  - **Avatar**: the app stores no name or photo for the signed-in user. Auth keeps only the id and phone, and the profile screens use mock data. So the ring holds a neutral person icon (PU-090) until a profile source exists.
+  - **Wallet card**: `FuelWalletCard` takes the prototype's gradient, painters, nozzle image, "Top up" pill and stats row. The existing visibility flag in `FuelHomeCubit` now masks the balance and both month figures together. A masked value shows "****" plus its unit (PU-092). It starts hidden.
+
+### R44. Receipt's static bank card (PU-081)
+
+- **Decision**: a new `ReceiptBankCard(amountHalalas)` widget, ported from the prototype's card:
+  - the blue card, EMV chip painter, contactless icon, bank mark and name as drawn (Arabic and English), mada and the network label;
+  - the cardholder place shows "•••• ••••" and the number "•••• •••• •••• ••••";
+  - the only value is "Amount paid": the session's amount.
+
+  It shows for accepted sessions while the payment is pending, processing or completed. A failed payment, a rejection or an expiry shows the pill and message without the card, because nothing was charged. The rows use the prototype's labels ("Owner's card", "Authorization amount", PU-082). There is no "debited from" row.
+- **Release gate**: the product team confirms that the bank name and network marks may be shown (spec, Prototype UI assumptions).
+
+### R45. Copy
+
+- **Decision**: the prototype's Arabic strings replace the `ar.json` values of the existing `fuel.*` keys where the meaning is the same. New keys cover new text (about 45). English is written to match. The full list is in [design/screens.md §9.4](design/screens.md). Prototype strings that break a requirement aren't used, for example the gauge "needs about 50 L" and "press the capture button".
+
+### R46. Tests for the prototype UI
+
+- **Decision**: keep every key, and update the text finders that change.
+  - New unit tests: `fuel_estimate`, `ValueMark` mapping (crop → photo fractions at 0°/90°/270°), `toggleZoom` and its reset, `assignedCar`.
+  - New widget tests: the step 4 review (tabs and carousel stay in step; Retake reaches only the after photo; Confirm calls submit), the receipt card (no digits, no name, hidden on failure), wallet masking (three values together), chips (no gauge chip), and the vehicle card's neutral prompt.
+  - All in Arabic and English at 2× text.
+  - Before and after screenshots of the 9 prototype screens go to `screenshots/phase-17/` for the SC-015 review.
+
+### R47. Photo check and owner review (FR-090 to FR-095, SC-018, SC-021) *(2026-12-18)*
+
+- **What it must catch**: the phone pointed at a laptop, phone or tablet screen that shows a dashboard or a pump. Printed pictures come later (below).
+- **What it must let through**: real digital dashboards and pumps with color screens. A check that looks for "a screen" in the reading area would fail them, so the check looks around the display instead.
+- **Decision (v1, no model)**: `PhotoCheck.inspect(RawFrame full, IntRect cropRect, int rotation)` → `PhotoCheckResult { bool suspected, double gridShare, double bandRatio }`. It is pure Dart in `data/ocr/photo_check.dart` and runs in `Isolate.run`, once per lock, on the **raw full frame's luma plane**. It runs before the JPEG is made: quality 85 and scaling remove the fine pattern it looks for.
+  1. **Screen grid outside the display.** Take up to 8 patches of 128 × 128 luma pixels outside the guide box: the dashboard plastic, the steering wheel, the pump housing. Skip flat patches (low variance, such as a dark corner). For each usable patch:
+     - remove the mean and apply a Hann window;
+     - run a 2D FFT (radix-2, pure Dart);
+     - find the strongest peak for periods of 2–12 px, away from the two axes.
+     
+     `peakRatio` = that peak divided by the median power in the same band. A screen's pixel grid, and the moiré it makes with the camera's own grid, give sharp, isolated peaks. Plastic, leather, metal and fabric don't. A patch "has a grid" when `peakRatio ≥ T1`.
+  2. **Rolling-shutter bands.** Take the luma row means over the full width and detrend them. `bandRatio` = the strongest 1D FFT peak for periods of 8–200 rows, over the median. A screen dimmed by PWM and filmed at a different rate shows regular bands across the whole frame.
+  3. **Verdict**: suspected when at least half of the usable patches have a grid, or when at least one has a grid and `bandRatio ≥ T2`. With fewer than 3 usable patches the verdict is "not suspected", because there is no evidence.
+  - **Why outside the box**: on a real digital dashboard, only the display shows a pixel grid; the car around it doesn't. On a photo of a screen, the grid covers everything, the car's interior included. This is how FR-090 lets real screens through.
+  - `T1`, `T2` and the patch layout are constants in `photo_check.dart`, set from the lab set below, not guessed.
+- **Calibration and gate (SC-018)**:
+  - The lab's **Export** (T107) also writes `frame_luma.png`, the raw luma plane, lossless, next to `frame.jpg`.
+  - Collect at least 100 photos of screens (laptop, phone and tablet, showing dashboards and pumps, at about 20, 40 and 70 cm, with and without 2× zoom). Collect at least 200 real frames (analog and digital dashboards, LCD and color-screen pumps, day and night), on both reference phones.
+  - `photo_check_eval_test.dart` replays them and prints the catch rate and the false-alarm rate.
+  - **Gate**: at least 90 % caught and at most 2 % false alarms. If it fails, the check ships switched off (`AppConstants.kFuelPhotoCheck = false`) and the rest of Phase 18 still ships.
+- **Flow (FR-091)**:
+  - `MeterScanPipeline._onLock` runs the check after the stream stops and before the evidence is written. `PipelineUpdate.photoSuspected` carries the verdict up to `ScanProgress`.
+  - The capture Cubits count suspected locks per step, in memory. Locks 1 to 3 emit `CaptureSuspected(attempt)`: the message shows over the camera, the evidence is deleted and reading restarts at once.
+  - The 4th lock is a normal `CaptureLocked` with `photoSuspected: true`. Before its step is sent, `FuelSessionRepository.requestOwnerReview(sessionId, step)` calls `POST /payment-verification/:id/manual-review { "reason": "ciro:photo-suspected:<step>" }`, with `<step>` one of `dashboard-before`, `pump`, `dashboard-after`. API.md says repeating the call changes nothing, so a retry after a lost response is safe. The step is sent only after a 200, and always online (FR-006).
+  - When `session.manualReview != null`, a suspected lock is accepted at once. When the user owns the car (`CarRelation.owner`), the 4th is accepted with no call.
+  - A restart clears the count. That doesn't help a cheater: a suspected photo is never accepted without the review, only after 4 tries.
+  - The remaining steps send their readings as usual. In manual mode the backend keeps them as hints (API.md §9.2).
+- **Owner side**:
+  - The home list comes from `GET /payment-verification/owner/reviews` (paged), the screen from `GET /owner/reviews/:id`, and the photos from `/payment-verification/:id/images/:type`, which the owner may read.
+  - Actions: `POST /:id/manual-review/approve { liters }` and `/reject { note? }`.
+  - The liters field is filled in with the session's `liters` (kept as a hint). The amount shown is `totalHalalas(litersMl, publishedPriceMilli)`, the backend's formula. A `410` shows "no longer needs an answer".
+  - Pushes: `ciroFuel.manualReviewRequested` opens the review; `ciroFuel.manualReviewDecided` makes the driver's result refresh.
+- **Reason code**: `ciro:photo-suspected:<step>`, which the app turns into its own words. Any other reason (another client, the backend's own) shows a neutral "Marked for the owner's review", never the raw text (FR-008).
+- **Printed pictures (later)**: halftone prints show a dot pattern that signal 1 sometimes catches; photo prints don't. A **TFLite classifier** (MobileNetV3-small, INT8, about 1–2 MB, real vs. recaptured) trained on lab exports would add them, and would also back up signal 1. Not built now.
+- **Alternatives**:
+  - Parallax across the 3 lock frames: rejected for v1. The hand moves too little for a 5–10 cm depth difference at 50 cm to show.
+  - Checking the uploaded JPEG on the server: rejected for v1. The JPEG has lost the pattern, and sending the raw frame costs data.
+  - Blocking the step: rejected by the product decision of 2026-12-18.
+- **Risks**:
+  - Phones whose noise reduction smooths fine detail can hide the grid. The lab set must include the reference Android phone.
+  - Like every phone-side check, a modified app can skip it (R29). It raises the cost of cheating and puts the fueling in front of the owner. It isn't proof.
+
+- **As built (2026-12-19)**:
+  - The spectrum is averaged over 3 × 3 bins before the peak is scored. A peak's background is the higher of its ring's median and the spectrum 3 bins in and out along its own direction, so an edge, whose spectrum is a line through the centre, doesn't count as a grid.
+  - Peaks on the axes count, because a screen held square to the phone puts its grid there. Only pure row patterns (no change across the row) are left out: rolling-shutter bands, which a flickering light also makes in a real car, are the band check's job.
+  - Grid periods are 2.5–24 px. Longer periods overlap the bands and the scene's own shapes.
+  - First thresholds, from the synthetic set in `photo_check_test.dart`: texture scores up to about 7 and a fine screen grid 100 or more, so `T1` = 12. A coarse moiré is caught when it is about as strong as the texture around it, and missed when the texture is 3 times stronger (a known limit, tested). Rows of noise score up to about 9.5 for bands and clear bands 100 or more, so `T2` = 20. T329 replaces both with the lab set's.
+  - `kFuelPhotoCheck` is off by default since 2026-12-19 (`--dart-define=FUEL_PHOTO_CHECK=true` switches it on): on the iPhone test of that day a laptop screen passed with the synthetic thresholds, and a suspected lock has nowhere to go until the owner review (T334–T337) exists. It is switched on once T329 passes the gate and the review ships.
+  - The lab always runs the check, shows its numbers at each lock, and its Export writes `frame_luma.png` and `photo_check.json`, with a "Photo of a screen" label in `expected.json`.
+  - About 10–40 ms per 1280 × 720 frame on a desktop test run, in an isolate.
+
+### R48. Reading the fuel gauge (FR-048, SC-019) *(2026-12-18)*
+
+- **Decision**: geometry from what ML Kit already reads, plus a small needle finder, with no model. `GaugeReader.read(OcrSnapshot, RawFrame crop)` → `GaugeCandidate? { int eighths, IntRect needleBox }` in `data/ocr/gauge_reader.dart`, pure Dart:
+  1. **Marks**: in step 1's snapshot, find elements whose text is exactly `E` and `F`, single glyphs of similar height, on about the same row (or column, for upright gauges), 2 to 12 glyph heights apart. A `½` or `1/2` between them is used as a check. With no pair, there is no reading in this frame.
+  2. **Region**: a square around the E–F midpoint, 1.6 × |EF| wide, clipped to the crop and scaled to at most 160 px.
+  3. **Needle**:
+     - mark needle-colored pixels: strong red or orange (hue −25° to 45°, saturation ≥ 0.45, value ≥ 0.35), or, when there are none, bright pixels (value ≥ 0.8);
+     - leave out the E, F and ½ glyph boxes;
+     - take the largest connected group that is long and thin (principal-axis ratio ≥ 4, length ≥ 0.35 × |EF|);
+     - fit its axis by PCA.
+  4. **Pivot**: where the needle's axis crosses the perpendicular bisector of E–F, since the pivot is as far from E as from F. When `½` was read, its angle must fall at 0.5 ± 0.1 of the sweep, or there is no reading.
+  5. **Level**: take the angles of E, F and the needle tip (the end farther from the pivot) around the pivot. The level is (θtip − θE) / (θF − θE) along the shorter sweep from E to F, clamped to 0–1, then **rounded down to an eighth**. *(2026-12-19: half an eighth is taken off first, ⌊8 × level − ½⌋, clamped to 0–8. On that day's iPhone frame the letters sat about 7–8° wider than the ticks, and a needle at E read 1/8 even rounded strictly down. A needle on a mark therefore reads the eighth below it, ½ reads ⅜, and 8/8 needs the tip half an eighth past F.)*
+  - **Where it runs**: on each processed step 1 frame, right after ML Kit, on the crop that is already in memory (its color planes are needed). It is part of the parse for step 1, so the frame gate still keeps one frame in flight. Its cost target is ≤ 6 ms a frame on the reference Android phone, measured with T110's method.
+  - **Stabilizer**: a new optional field `ScanField.fuelGauge`, with the D.T.E. rule (R9). It becomes required once it is seen in any of the last 3 frames. If the odometer is stable for 6 frames while the gauge isn't, the step locks with `gauge: null`.
+  - **Guide box**: step 1's box grows from 86 % × 34 % to about 86 % × 46 % so that the cluster (odometer and gauge) fits. Step 3 keeps the old size. The step 1 hint becomes "Point the camera at the odometer, the fuel gauge and the Ciro code together". *(2026-12-19: "Fill the frame with the fuel gauge, the odometer and the Ciro code", because the first text led to framing from too far (R51).)*
+  - **Mark**: the needle's box becomes `ValueMark(MarkedValue.fuelGauge)` (R39).
+  - **Liters**: `GaugeLevel.levelMl(capacityMl) = (capacityMl * eighths / 8).round()`, sent as `currentTankLevelLiters` like the picked level.
+- **Gate (SC-019)**:
+  - Label the T109 dashboards and at least 100 more step 1 frames with needle gauges: `expected.json` gets `gaugeEighths`.
+  - `gauge_eval_test.dart` prints the read rate and the error.
+  - **Gate**: read in at least 70 % of the frames, and at least 90 % within one eighth. Below it, `AppConstants.kFuelGaugeReading = false`: the pick stays (FR-045) and the rest ships.
+- **Not covered**: bar or segment gauges *(2026-12-20: those with E and F are read by R54)*, digital percentages, gauges with a pump icon and no letters, and white needles on white faces. They fall back to the pick. R30's YOLO-nano model stays the later path for them, once accepted evidence photos give training data.
+- **Alternatives**:
+  - R30's model now: rejected, because there is no labeled data yet (3–5k frames).
+  - Reading the gauge on step 3 too: rejected, because the backend wants the level before fueling only (A-1).
+
+### R49. Ciro code: the owner's setting and a steadier read (FR-044, SC-020) *(2026-12-18)*
+
+- **Setting**:
+  - `Car.requireCiroCode` (bool) comes from the car field `requireDashboardQr` (B-27, G-39). When the field is missing (an older server), it is `false`.
+  - The car form and the car detail show a switch to the main owner only. It is saved with create and update, online only.
+- **Driver side**: the started session's car carries the flag (from the cache, `/cars/me/driving` or `/cars/:id`). The flag is cached with the car in schema 6 (data-model §8).
+- **Reading when required**: today the code is read once, by `analyzeImage` on the locked JPEG (R38). When the code is required:
+  - after the values lock, if the frame doesn't hold the car's code, the stream doesn't stop and the stabilizer keeps its streak;
+  - each later frame that still reads the same values is tried for the code, at most one `analyzeImage` every 700 ms;
+  - the step locks on the first such frame with the car's code, and that frame becomes the evidence. FR-022 still holds: it reads the same values as the 2 frames before it.
+  - **Chip states**: `searching` → `missing` (after 3 s without a code: "Move closer to the Ciro code or use 2× zoom", PU-024) → `wrongCar` or `matched`.
+  - **Match**: `ciroCodeMatches(code, startId)` (R38). When `startId` is `null` (a resumed session), any code is accepted and the review says "Ciro code read" (FR-044).
+- **Not required**: as today (R38).
+- **Server**: B-28 (G-40, later) would accept `dashboardQrValue` and `odometerKm` on dashboard-before (A-3 left them out), check the code when it is required, and compare the odometer with the car's last session. Until then the check is phone-only.
+
+### R50. Odometer: split digits and the car's registered km (FR-049, SC-022) *(2026-12-18)*
+
+- **Cause of "5 km"** in the 2026-12-18 test: `DashboardTextParser` rule 2 (the largest whole number with `km`) beat rule 3 (the only number of 4 or more digits). On that LCD the reading split, most likely into `0482` and `5 km` around the green symbol between them. `NumberNormalizer.mergeSpaceGroups` joins only groups of exactly 3 digits (`1 234`), so `0482 5` stayed two numbers. The exact ML Kit text is to be confirmed with that frame's `ocr.json` from the lab Export.
+- **Decision**:
+  1. **Join split digits**: before classifying, a digit run followed on the same row by a short digit run with a `km` unit is joined into one number when the result has 4 to 7 digits. "Same row" means the same line, or the next element with vertical overlap ≥ 50 % and a gap ≤ 1.5 × the digit width. A non-alphanumeric glyph narrower than a digit between the two runs is skipped.
+  2. **Long beats short on one row**: a `km` number with fewer than 3 digits is not an odometer candidate when a number of 4 or more digits sits on the same row. It can still be a D.T.E. candidate, such as `85 km`.
+  3. **Registered km** (FR-049): `OdometerCheck.belowRegistered(DashboardReading, int? lifetimeKm)` → a warning on both dashboard reviews. It doesn't feed the parser, because parsers never use the expected answer (R8).
+- **Fixtures**: the 2026-12-18 frame once exported, plus hand-made cases: `0482 5 km`, `0482` + a symbol element + `5 km`, `ODO 12345 km` with a `85 km` D.T.E., and `TRIP 345.6` beside an odometer.
+- **As built (2026-12-19)**:
+  - A display in three parts (`0482 1 5 km`) is joined too, never past 7 digits.
+  - Rule 2 became stricter after the 2026-12-19 iPhone test locked on `5 km` again, with no `0482` read at all: a number with fewer than 3 digits as read, leading zeros included, is never an odometer, on any row and with or without `ODO`. `000005 km` still reads 5; `5 km` and `ODO 0 km` give no candidate, so the camera keeps reading. Such a number can still be the D.T.E. A new car under 100 km on an unpadded display goes to the skip request after 3 tries (FR-026).
+  - From the debug log of the third iPhone test (R51, 438 texts, no lock): ML Kit read the `048215 km` LCD as `482 5 km` (both the padding zero and the thin `1` missed; no reading, rightly) in about 145 texts, `482 15 km` in 39, `G482 15.` in about 17, `1482 5 km` (14825) in 11, and right (`O482 15.`, `Q482 15.n`) in about 13. `g482 15` gave 9482, the lock of the second test. Two rules followed:
+    - a number of **3** or more digits joins a short one before `km` (`482 15 km` → 48215), not only 4 or more;
+    - a number with a 1–3 digit number right after it on its line (spaces and at most one other glyph between), not joined, is never an odometer (`g482 15`, `1482 I5 kr`, `ODO 9482 15`). A short number after `km`, or on its own line, doesn't count.
+  - Replayed through the parser, the same 438 texts give 48215 in 62 (25 before), 9482 and 1482 in none, and no wrong value twice in a row. The thin `1` that OCR misses stays missed: no rule can bring it back. Not adopted: a leading `G` read as 0 (a real 6 read as G would turn into 0).
+
+### R51. Text too small: the move-closer hint, and the debug log *(2026-12-19)*
+
+- **Cause**: on the second iPhone test of 2026-12-19, step 1's taller box (R48) and its hint led the driver to frame the whole dashboard from far away. Measured on the video, in camera pixels (1280 × 720): the odometer's digits were about 11 px tall, the gauge's E and F about as small, and the Ciro code about 32 px wide. The step failed twice, then locked on 9,482 instead of 48,215; the gauge and the code weren't read. ML Kit wants characters at least 16 px tall.
+- **Decision**:
+  - `TextSize.tooSmall(OcrSnapshot)` in `data/ocr/text_size.dart`: `true` when even the tallest line holding a digit is under 16 px in the upright crop (camera pixels: the crop is never scaled); `null` when there is no digit.
+  - `TextSizeHint`: on or off only after 2 judged frames in a row agree, so it doesn't flicker; a frame with no digit leaves it as it is. It restarts with each scan.
+  - `PipelineUpdate.textTooSmall` → `ScanProgress.textTooSmall` → `CaptureScanning.textTooSmall`. The pipeline emits when the field states change or the hint does (contracts/smart-camera.md §3).
+  - The pill under the chips says "Too small to read. Move closer or tap 2×" (just "Move closer…" at 2×) instead of "Hold steady, reading automatically", as a live region for screen readers. It is a hint only: it never blocks a lock, and the 10 s read timer runs as before.
+  - Step 1's hint with the gauge becomes "Fill the frame with the fuel gauge, the odometer and the Ciro code".
+- **Debug log**: debug builds print each new text the recognizer returns, with each line's position and height and what the parser made of it (`[MeterScanPipeline] ocr "0482 15" @120,388 h11 → no reading · text too small`), and the locked value. Identical frames print once. Release and profile builds print nothing. It answers what ML Kit read on a field test without the lab Export (T319).
+- **Not done yet**: a higher camera resolution for the dashboard steps (1920 × 1080 makes text 1.5 × taller at the same distance) waits for T351's measurements. *(The `9482 15` case was settled later the same day from the log: see R50.)*
+
+### R52. Focus: continuous autofocus and tap to focus *(2026-12-19)*
+
+- **Cause**: on the third iPhone test of 2026-12-19 (at night, a car with a digital cluster), the picture was often soft, and the driver asked for a tap to focus. The iOS plugin (`camera_avfoundation` 0.9.23) never sets a focus mode when it opens. It applies one only when the app calls `setFocusMode` or `setFocusPoint`. The same run threw "ScanCamera.controller used before open()" while building the scanning screen: the app went to the background (the screen recording started and stopped), the Cubit closed the camera, and the still-scanning state was built again.
+- **Decision**:
+  - `ScanCamera.open` sets `FocusMode.auto` (continuous) and `ExposureMode.auto`, and aims both at the middle, because the device keeps the last point of interest between sessions. A camera that can't do one of these still opens.
+  - `ScanCamera.focusAt(point)` sets the focus and exposure points (preview coordinates 0–1, clamped) where supported. The focus stays continuous around that point. Exposing for the tapped spot also stops a bright display in a dark car from washing out, and the shorter exposure blurs less.
+  - `CaptureCubitBase.focusAt` passes the tap on, only while scanning. `TapToFocus` (`presentation/widgets/tap_to_focus.dart`) lies over the picture's shading and under the header, hints and controls. It maps the tap through `BoxFit.cover` (`TapToFocus.coverPoint`) and shows a ring that settles and fades within 1.6 s. With animations off, the ring doesn't grow.
+  - The preview follows `ScanCamera.live` (the open controller, or null) instead of the state, so it draws nothing while the camera is closed. The screens still import only `CameraPreview` from the camera package (architecture test).
+- **The third test's readings**: the odometer locked three times on 14,711, which is correct. The gauge wasn't read, as FR-048 expects. This cluster's gauge is a bar (a lit blue arc from E, about ¼ full), not a needle. Its E and F are only about 13 camera px tall, so ML Kit never returned them. Bar gauges stay with R30. *(2026-12-20: R53 brings the letters closer and R54 reads the bar.)*
+- **Not done**: the iOS `autoFocusRangeRestriction = .near` isn't in the plugin's API.
+
+### R53. Dashboard steps held sideways, with the cluster's outline (PU-026) *(2026-12-20)*
+
+- **Cause**: on the third iPhone test, framing the whole cluster upright left the odometer and the gauge's letters small (R51, R52). A cluster is wide: held upright, its width is the screen's narrow side. The driver asked for the cluster's shape on the screen, and for the camera held sideways, so the whole cluster fits.
+- **Decision**: pseudo-landscape. The app stays portrait for the system, so nothing rotates or rebuilds while the driver turns the phone. Only the dashboard steps' drawing turns:
+  - `ScanCamera.open` locks the capture orientation to portrait up. Otherwise iOS turns the stream's buffers with the physical orientation (`camera_avfoundation`), and the guide box would no longer match the frames.
+  - `SidewaysLayout` (`presentation/widgets/sideways_layout.dart`) draws its child a quarter turn clockwise, for a phone whose top is to the left. The child gets the landscape size and the safe area turned to match: the notch becomes its left and the home indicator its right.
+  - `CaptureScreen(sideways: true)` turns the guide box, its outline and the shading in one layer, and the header, chips, hint and controls in another. The picture and the tap-to-focus layer between them stay as the phone sees them, so a tap focuses where it lands. The controls stand in a column on the landscape layout's right (the phone's bottom edge); the chips and one message sit under the cluster. The message is the hint, the move-closer hint (R51) or the suspected-photo banner. The tips open as a turned card (`ReadTipsSheet.show(…, sideways: true)`), and the can't-read sheet starts under the header. While the camera starts, an upright screen says "Turn the phone on its side".
+  - `GuideBox.dashboardSideways` is 66 % × 50 % of the landscape layout, centred a little left of the middle, clear of the controls. `GuideBox.onPortraitPreview` gives the same box as fractions of the portrait preview, which is what the pipeline maps to the buffer.
+  - `GuideBoxOverlay(cluster: true)` adds `ClusterOutlinePainter`: a faint housing, two 270° dials with nine ticks each, and a display between them.
+  - **The text is turned for ML Kit**: `MeterScanPipeline.start(turnDegrees: 270)`. The guide box still maps with the portrait rotation (`GuideBoxMapper`), and the crop, the recognizer's rotation, `UprightCrop` (the gauge's pixels), the evidence photo and the marks all use portrait + 270. On iOS the crop is already turned in Dart, so ML Kit gets 270; on Android it gets 90 + 270 = 0. `rotateBgra` got a 32-bit fast path, since every iOS sideways crop is turned.
+  - **Measured**: at 720p held upright, the dashboard box is about 506 camera px wide; held sideways, about 870 px.
+  - **Flag**: `AppConstants.kFuelSidewaysDashboard`, on by default; `--dart-define=FUEL_SIDEWAYS_DASHBOARD=false` brings back the upright steps. `DashboardCaptureCubit.sidewaysEnabled` and `DashboardCaptureView.sideways` must match.
+- **Alternatives**:
+  - Real landscape, letting the app rotate: rejected. Every route would have to support landscape, the camera would restart on each turn, and the driver would see the screen jump.
+  - An outline of the driver's own car: rejected. Clusters differ too much; a generic outline is enough to frame them.
+- **Not covered**: a phone turned the other way (top to the right) sees the drawing upside down. The turn cue shows which way to hold the phone.
+
+### R54. Bar fuel gauges, and 1080p for the dashboard (FR-048) *(2026-12-20)*
+
+- **Cause**: the third test's car has a bar gauge: a blue band arcing under the speedometer from E to F, lit light blue from E to the level, with ticks at ¼, ½ and ¾ and a pump icon above it. R48 reads only needles. Its bright-pixel needle search could even take the lit part, or the speedometer's red redline, for a needle.
+- **Decision 1, the bar reader**: `BarGaugeReader.read(pixels, eBox, fBox, textBoxes)` (`data/ocr/bar_gauge_reader.dart`), pure Dart, tried in `GaugeReader.read` after the E–F pair and before the needle. When it returns nothing, the needle reader runs as before.
+  1. **Grid** in the E–F frame: `t` along E→F from −0.2 to 1.2 (56 columns) and `s` across, ±0.45 × |EF| (36 cells), 4 samples a cell. Text boxes up to 3 glyphs tall are left out.
+  2. **Band**:
+     - cells brighter (largest channel) than the 25th percentile by max(40, 0.35 × (97th − 25th));
+     - in each column, the runs of such cells;
+     - the best smooth chain of runs: one per column, at most 0.05 × |EF| of a move per column, about the same thickness, up to 6 columns skipped. A skipped column costs ½ and a move grows in cost with its square, so a row of icons next to the band, reached by a jump, loses to the band;
+     - a quadratic `s(t)` through the chain, refitted without outliers;
+     - the band is then the columns holding a run on the curve with the band's thickness, or covering it (merged with a tick or an icon), walked out from the middle across gaps of at most 2 columns.
+     - It must start before t = 0.15 and end after 0.85, end inside the grid, be found in 60 % of its columns, and be 0.05 to 0.25 × |EF| thick.
+  3. **Lit part**: the median colour at the band's middle, per column; columns whose middle doesn't stand out (gaps between blocks) are left out. The split that best separates two colours (between-class variance) must be at least 45 apart (RGB distance), with the E side at least 25 brighter (luma), and at least 80 % of the columns on each side nearer their side's colour. An empty or full bar has no such split: nothing is read.
+  4. **Level**: the length along the curve from the band's start to the split (interpolated between the two columns), over the whole band's. Eighths = ⌊8 × level + 0.2⌋, clamped to 0–8 (FR-048). The mark is the lit part's box.
+  - **Pair distance**: E and F may now be up to 16 glyph heights apart (was 12). On the 2026-12-19 car they were about 12.
+  - **Tests** (`bar_gauge_reader_test.dart`):
+    - the 2026-12-19 frame from the screen recording (150 × 80 px, `fixtures/gauge/bar_quarter_2026-12-19.png`) reads 2/8 (level 0.28), also with the E box 2 px off, at 2×, and with the dial's numbers read around it;
+    - synthetic straight bars, arcs with ticks and a pump icon, an upright bar, and a bar of 8 blocks;
+    - no reading for an empty, full, darker-lit, low-contrast, half-length or F-lit bar.
+- **Decision 2, 1080p behind a flag**: `AppConstants.kFuelHdDashboard` (`--dart-define=FUEL_HD_DASHBOARD=true`, off by default) opens the dashboard steps' camera at `ResolutionPreset.veryHigh` (`CaptureCubitBase.cameraPreset`). Held sideways, the box is then about 1,305 camera px wide, so 13 px letters become about 33 px, past ML Kit's 16 px. It stays off until the frame time (T110 method; the box crop and ML Kit grow about 2.25×) and the heat are measured on both reference phones.
+- **The pick stays** (FR-045) for bars this doesn't read, and as the fallback.
+- **Not covered**: bars with no letters (a pump icon only), bars whose unlit part is invisible (the band isn't seen from E to F), bars lit from F, and segment counts read as digits.
 
 ---
 

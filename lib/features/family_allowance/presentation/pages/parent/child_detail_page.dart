@@ -30,8 +30,11 @@ const int kDetailRecentActivityCount = 5;
 class ChildDetailPage extends StatelessWidget {
   const ChildDetailPage({super.key});
 
-  String _money(BuildContext context, Money value) =>
-      formatMoney(value, context.locale.toString(), currency: 'allowance.currency'.tr());
+  String _money(BuildContext context, Money value) => formatMoney(
+    value,
+    context.locale.toString(),
+    currency: 'allowance.currency'.tr(),
+  );
 
   /// Shows the outcome of a money / card action once, then clears it.
   void _onAction(BuildContext context, ChildDetailState state) {
@@ -47,23 +50,33 @@ class ChildDetailPage extends StatelessWidget {
           ChildAction.unlink => null,
           null => null,
         };
-        if (key != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(key.tr())));
+        if (key != null)
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(key.tr())));
         if (state.action == ChildAction.unlink) {
           final returned = state.unlinkedReturned;
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('allowance.unlink.done'.tr(namedArgs: {
-              'name': state.name,
-              'amount': returned == null ? '' : _money(context, returned),
-            })),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'allowance.unlink.done'.tr(
+                  namedArgs: {
+                    'name': state.name,
+                    'amount': returned == null ? '' : _money(context, returned),
+                  },
+                ),
+              ),
+            ),
+          );
           // The child is gone: back to the wallet (US8-2).
           cubit.acknowledgeAction();
           context.go(AppRouterName.wallet);
           return;
         }
       case ChildActionStatus.failure:
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(allowanceErrorMessage(state.actionErrorCode))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(allowanceErrorMessage(state.actionErrorCode))),
+        );
       case ChildActionStatus.cancelled:
         // Cancelling the unlock is not an error: nothing was sent.
         break;
@@ -76,11 +89,17 @@ class ChildDetailPage extends StatelessWidget {
 
   Future<void> _addMoney(BuildContext context, ChildDetailState state) async {
     final cubit = context.read<ChildDetailCubit>();
-    final amount = await showMoneyActionSheet(context, action: MoneyAction.topUp, childName: state.name);
+    final amount = await showMoneyActionSheet(
+      context,
+      action: MoneyAction.topUp,
+      childName: state.name,
+    );
     if (amount == null || !context.mounted) return;
     await cubit.topUp(
       amount,
-      reason: 'allowance.money.confirmTopUp'.tr(namedArgs: {'amount': _money(context, amount), 'name': state.name}),
+      reason: 'allowance.money.confirmTopUp'.tr(
+        namedArgs: {'amount': _money(context, amount), 'name': state.name},
+      ),
     );
   }
 
@@ -95,20 +114,30 @@ class ChildDetailPage extends StatelessWidget {
     if (amount == null || !context.mounted) return;
     await cubit.pullBack(
       amount,
-      reason: 'allowance.money.confirmPullBack'
-          .tr(namedArgs: {'amount': _money(context, amount), 'name': state.name}),
+      reason: 'allowance.money.confirmPullBack'.tr(
+        namedArgs: {'amount': _money(context, amount), 'name': state.name},
+      ),
     );
   }
 
-  Future<void> _toggleCard(BuildContext context, ChildDetailState state, CardStatus status) async {
+  Future<void> _toggleCard(
+    BuildContext context,
+    ChildDetailState state,
+    CardStatus status,
+  ) async {
     final cubit = context.read<ChildDetailCubit>();
     final pausing = status == CardStatus.active;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text((pausing ? 'allowance.card.pauseTitle' : 'allowance.card.resumeTitle')
-            .tr(namedArgs: {'name': state.name})),
-        content: Text((pausing ? 'allowance.card.pauseBody' : 'allowance.card.resumeBody').tr()),
+        title: Text(
+          (pausing ? 'allowance.card.pauseTitle' : 'allowance.card.resumeTitle')
+              .tr(namedArgs: {'name': state.name}),
+        ),
+        content: Text(
+          (pausing ? 'allowance.card.pauseBody' : 'allowance.card.resumeBody')
+              .tr(),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -116,13 +145,19 @@ class ChildDetailPage extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text((pausing ? 'allowance.card.pause' : 'allowance.card.resume').tr()),
+            child: Text(
+              (pausing ? 'allowance.card.pause' : 'allowance.card.resume').tr(),
+            ),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
-    final reason = (pausing ? 'allowance.card.confirmPause' : 'allowance.card.confirmResume').tr();
+    final reason =
+        (pausing
+                ? 'allowance.card.confirmPause'
+                : 'allowance.card.confirmResume')
+            .tr();
     if (pausing) {
       await cubit.pauseCard(reason: reason);
     } else {
@@ -136,11 +171,17 @@ class ChildDetailPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('allowance.unlink.title'.tr(namedArgs: {'name': state.name})),
-        content: Text('allowance.unlink.body'.tr(namedArgs: {
-          'name': state.name,
-          'balance': balance == null ? '' : _money(context, balance),
-        })),
+        title: Text(
+          'allowance.unlink.title'.tr(namedArgs: {'name': state.name}),
+        ),
+        content: Text(
+          'allowance.unlink.body'.tr(
+            namedArgs: {
+              'name': state.name,
+              'balance': balance == null ? '' : _money(context, balance),
+            },
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -155,7 +196,11 @@ class ChildDetailPage extends StatelessWidget {
       ),
     );
     if (confirmed != true) return;
-    await cubit.unlink(reason: 'allowance.unlink.confirmReason'.tr(namedArgs: {'name': state.name}));
+    await cubit.unlink(
+      reason: 'allowance.unlink.confirmReason'.tr(
+        namedArgs: {'name': state.name},
+      ),
+    );
   }
 
   @override
@@ -177,7 +222,9 @@ class ChildDetailPage extends StatelessWidget {
               IconButton(
                 tooltip: 'allowance.detail.settings'.tr(),
                 icon: const Icon(Icons.tune),
-                onPressed: () => context.push(AppRouterName.walletChildSettingsPath(state.childId)),
+                onPressed: () => context.push(
+                  AppRouterName.walletChildSettingsPath(state.childId),
+                ),
               ),
             ],
             bottom: busy
@@ -194,13 +241,23 @@ class ChildDetailPage extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    ChildAvatar(name: state.name, avatarUrl: state.item?.avatarUrl, radius: 30),
+                    ChildAvatar(
+                      name: state.name,
+                      avatarUrl: state.item?.avatarUrl,
+                      radius: 30,
+                    ),
                     const SizedBox(width: AppConstants.spacingMd),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(state.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          Text(
+                            state.name,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           if (summary != null) ...[
                             const SizedBox(height: 4),
                             CardStatusBadge(status: summary.cardStatus),
@@ -217,8 +274,10 @@ class ChildDetailPage extends StatelessWidget {
                     childName: state.name,
                     busy: busy && state.action == ChildAction.payNow,
                     onPay: () => context.read<ChildDetailCubit>().payNow(
-                          reason: 'allowance.payNow.confirm'.tr(namedArgs: {'name': state.name}),
-                        ),
+                      reason: 'allowance.payNow.confirm'.tr(
+                        namedArgs: {'name': state.name},
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppConstants.spacingMd),
                 ],
@@ -227,7 +286,10 @@ class ChildDetailPage extends StatelessWidget {
                 else if (summary != null)
                   Container(
                     padding: const EdgeInsets.all(AppConstants.spacingMd),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Column(
                       children: [
                         Row(
@@ -235,13 +297,19 @@ class ChildDetailPage extends StatelessWidget {
                             Expanded(
                               child: _Figure(
                                 label: 'allowance.children.balance'.tr(),
-                                child: MoneyText(summary.balance, style: _figureStyle),
+                                child: MoneyText(
+                                  summary.balance,
+                                  style: _figureStyle,
+                                ),
                               ),
                             ),
                             Expanded(
                               child: _Figure(
                                 label: 'allowance.children.spentToday'.tr(),
-                                child: MoneyText(summary.spentToday, style: _figureStyle),
+                                child: MoneyText(
+                                  summary.spentToday,
+                                  style: _figureStyle,
+                                ),
                               ),
                             ),
                           ],
@@ -252,13 +320,19 @@ class ChildDetailPage extends StatelessWidget {
                             Expanded(
                               child: _Figure(
                                 label: 'allowance.detail.spentThisMonth'.tr(),
-                                child: MoneyText(summary.spentThisMonth, style: _figureStyle),
+                                child: MoneyText(
+                                  summary.spentThisMonth,
+                                  style: _figureStyle,
+                                ),
                               ),
                             ),
                             Expanded(
                               child: _Figure(
                                 label: 'allowance.figures.availableToday'.tr(),
-                                child: MoneyText(summary.availableToday, style: _figureStyle),
+                                child: MoneyText(
+                                  summary.availableToday,
+                                  style: _figureStyle,
+                                ),
                               ),
                             ),
                           ],
@@ -283,7 +357,9 @@ class ChildDetailPage extends StatelessWidget {
                     children: [
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: busy ? null : () => _addMoney(context, state),
+                          onPressed: busy
+                              ? null
+                              : () => _addMoney(context, state),
                           icon: const Icon(Icons.add),
                           label: Text('allowance.money.topUp'.tr()),
                         ),
@@ -291,7 +367,9 @@ class ChildDetailPage extends StatelessWidget {
                       const SizedBox(width: AppConstants.spacingSm),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: busy || !summary.balance.isPositive ? null : () => _takeBack(context, state),
+                          onPressed: busy || !summary.balance.isPositive
+                              ? null
+                              : () => _takeBack(context, state),
                           icon: const Icon(Icons.undo),
                           label: Text('allowance.money.pullBack'.tr()),
                         ),
@@ -303,7 +381,9 @@ class ChildDetailPage extends StatelessWidget {
                   // accessibility text sizes the button would take the whole tile.
                   Card(
                     elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(AppConstants.spacingMd),
                       child: Column(
@@ -312,11 +392,18 @@ class ChildDetailPage extends StatelessWidget {
                           Row(
                             children: [
                               Icon(
-                                summary.cardStatus == CardStatus.paused ? Icons.pause_circle : Icons.credit_card,
+                                summary.cardStatus == CardStatus.paused
+                                    ? Icons.pause_circle
+                                    : Icons.credit_card,
                                 color: AppColors.primary,
                               ),
                               const SizedBox(width: AppConstants.spacingMd),
-                              Expanded(child: Text('allowance.card.title'.tr(), style: const TextStyle(fontSize: 16))),
+                              Expanded(
+                                child: Text(
+                                  'allowance.card.title'.tr(),
+                                  style: const TextStyle(fontSize: 16),
+                                ),
+                              ),
                               CardStatusBadge(status: summary.cardStatus),
                             ],
                           ),
@@ -324,7 +411,13 @@ class ChildDetailPage extends StatelessWidget {
                             Align(
                               alignment: AlignmentDirectional.centerEnd,
                               child: TextButton(
-                                onPressed: busy ? null : () => _toggleCard(context, state, summary.cardStatus),
+                                onPressed: busy
+                                    ? null
+                                    : () => _toggleCard(
+                                        context,
+                                        state,
+                                        summary.cardStatus,
+                                      ),
                                 child: Text(
                                   (summary.cardStatus == CardStatus.active
                                           ? 'allowance.card.pause'
@@ -347,7 +440,10 @@ class ChildDetailPage extends StatelessWidget {
                       AppConstants.spacingMd,
                       AppConstants.spacingSm,
                     ),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -356,16 +452,25 @@ class ChildDetailPage extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 'allowance.activity.recent'.tr(),
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             TextButton(
-                              onPressed: () => context.push(AppRouterName.walletChildTransactionsPath(state.childId)),
+                              onPressed: () => context.push(
+                                AppRouterName.walletChildTransactionsPath(
+                                  state.childId,
+                                ),
+                              ),
                               child: Text('allowance.activity.seeAll'.tr()),
                             ),
                           ],
                         ),
-                        for (final item in state.transactions.take(kDetailRecentActivityCount))
+                        for (final item in state.transactions.take(
+                          kDetailRecentActivityCount,
+                        ))
                           ActivityTile(key: ValueKey(item.id), item: item),
                       ],
                     ),
@@ -374,12 +479,16 @@ class ChildDetailPage extends StatelessWidget {
                 const SizedBox(height: AppConstants.spacingMd),
                 Card(
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: ListTile(
                     leading: const Icon(Icons.tune, color: AppColors.primary),
                     title: Text('allowance.settings.title'.tr()),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(AppRouterName.walletChildSettingsPath(state.childId)),
+                    onTap: () => context.push(
+                      AppRouterName.walletChildSettingsPath(state.childId),
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppConstants.spacingSm),
@@ -387,7 +496,11 @@ class ChildDetailPage extends StatelessWidget {
                   onPressed: busy ? null : () => _unlink(context, state),
                   style: TextButton.styleFrom(foregroundColor: AppColors.error),
                   icon: const Icon(Icons.link_off),
-                  label: Text('allowance.unlink.action'.tr(namedArgs: {'name': state.name})),
+                  label: Text(
+                    'allowance.unlink.action'.tr(
+                      namedArgs: {'name': state.name},
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -410,7 +523,10 @@ class _PendingRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppConstants.spacingMd),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -424,7 +540,8 @@ class _PendingRequestCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: () => context.push(AppRouterName.walletRequestPath(request.id)),
+              onPressed: () =>
+                  context.push(AppRouterName.walletRequestPath(request.id)),
               child: Text('allowance.detail.answer'.tr()),
             ),
           ),
@@ -445,7 +562,10 @@ class _Figure extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
         const SizedBox(height: 4),
         child,
       ],

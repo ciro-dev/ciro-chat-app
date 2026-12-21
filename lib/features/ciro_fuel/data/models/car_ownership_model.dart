@@ -28,7 +28,10 @@ class CarOwnershipModel {
     return CarOwnershipRecord(
       id: readString(json['id']),
       ownerId: readString(json['ownerId'], readString(ownerMap?['id'])),
-      carId: readString(json['carId'], readString(carMap?['id'], readString(json['car']))),
+      carId: readString(
+        json['carId'],
+        readString(carMap?['id'], readString(json['car'])),
+      ),
       category: FuelEnumCodec.ownership(json['category']),
       updatedAt:
           readDate(json['updatedAt']) ??

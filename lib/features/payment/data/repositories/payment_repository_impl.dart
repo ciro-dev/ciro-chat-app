@@ -9,12 +9,28 @@ class PaymentRepositoryImpl implements PaymentRepository {
   PaymentRepositoryImpl(this._remoteDataSource);
 
   @override
-  Future<void> payWithWallet(String provider, String tokenData, double amount) async {
+  Future<void> payWithWallet(
+    String provider,
+    String tokenData,
+    double amount,
+  ) async {
     await _remoteDataSource.chargeToken(provider, tokenData, amount);
   }
 
   @override
-  Future<void> payWithCard(String number, String expiryDate, String cvv, String cardHolderName, double amount) async {
-    await _remoteDataSource.chargeCard(number, expiryDate, cvv, cardHolderName, amount);
+  Future<void> payWithCard(
+    String number,
+    String expiryDate,
+    String cvv,
+    String cardHolderName,
+    double amount,
+  ) async {
+    await _remoteDataSource.chargeCard(
+      number,
+      expiryDate,
+      cvv,
+      cardHolderName,
+      amount,
+    );
   }
 }

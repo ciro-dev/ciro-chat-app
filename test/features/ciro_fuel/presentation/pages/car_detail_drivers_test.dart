@@ -115,46 +115,47 @@ void main() {
     });
   }
 
-  testWidgets('statuses: a driver shows categories, invitations show their state', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      owner(
-        drivers: [sara],
-        invites: [
-          invitation(
-            id: 's1',
-            direction: InvitationDirection.sent,
-            counterpart: const Person(id: 'd2', name: 'Omar'),
-          ),
-          invitation(
-            id: 's2',
-            direction: InvitationDirection.sent,
-            status: InvitationStatus.rejected,
-            counterpart: const Person(id: 'd3', name: 'Laila'),
-          ),
-        ],
-      ),
-    );
-    expect(find.textContaining('Private, Business'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('driver-s1')),
-        matching: find.text(tr(const Locale('en'), 'fuel.drivers.pending')),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('driver-s2')),
-        matching: find.text(tr(const Locale('en'), 'fuel.drivers.rejected')),
-      ),
-      findsOneWidget,
-    );
-    // A declined invitation has nothing to cancel.
-    expect(find.byKey(const ValueKey('driver-action-s2')), findsNothing);
-  });
+  testWidgets(
+    'statuses: a driver shows categories, invitations show their state',
+    (tester) async {
+      await pump(
+        tester,
+        owner(
+          drivers: [sara],
+          invites: [
+            invitation(
+              id: 's1',
+              direction: InvitationDirection.sent,
+              counterpart: const Person(id: 'd2', name: 'Omar'),
+            ),
+            invitation(
+              id: 's2',
+              direction: InvitationDirection.sent,
+              status: InvitationStatus.rejected,
+              counterpart: const Person(id: 'd3', name: 'Laila'),
+            ),
+          ],
+        ),
+      );
+      expect(find.textContaining('Private, Business'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('driver-s1')),
+          matching: find.text(tr(const Locale('en'), 'fuel.drivers.pending')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('driver-s2')),
+          matching: find.text(tr(const Locale('en'), 'fuel.drivers.rejected')),
+        ),
+        findsOneWidget,
+      );
+      // A declined invitation has nothing to cancel.
+      expect(find.byKey(const ValueKey('driver-action-s2')), findsNothing);
+    },
+  );
 
   testWidgets('no drivers yet', (tester) async {
     await pump(tester, owner());
@@ -215,7 +216,10 @@ void main() {
   });
 
   testWidgets('a driver sees no drivers section', (tester) async {
-    stub(cubit, CarDetailState(car: car(relation: CarRelation.driver), loaded: true));
+    stub(
+      cubit,
+      CarDetailState(car: car(relation: CarRelation.driver), loaded: true),
+    );
     await pumpUi(
       tester,
       const CarDetailPage(),

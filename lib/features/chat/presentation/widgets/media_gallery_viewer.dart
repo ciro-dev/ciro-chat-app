@@ -220,7 +220,10 @@ class _ThumbnailPlaceholder extends StatelessWidget {
   final Message message;
   final bool showSpinner;
 
-  const _ThumbnailPlaceholder({required this.message, this.showSpinner = false});
+  const _ThumbnailPlaceholder({
+    required this.message,
+    this.showSpinner = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +237,10 @@ class _ThumbnailPlaceholder extends StatelessWidget {
     if (hasLocalThumb) {
       background = Image.file(File(localThumb), fit: BoxFit.contain);
     } else if (hasRemoteThumb) {
-      background = CachedNetworkImage(imageUrl: UrlUtils.resolveMediaUrl(thumbUrl), fit: BoxFit.contain);
+      background = CachedNetworkImage(
+        imageUrl: UrlUtils.resolveMediaUrl(thumbUrl),
+        fit: BoxFit.contain,
+      );
     } else {
       background = const ColoredBox(color: Colors.black);
     }

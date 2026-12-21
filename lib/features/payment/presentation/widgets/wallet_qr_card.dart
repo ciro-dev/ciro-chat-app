@@ -84,7 +84,11 @@ class WalletQrCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               IconButton(
-                icon: const Icon(Icons.copy, color: AppColors.primary, size: 16),
+                icon: const Icon(
+                  Icons.copy,
+                  color: AppColors.primary,
+                  size: 16,
+                ),
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: user.ciroId));
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -139,10 +143,7 @@ class WalletQrCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'wallet.receiveFlow.securePaymentsDesc'.tr(),
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFF8A8A8A),
-            ),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8A8A8A)),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),

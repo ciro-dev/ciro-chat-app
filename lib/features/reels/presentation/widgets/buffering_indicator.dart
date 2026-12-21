@@ -21,7 +21,10 @@ class BufferingIndicator extends StatelessWidget {
           child: SizedBox(
             width: 32,
             height: 32,
-            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white70),
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: Colors.white70,
+            ),
           ),
         );
       },

@@ -128,8 +128,12 @@ class PushNotificationService {
     if (token != null) await _registerToken(token);
 
     _tokenRefreshSub = messaging.onTokenRefresh.listen(_registerToken);
-    _foregroundSub = FirebaseMessaging.onMessage.listen(handleForegroundMessage);
-    _notificationTapSub = FirebaseMessaging.onMessageOpenedApp.listen(handleNotificationTap);
+    _foregroundSub = FirebaseMessaging.onMessage.listen(
+      handleForegroundMessage,
+    );
+    _notificationTapSub = FirebaseMessaging.onMessageOpenedApp.listen(
+      handleNotificationTap,
+    );
 
     // FR-VoIP-12: wake the native call UI when a call push arrives while the app
     // is backgrounded or terminated (separate isolate, U1).
@@ -163,8 +167,9 @@ class PushNotificationService {
   }
 
   Future<void> _initLocalNotifications() async {
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const darwinSettings = DarwinInitializationSettings();
     const initSettings = InitializationSettings(
       android: androidSettings,
@@ -180,7 +185,9 @@ class PushNotificationService {
         } else if (payload.startsWith(_fuelPayloadPrefix)) {
           _navigateToFuelPayload(payload);
         } else if (payload.startsWith('status:')) {
-          navigateToStatusReaction(payload.substring('status:'.length)).ignore();
+          navigateToStatusReaction(
+            payload.substring('status:'.length),
+          ).ignore();
         } else if (payload.startsWith('reel:') ||
             payload.startsWith('reelProfile:') ||
             payload.startsWith('reelOwnProfile:')) {
@@ -194,7 +201,8 @@ class PushNotificationService {
     if (Platform.isAndroid) {
       await _localNotifications
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(
             const AndroidNotificationChannel(
               'ciro_chat_messages',
@@ -205,7 +213,8 @@ class PushNotificationService {
           );
       await _localNotifications
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(
             const AndroidNotificationChannel(
               allowanceChannelId,
@@ -216,7 +225,8 @@ class PushNotificationService {
           );
       await _localNotifications
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(
             const AndroidNotificationChannel(
               fuelChannelId,
@@ -266,7 +276,9 @@ class PushNotificationService {
             priority: Priority.high,
             tag: 'allowance:$childId',
           ),
-          iOS: DarwinNotificationDetails(threadIdentifier: 'allowance:$childId'),
+          iOS: DarwinNotificationDetails(
+            threadIdentifier: 'allowance:$childId',
+          ),
         ),
         payload: '$_allowancePayloadPrefix${jsonEncode(data)}',
       );
@@ -396,7 +408,9 @@ class PushNotificationService {
         type == 'reelLike' ||
         type == 'reelMention' ||
         type == 'reelRejected') {
-      navigateToReelsNotification(_reelsNotificationPayload(type!, message.data)).ignore();
+      navigateToReelsNotification(
+        _reelsNotificationPayload(type!, message.data),
+      ).ignore();
       return;
     }
     final roomId = message.data['roomId'] as String?;
@@ -431,7 +445,9 @@ class PushNotificationService {
 
   Future<void> _navigateToAllowancePayload(String payload) async {
     try {
-      final decoded = jsonDecode(payload.substring(_allowancePayloadPrefix.length));
+      final decoded = jsonDecode(
+        payload.substring(_allowancePayloadPrefix.length),
+      );
       if (decoded is! Map) return;
       await navigateToAllowanceNotification(Map<String, dynamic>.from(decoded));
     } catch (e) {

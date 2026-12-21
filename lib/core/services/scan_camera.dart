@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Offset, Size;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show DeviceOrientation;
 import 'package:injectable/injectable.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 
@@ -45,9 +47,15 @@ abstract interface class FrameSource {
 @lazySingleton
 class ScanCamera implements FrameSource {
   CameraController? _controller;
+  final ValueNotifier<CameraController?> _live = ValueNotifier(null);
   Future<void>? _opening;
   StreamController<CameraImage>? _frames;
   bool _firstFrameLogged = false;
+
+  /// The zoom range of [_zoomRangeOf], read once per controller.
+  CameraController? _zoomRangeOf;
+  double _minZoom = 1;
+  double _maxZoom = 1;
 
   /// Test seams. Production code never changes these.
   @visibleForTesting
@@ -69,6 +77,19 @@ class ScanCamera implements FrameSource {
   }
 
   bool get isOpen => _controller?.value.isInitialized ?? false;
+
+  /// The open controller, or null while the camera is closed. The preview
+  /// listens to it, so it never builds on a closed camera: the screen keeps
+  /// its scanning state while the app is in the background, and on the
+  /// 2026-12-19 iPhone test a rebuild then threw "used before open()".
+  ValueListenable<CameraController?> get live => _live;
+
+  /// The preview's size on the portrait screen (the sensor reports
+  /// landscape sizes); null while the camera is closed.
+  Size? get portraitPreviewSize {
+    final size = _controller?.value.previewSize;
+    return size == null ? null : Size(size.height, size.width);
+  }
 
   /// Orientation of the sensor in degrees (0 before [open]).
   @override
@@ -131,8 +152,68 @@ class ScanCamera implements FrameSource {
       }
       throw ScanCameraUnavailable(e.description ?? e.code);
     }
+    await _configure(controller);
     _controller = controller;
+    _live.value = controller;
     _firstFrameLogged = false;
+  }
+
+  /// Sets up a new camera; one that can't do a step still opens.
+  ///
+  /// 1. The capture orientation is locked to portrait (R53). The screens are
+  ///    portrait, and on iOS the frames and the preview otherwise turn with
+  ///    the phone: on the dashboard steps the driver holds it on its side,
+  ///    and the picture must stay as the phone sees it. Android frames are
+  ///    always the sensor's.
+  /// 2. Continuous autofocus and exposure, aimed at the middle of the
+  ///    picture (R52). The iOS plugin never sets the focus mode itself, and
+  ///    the device keeps the last point of interest, so each new camera
+  ///    starts here.
+  Future<void> _configure(CameraController c) async {
+    await _try(
+      'capture orientation',
+      () => c.lockCaptureOrientation(DeviceOrientation.portraitUp),
+    );
+    await _try('focus mode', () => c.setFocusMode(FocusMode.auto));
+    await _try('exposure mode', () => c.setExposureMode(ExposureMode.auto));
+    if (c.value.focusPointSupported) {
+      await _try('focus point', () => c.setFocusPoint(null));
+    }
+    if (c.value.exposurePointSupported) {
+      await _try('exposure point', () => c.setExposurePoint(null));
+    }
+  }
+
+  /// Focuses and meters at [point] of the preview, from (0, 0) at the top
+  /// left to (1, 1) at the bottom right, as a tap on the preview asks (R52).
+  /// The focus stays continuous around that point. Returns false when the
+  /// camera is closed or can't focus on a point.
+  Future<bool> focusAt(Offset point) async {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return false;
+    final p = Offset(
+      point.dx.clamp(0.0, 1.0).toDouble(),
+      point.dy.clamp(0.0, 1.0).toDouble(),
+    );
+    var focused = false;
+    if (c.value.focusPointSupported) {
+      focused = await _try('focus point', () => c.setFocusPoint(p));
+    }
+    if (c.value.exposurePointSupported) {
+      await _try('exposure point', () => c.setExposurePoint(p));
+    }
+    return focused;
+  }
+
+  /// Runs [call], logging instead of throwing; true when it worked.
+  Future<bool> _try(String what, Future<void> Function() call) async {
+    try {
+      await call();
+      return true;
+    } catch (e) {
+      debugPrint('[ScanCamera] $what: $e');
+      return false;
+    }
   }
 
   /// Raw preview frames. **Single subscription.** Cancelling it stops the
@@ -201,6 +282,34 @@ class ScanCamera implements FrameSource {
     await c.setFlashMode(on ? FlashMode.torch : FlashMode.off);
   }
 
+  /// The largest zoom the open camera allows; 1 when it is closed.
+  Future<double> maxZoom() async {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return 1;
+    await _readZoomRange(c);
+    return _maxZoom;
+  }
+
+  /// Sets the zoom, clamped to the camera's range, and returns the zoom set.
+  /// A no-op returning 1 when the camera is closed.
+  Future<double> setZoom(double zoom) async {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return 1;
+    await _readZoomRange(c);
+    final z = zoom.clamp(_minZoom, _maxZoom).toDouble();
+    await c.setZoomLevel(z);
+    return z;
+  }
+
+  Future<void> _readZoomRange(CameraController c) async {
+    if (identical(_zoomRangeOf, c)) return;
+    final min = await c.getMinZoomLevel();
+    final max = await c.getMaxZoomLevel();
+    _minZoom = min;
+    _maxZoom = max < min ? min : max;
+    _zoomRangeOf = c;
+  }
+
   /// Stops frames and disposes the controller. Idempotent.
   Future<void> close() async {
     try {
@@ -211,6 +320,8 @@ class ScanCamera implements FrameSource {
     await stopFrames();
     final c = _controller;
     _controller = null;
+    _live.value = null;
+    _zoomRangeOf = null;
     if (c != null) {
       try {
         await c.dispose();

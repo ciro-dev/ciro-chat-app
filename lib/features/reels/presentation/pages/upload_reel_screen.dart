@@ -28,9 +28,14 @@ class UploadReelScreen extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => getIt<UploadCubit>()),
-        BlocProvider(create: (_) => getIt<MentionSuggestionsCubit>()..ensureLoaded()),
+        BlocProvider(
+          create: (_) => getIt<MentionSuggestionsCubit>()..ensureLoaded(),
+        ),
       ],
-      child: _PostDetailsView(videoPath: videoPath, thumbnailPath: thumbnailPath),
+      child: _PostDetailsView(
+        videoPath: videoPath,
+        thumbnailPath: thumbnailPath,
+      ),
     );
   }
 }
@@ -56,10 +61,10 @@ class _PostDetailsViewState extends State<_PostDetailsView> {
 
   void _submit() {
     context.read<UploadCubit>().upload(
-          videoPath: widget.videoPath,
-          thumbnailPath: widget.thumbnailPath,
-          description: _descriptionController.text.trim(),
-        );
+      videoPath: widget.videoPath,
+      thumbnailPath: widget.thumbnailPath,
+      description: _descriptionController.text.trim(),
+    );
   }
 
   @override
@@ -80,7 +85,10 @@ class _PostDetailsViewState extends State<_PostDetailsView> {
             return _UploadProgressView(progress: state.progress);
           }
           if (state.status == UploadStatus.failure) {
-            return _UploadFailureView(message: state.errorMessage, onRetry: _submit);
+            return _UploadFailureView(
+              message: state.errorMessage,
+              onRetry: _submit,
+            );
           }
           return _PostDetailsForm(
             thumbnailPath: widget.thumbnailPath,
@@ -141,7 +149,10 @@ class _PostDetailsForm extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                         child: thumbnailPath == null
                             ? Container(color: Colors.black12)
-                            : Image.file(File(thumbnailPath!), fit: BoxFit.cover),
+                            : Image.file(
+                                File(thumbnailPath!),
+                                fit: BoxFit.cover,
+                              ),
                       ),
                     ),
                   ),

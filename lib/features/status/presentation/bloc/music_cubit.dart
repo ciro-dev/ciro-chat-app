@@ -28,7 +28,9 @@ class MusicCubit extends Cubit<MusicState> {
         category: category,
         page: _currentPage,
       );
-      emit(MusicLoaded(tracks: tracks, hasMore: tracks.length == 20)); // assuming limit 20
+      emit(
+        MusicLoaded(tracks: tracks, hasMore: tracks.length == 20),
+      ); // assuming limit 20
     } catch (e) {
       emit(MusicError(e.toString()));
     }
@@ -40,7 +42,7 @@ class MusicCubit extends Cubit<MusicState> {
 
   Future<void> loadMore() async {
     if (_isLoadingMore || state is! MusicLoaded) return;
-    
+
     final currentState = state as MusicLoaded;
     if (!currentState.hasMore) return;
 
@@ -53,10 +55,12 @@ class MusicCubit extends Cubit<MusicState> {
         category: _currentCategory,
         page: _currentPage,
       );
-      emit(MusicLoaded(
-        tracks: [...currentState.tracks, ...newTracks],
-        hasMore: newTracks.length == 20,
-      ));
+      emit(
+        MusicLoaded(
+          tracks: [...currentState.tracks, ...newTracks],
+          hasMore: newTracks.length == 20,
+        ),
+      );
     } catch (e) {
       // Don't emit error state to preserve existing tracks, maybe show toast
     } finally {
@@ -72,7 +76,7 @@ class MusicCubit extends Cubit<MusicState> {
       // handle playback error
     }
   }
-  
+
   void stopPreview() {
     _audioPlayer.stop();
   }

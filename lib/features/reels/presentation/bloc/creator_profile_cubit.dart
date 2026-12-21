@@ -68,7 +68,7 @@ class CreatorProfileState extends Equatable {
 @injectable
 class CreatorProfileCubit extends Cubit<CreatorProfileState> {
   CreatorProfileCubit(this._repository, this._interactionCubit)
-      : super(const CreatorProfileState());
+    : super(const CreatorProfileState());
 
   final ReelsRepository _repository;
   final ReelsInteractionCubit _interactionCubit;
@@ -81,7 +81,9 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
     result.fold(
       (failure) => emit(state.copyWith(status: CreatorProfileStatus.error)),
       (profile) {
-        emit(state.copyWith(status: CreatorProfileStatus.ready, profile: profile));
+        emit(
+          state.copyWith(status: CreatorProfileStatus.ready, profile: profile),
+        );
         _interactionCubit.seedFollow(
           profile.id,
           following: profile.viewerFollowing,
@@ -96,14 +98,27 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
   /// the backend is also caller-scoped regardless).
   Future<void> loadLikedTab() async {
     if (state.likedTab != null) return;
-    emit(state.copyWith(likedTab: const SelfTabState(status: SelfTabStatus.loading)));
+    emit(
+      state.copyWith(
+        likedTab: const SelfTabState(status: SelfTabStatus.loading),
+      ),
+    );
     final result = await _repository.fetchLiked();
     // The screen may have been popped (cubit closed) while awaiting.
     if (isClosed) return;
     result.fold(
-      (failure) => emit(state.copyWith(likedTab: const SelfTabState(status: SelfTabStatus.error))),
+      (failure) => emit(
+        state.copyWith(
+          likedTab: const SelfTabState(status: SelfTabStatus.error),
+        ),
+      ),
       (page) => emit(
-        state.copyWith(likedTab: SelfTabState(status: SelfTabStatus.ready, videos: page.items)),
+        state.copyWith(
+          likedTab: SelfTabState(
+            status: SelfTabStatus.ready,
+            videos: page.items,
+          ),
+        ),
       ),
     );
   }
@@ -111,14 +126,27 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
   /// Lazily fetches the caller's Saved Videos tab (US8, FR-050).
   Future<void> loadSavedTab() async {
     if (state.savedTab != null) return;
-    emit(state.copyWith(savedTab: const SelfTabState(status: SelfTabStatus.loading)));
+    emit(
+      state.copyWith(
+        savedTab: const SelfTabState(status: SelfTabStatus.loading),
+      ),
+    );
     final result = await _repository.fetchSaved();
     // The screen may have been popped (cubit closed) while awaiting.
     if (isClosed) return;
     result.fold(
-      (failure) => emit(state.copyWith(savedTab: const SelfTabState(status: SelfTabStatus.error))),
+      (failure) => emit(
+        state.copyWith(
+          savedTab: const SelfTabState(status: SelfTabStatus.error),
+        ),
+      ),
       (page) => emit(
-        state.copyWith(savedTab: SelfTabState(status: SelfTabStatus.ready, videos: page.items)),
+        state.copyWith(
+          savedTab: SelfTabState(
+            status: SelfTabStatus.ready,
+            videos: page.items,
+          ),
+        ),
       ),
     );
   }
@@ -130,15 +158,27 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
     if (state.repostedTab != null) return;
     final userId = state.profile?.id;
     if (userId == null) return;
-    emit(state.copyWith(repostedTab: const SelfTabState(status: SelfTabStatus.loading)));
+    emit(
+      state.copyWith(
+        repostedTab: const SelfTabState(status: SelfTabStatus.loading),
+      ),
+    );
     final result = await _repository.fetchReposted(userId: userId);
     // The screen may have been popped (cubit closed) while awaiting.
     if (isClosed) return;
     result.fold(
-      (failure) =>
-          emit(state.copyWith(repostedTab: const SelfTabState(status: SelfTabStatus.error))),
+      (failure) => emit(
+        state.copyWith(
+          repostedTab: const SelfTabState(status: SelfTabStatus.error),
+        ),
+      ),
       (page) => emit(
-        state.copyWith(repostedTab: SelfTabState(status: SelfTabStatus.ready, videos: page.items)),
+        state.copyWith(
+          repostedTab: SelfTabState(
+            status: SelfTabStatus.ready,
+            videos: page.items,
+          ),
+        ),
       ),
     );
   }

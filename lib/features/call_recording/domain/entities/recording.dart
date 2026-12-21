@@ -64,16 +64,16 @@ class Recording extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        callRoomId,
-        filePath,
-        galleryPath,
-        durationMs,
-        hasVideo,
-        sizeBytes,
-        createdAt,
-        displayName,
-        shareStatus,
-        sharedMessageId,
-      ];
+    id,
+    callRoomId,
+    filePath,
+    galleryPath,
+    durationMs,
+    hasVideo,
+    sizeBytes,
+    createdAt,
+    displayName,
+    shareStatus,
+    sharedMessageId,
+  ];
 }

@@ -95,7 +95,9 @@ class CallRecordingCubit extends Cubit<CallRecordingState> {
   }) async {
     if (state is RecordingActive) return;
 
-    final granted = await PermissionService.requestSingle(Permission.microphone);
+    final granted = await PermissionService.requestSingle(
+      Permission.microphone,
+    );
     if (!granted) {
       emit(const RecordingFailure('Microphone permission denied'));
       return;
@@ -114,11 +116,13 @@ class CallRecordingCubit extends Cubit<CallRecordingState> {
         hasVideo: true,
       );
 
-      emit(RecordingActive(
-        startedAt: DateTime.now(),
-        callRoomId: callRoomId,
-        hasVideo: true,
-      ));
+      emit(
+        RecordingActive(
+          startedAt: DateTime.now(),
+          callRoomId: callRoomId,
+          hasVideo: true,
+        ),
+      );
     } catch (e) {
       emit(RecordingFailure(e.toString()));
     }
@@ -175,13 +179,10 @@ class CallRecordingCubit extends Cubit<CallRecordingState> {
       );
 
       final saveResult = await _repository.save(recording);
-      final saved = saveResult.fold(
-        (f) {
-          emit(RecordingFailure(f.message));
-          return null;
-        },
-        (_) => recording,
-      );
+      final saved = saveResult.fold((f) {
+        emit(RecordingFailure(f.message));
+        return null;
+      }, (_) => recording);
       if (saved == null) return;
 
       emit(RecordingSaved(saved));
@@ -210,7 +211,9 @@ class CallRecordingCubit extends Cubit<CallRecordingState> {
     await _repository.updateShareStatus(recording.id, ShareStatus.uploading);
 
     // 3. Upload file to CDN
-    final uploadResult = await _chatRepository.uploadFile(File(recording.filePath));
+    final uploadResult = await _chatRepository.uploadFile(
+      File(recording.filePath),
+    );
     await uploadResult.fold(
       (failure) async {
         debugPrint('[CallRecordingCubit] upload failed: ${failure.message}');

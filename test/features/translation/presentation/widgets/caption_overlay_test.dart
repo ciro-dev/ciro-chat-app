@@ -21,7 +21,11 @@ void main() {
   late TranslationCubit cubit;
   late int gridBuildCount;
 
-  Caption caption({required String text, required CaptionType type, required int seq}) {
+  Caption caption({
+    required String text,
+    required CaptionType type,
+    required int seq,
+  }) {
     return Caption(
       speakerId: 'sp1',
       text: text,
@@ -48,7 +52,11 @@ void main() {
     cubit = TranslationCubit(repo);
     gridBuildCount = 0;
 
-    whenListen(callCubit, const Stream<CallState>.empty(), initialState: const CallIdle());
+    whenListen(
+      callCubit,
+      const Stream<CallState>.empty(),
+      initialState: const CallIdle(),
+    );
   });
 
   tearDown(() async {
@@ -73,7 +81,10 @@ void main() {
                 },
               ),
               CaptionOverlay(caption: cubit.captionNotifier('sp1')),
-              CaptionBanner(caption: cubit.captionNotifier('sp1'), participants: const []),
+              CaptionBanner(
+                caption: cubit.captionNotifier('sp1'),
+                participants: const [],
+              ),
             ],
           ),
         ),
@@ -108,10 +119,17 @@ void main() {
       expect(gridBuildCount, 1);
 
       // final — also drives the CaptionBanner fallback
-      final finalCaption = caption(text: 'Hola mundo.', type: CaptionType.final_, seq: 3);
+      final finalCaption = caption(
+        text: 'Hola mundo.',
+        type: CaptionType.final_,
+        seq: 3,
+      );
       cubit.captionNotifier('sp1').value = finalCaption;
       await tester.pump();
-      expect(find.text('Hola mundo.'), findsWidgets); // CaptionOverlay and CaptionBanner both have it
+      expect(
+        find.text('Hola mundo.'),
+        findsWidgets,
+      ); // CaptionOverlay and CaptionBanner both have it
       expect(find.text('sp1: Hola mundo.'), findsOneWidget); // CaptionBanner
       expect(gridBuildCount, 1);
     },

@@ -50,8 +50,9 @@ void main() {
   setUp(() {
     cars = _Cars();
     tags = _Tags();
-    when(() => tags.availability())
-        .thenAnswer((_) async => TagAvailability.enabled);
+    when(
+      () => tags.availability(),
+    ).thenAnswer((_) async => TagAvailability.enabled);
     when(() => tags.stop()).thenAnswer((_) async {});
     cubit = CarFormCubit(cars, tags);
   });
@@ -91,10 +92,15 @@ void main() {
   }
 
   bool saveEnabled(WidgetTester tester) =>
-      tester.widget<FilledButton>(find.byKey(const ValueKey('car-save'))).onPressed != null;
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('car-save')))
+          .onPressed !=
+      null;
 
   for (final locale in kLocales) {
-    testWidgets('lays out in ${locale.languageCode} with the plate help', (tester) async {
+    testWidgets('lays out in ${locale.languageCode} with the plate help', (
+      tester,
+    ) async {
       await pump(tester, locale: locale);
       expect(find.text(tr(locale, 'fuel.cars.plate_help')), findsOneWidget);
       expect(saveEnabled(tester), isFalse);
@@ -107,14 +113,23 @@ void main() {
   testWidgets('a plate with a letter KSA does not use says so', (tester) async {
     await pump(tester);
     await type(tester, 'car-plate', 'ABC1234');
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.plate_error.invalid')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.cars.plate_error.invalid')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Latin and Arabic letters together get the mixed-script message', (tester) async {
-    await pump(tester);
-    await type(tester, 'car-plate', 'ABد1234');
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.plate_error.mixedScripts')), findsOneWidget);
-  });
+  testWidgets(
+    'Latin and Arabic letters together get the mixed-script message',
+    (tester) async {
+      await pump(tester);
+      await type(tester, 'car-plate', 'ABد1234');
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.cars.plate_error.mixedScripts')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('an Arabic plate is accepted', (tester) async {
     await pump(tester);
@@ -124,7 +139,9 @@ void main() {
   });
 
   // The server picks the car image from brand and model (API.md §5).
-  testWidgets('there is no photo field; valid fields enable Save', (tester) async {
+  testWidgets('there is no photo field; valid fields enable Save', (
+    tester,
+  ) async {
     await pump(tester);
     expect(find.byKey(const ValueKey('car-photo')), findsNothing);
     expect(find.byKey(const ValueKey('car-photo-button')), findsNothing);
@@ -147,41 +164,61 @@ void main() {
   testWidgets('a tank error shows under the field', (tester) async {
     await pump(tester);
     await type(tester, 'car-tank', '0');
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.errors.tank_range')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.cars.errors.tank_range')),
+      findsOneWidget,
+    );
     await type(tester, 'car-tank', '60.1234');
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.errors.decimals')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.cars.errors.decimals')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('"already registered" keeps what was typed', (tester) async {
-    when(() => cars.addCar(any()))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.plateTaken)));
+    when(() => cars.addCar(any())).thenAnswer(
+      (_) async => left(const FuelFailure(FuelErrorCode.plateTaken)),
+    );
     await pump(tester);
     await fillValid(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('car-save')));
     await tester.tap(find.byKey(const ValueKey('car-save')));
     await tester.pump();
     await tester.pump();
-    expect(find.text(tr(const Locale('en'), 'fuel.errors.plateTaken')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.errors.plateTaken')),
+      findsOneWidget,
+    );
     expect(find.text('abd 1234'), findsOneWidget);
     expect(find.text('Toyota'), findsOneWidget);
-    expect(saveEnabled(tester), isTrue, reason: 'the user can fix the plate and retry');
+    expect(
+      saveEnabled(tester),
+      isTrue,
+      reason: 'the user can fix the plate and retry',
+    );
   });
 
   testWidgets('offline says the save needs a connection', (tester) async {
-    when(() => cars.addCar(any()))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+    when(
+      () => cars.addCar(any()),
+    ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
     await pump(tester);
     await fillValid(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('car-save')));
     await tester.tap(find.byKey(const ValueKey('car-save')));
     await tester.pump();
     await tester.pump();
-    expect(find.text(tr(const Locale('en'), 'fuel.errors.offline')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.errors.offline')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the ownership choice is saved with the draft', (tester) async {
     await pump(tester);
-    await tester.ensureVisible(find.byKey(const ValueKey('ownership-business')));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('ownership-business')),
+    );
     await tester.tap(find.byKey(const ValueKey('ownership-business')));
     await tester.pump();
     expect(cubit.state.draft.ownershipCategory, OwnershipCategory.business);
@@ -190,7 +227,10 @@ void main() {
   testWidgets('edit shows the car and the title says so', (tester) async {
     cubit.startEdit(saved);
     await pump(tester);
-    expect(find.text(tr(const Locale('en'), 'fuel.cars.edit_title')), findsOneWidget);
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.cars.edit_title')),
+      findsOneWidget,
+    );
     expect(find.text('Toyota'), findsOneWidget);
     expect(find.text('ABD1234'), findsOneWidget);
     expect(find.text('60'), findsOneWidget);
@@ -215,23 +255,27 @@ void main() {
     });
 
     for (final locale in kLocales) {
-      testWidgets('the row lays out in ${locale.languageCode}, scan only, no text field',
-          (tester) async {
-        await withNfc(TagAvailability.enabled);
-        await pump(tester, locale: locale);
-        expect(tagRow, findsOneWidget);
-        expect(
-          find.descendant(of: tagRow, matching: find.byType(TextField)),
-          findsNothing,
-          reason: 'the tag is scanned, never typed',
-        );
-        expect(find.byKey(const ValueKey('tag-scan')), findsOneWidget);
-        expectNoRawFuelKeys(tester);
-        expectNoOverflow(tester);
-      });
+      testWidgets(
+        'the row lays out in ${locale.languageCode}, scan only, no text field',
+        (tester) async {
+          await withNfc(TagAvailability.enabled);
+          await pump(tester, locale: locale);
+          expect(tagRow, findsOneWidget);
+          expect(
+            find.descendant(of: tagRow, matching: find.byType(TextField)),
+            findsNothing,
+            reason: 'the tag is scanned, never typed',
+          );
+          expect(find.byKey(const ValueKey('tag-scan')), findsOneWidget);
+          expectNoRawFuelKeys(tester);
+          expectNoOverflow(tester);
+        },
+      );
     }
 
-    testWidgets('a scanned tag shows its last 4 characters only', (tester) async {
+    testWidgets('a scanned tag shows its last 4 characters only', (
+      tester,
+    ) async {
       await withNfc(TagAvailability.enabled);
       when(() => tags.readTagId()).thenAnswer((_) async => uid);
       await pump(tester);
@@ -261,7 +305,9 @@ void main() {
       expect(find.byKey(const ValueKey('tag-nfc-settings')), findsNothing);
     });
 
-    testWidgets('a tag on another car says so and keeps the other fields', (tester) async {
+    testWidgets('a tag on another car says so and keeps the other fields', (
+      tester,
+    ) async {
       await withNfc(TagAvailability.enabled);
       when(() => tags.readTagId()).thenAnswer((_) async => uid);
       when(() => cars.addCar(any())).thenAnswer(
@@ -283,14 +329,23 @@ void main() {
       expect(saveEnabled(tester), isTrue);
     });
 
-    testWidgets('an edited car shows its paired tag with Replace', (tester) async {
+    testWidgets('an edited car shows its paired tag with Replace', (
+      tester,
+    ) async {
       await withNfc(TagAvailability.enabled);
       cubit.startEdit(
         Car(
-          id: 'c1', ownerId: 'o1', relation: CarRelation.owner, brand: 'Toyota',
-          model: 'Camry', licensePlate: 'ABD1234',
-          vehicleCategory: VehicleCategory.sedan, fuelType: FuelType.gasoline95,
-          tankCapacityMl: 60000, hasTag: true, tagSuffix: '9A1B',
+          id: 'c1',
+          ownerId: 'o1',
+          relation: CarRelation.owner,
+          brand: 'Toyota',
+          model: 'Camry',
+          licensePlate: 'ABD1234',
+          vehicleCategory: VehicleCategory.sedan,
+          fuelType: FuelType.gasoline95,
+          tankCapacityMl: 60000,
+          hasTag: true,
+          tagSuffix: '9A1B',
           updatedAt: DateTime.utc(2026),
         ),
       );

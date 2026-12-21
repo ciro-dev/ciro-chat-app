@@ -18,11 +18,13 @@ class CallHistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final missed = record.isMissed;
     final isOutgoing = record.direction == CallDirection.outgoing;
-    
+
     // User request: name should be red ONLY if the other person called (incoming)
     final nameColor = (missed && !isOutgoing) ? Colors.red : Colors.black;
     // Similarly for the arrow to match the name
-    final arrowColor = (missed && !isOutgoing) ? Colors.red : const Color(0xFF4CAF50);
+    final arrowColor = (missed && !isOutgoing)
+        ? Colors.red
+        : const Color(0xFF4CAF50);
     final arrowIcon = isOutgoing ? Icons.call_made : Icons.call_received;
 
     return ListTile(
@@ -35,17 +37,26 @@ class CallHistoryTile extends StatelessWidget {
       ),
       title: Text(
         record.contactName,
-        style: TextStyle(color: nameColor, fontWeight: FontWeight.w500, fontSize: 16),
+        style: TextStyle(
+          color: nameColor,
+          fontWeight: FontWeight.w500,
+          fontSize: 16,
+        ),
       ),
       subtitle: Row(
         children: [
           Icon(arrowIcon, color: arrowColor, size: 16),
           const SizedBox(width: 4),
-          Text(_relativeTime(record.startedAt, context), style: const TextStyle(color: Colors.grey, fontSize: 13)),
+          Text(
+            _relativeTime(record.startedAt, context),
+            style: const TextStyle(color: Colors.grey, fontSize: 13),
+          ),
         ],
       ),
       trailing: Icon(
-        record.callType == CallType.video ? Icons.videocam_outlined : Icons.call_outlined,
+        record.callType == CallType.video
+            ? Icons.videocam_outlined
+            : Icons.call_outlined,
         color: Colors.grey[700],
         size: 26,
       ),
@@ -58,19 +69,22 @@ class CallHistoryTile extends StatelessWidget {
     final now = DateTime.now();
     final hh = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final mm = dt.minute.toString().padLeft(2, '0');
-    
+
     final isArabic = context.locale.languageCode == 'ar';
-    final ampm = dt.hour >= 12 
-        ? (isArabic ? 'م' : 'PM') 
+    final ampm = dt.hour >= 12
+        ? (isArabic ? 'م' : 'PM')
         : (isArabic ? 'ص' : 'AM');
     final time = '$hh:$mm $ampm';
 
-    final isToday = dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    final isToday =
+        dt.year == now.year && dt.month == now.month && dt.day == now.day;
     if (isToday) return '${'calls_today'.tr()} $time';
 
     final yesterday = now.subtract(const Duration(days: 1));
     final isYesterday =
-        dt.year == yesterday.year && dt.month == yesterday.month && dt.day == yesterday.day;
+        dt.year == yesterday.year &&
+        dt.month == yesterday.month &&
+        dt.day == yesterday.day;
     if (isYesterday) return '${'calls_yesterday'.tr()} $time';
 
     return '${dt.month}/${dt.day}/${dt.year} $time';

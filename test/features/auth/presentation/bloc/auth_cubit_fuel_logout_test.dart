@@ -119,11 +119,7 @@ void main() {
   test('logOut clears allowance, then fuel, then deletes the tokens', () async {
     await cubit.logOut();
 
-    verifyInOrder([
-      allowanceLocal.clearAll,
-      fuelLocal.clearAll,
-      repo.logout,
-    ]);
+    verifyInOrder([allowanceLocal.clearAll, fuelLocal.clearAll, repo.logout]);
     expect(cubit.state, isA<Unauthenticated>());
   });
 }

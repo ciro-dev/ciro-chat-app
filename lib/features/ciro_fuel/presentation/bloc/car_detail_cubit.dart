@@ -8,12 +8,12 @@ import '../../domain/entities/car.dart';
 import '../../domain/entities/driver_invitation.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
+import '../../domain/entities/fuel_transaction.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/transaction_item.dart';
 import '../../domain/repositories/cars_repository.dart';
 import '../../domain/repositories/drivers_repository.dart';
 import '../../domain/repositories/fuel_transactions_repository.dart';
-import '../../domain/entities/fuel_transaction.dart';
 
 /// A driver of this car, as the owner sees them (FR-071).
 class DriverEntry extends Equatable {

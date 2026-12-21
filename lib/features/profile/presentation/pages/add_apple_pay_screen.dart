@@ -25,80 +25,80 @@ class AddApplePayScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.apple, color: Colors.black, size: 20),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'Pay',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.black),
-                    onPressed: () => context.pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              const Icon(
-                Icons.credit_card,
-                size: 48,
-                color: Color(0xFF4CA440),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'add_card_apple_pay'.tr(),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'face_id_apple_pay_desc'.tr(),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 32),
-              const Icon(
-                Icons.face,
-                size: 56,
-                color: Color(0xFF4CA440),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'face_id'.tr(),
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Colors.black54,
-                ),
-              ),
-              const SizedBox(height: 16),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.apple,
+                              color: Colors.black,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 4),
+                            const Text(
+                              'Pay',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.black),
+                          onPressed: () => context.pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    const Icon(
+                      Icons.credit_card,
+                      size: 48,
+                      color: Color(0xFF4CA440),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'add_card_apple_pay'.tr(),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'face_id_apple_pay_desc'.tr(),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade600,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    const Icon(Icons.face, size: 56, color: Color(0xFF4CA440)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'face_id'.tr(),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),

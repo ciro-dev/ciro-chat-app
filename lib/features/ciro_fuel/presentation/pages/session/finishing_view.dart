@@ -1,9 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/fuel_failure.dart';
 import '../../widgets/fuel_error_text.dart';
+import '../../widgets/fuel_style.dart';
 
 /// The after step is in and `complete` has not gone through (FR-047). It runs
 /// on entry; **Finish** calls `complete` again after a failure.

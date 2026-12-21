@@ -2,10 +2,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../widgets/fuel_style.dart';
 import '../../bloc/invite_driver_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_page_text.dart';
+import '../../widgets/fuel_style.dart';
 import '../../widgets/person_avatar.dart';
 
 /// Pick one of your Ciro contacts and invite them to the car (R26). The
@@ -38,7 +38,7 @@ class InviteDriverPage extends StatelessWidget {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
                   child: TextField(
                     key: const ValueKey('invite-search'),
                     onChanged: cubit.search,
@@ -48,7 +48,7 @@ class InviteDriverPage extends StatelessWidget {
                       filled: true,
                       fillColor: FuelColors.surface,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(FuelRadius.iconBox),
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -56,7 +56,7 @@ class InviteDriverPage extends StatelessWidget {
                 ),
                 if (state.error != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
                     child: FuelErrorText(state.error!),
                   ),
                 Expanded(
@@ -82,7 +82,7 @@ class InviteDriverPage extends StatelessWidget {
                           ),
                         )
                       : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                          padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
                           itemCount: visible.length,
                           itemBuilder: (context, i) {
                             final c = visible[i];
@@ -93,14 +93,13 @@ class InviteDriverPage extends StatelessWidget {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: FuelColors.surface,
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(
+                                  FuelRadius.card,
+                                ),
                               ),
                               child: Row(
                                 children: [
-                                  PersonAvatar(
-                                    name: c.name,
-                                    url: c.avatarUrl,
-                                  ),
+                                  PersonAvatar(name: c.name, url: c.avatarUrl),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(

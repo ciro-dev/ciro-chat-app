@@ -25,29 +25,46 @@ class PrivacyDropdown extends StatelessWidget {
         onPrivacyChanged(privacy);
       },
       color: Colors.black87,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+      ),
       itemBuilder: (context) => [
         PopupMenuItem(
           value: StatusPrivacy.public,
           child: ListTile(
             leading: const Icon(Icons.public, color: Colors.white),
-            title: Text('status.public'.tr(), style: const TextStyle(color: Colors.white)),
-            subtitle: Text('status.public_desc'.tr(), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            title: Text(
+              'status.public'.tr(),
+              style: const TextStyle(color: Colors.white),
+            ),
+            subtitle: Text(
+              'status.public_desc'.tr(),
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
           ),
         ),
         PopupMenuItem(
           value: StatusPrivacy.private,
           child: ListTile(
             leading: const Icon(Icons.lock, color: Colors.white),
-            title: Text('status.private'.tr(), style: const TextStyle(color: Colors.white)),
-            subtitle: Text('status.private_desc'.tr(), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            title: Text(
+              'status.private'.tr(),
+              style: const TextStyle(color: Colors.white),
+            ),
+            subtitle: Text(
+              'status.private_desc'.tr(),
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
           ),
         ),
         PopupMenuItem(
           value: StatusPrivacy.showOnMap,
           child: ListTile(
             leading: const Icon(Icons.location_on, color: Colors.white),
-            title: Text('status.show_on_map'.tr(), style: const TextStyle(color: Colors.white)),
+            title: Text(
+              'status.show_on_map'.tr(),
+              style: const TextStyle(color: Colors.white),
+            ),
             subtitle: const Text('', style: TextStyle(fontSize: 12)),
           ),
         ),
@@ -62,7 +79,11 @@ class PrivacyDropdown extends StatelessWidget {
         child: Center(
           child: Text(
             _getPrivacyLabel(currentPrivacy),
-            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ),

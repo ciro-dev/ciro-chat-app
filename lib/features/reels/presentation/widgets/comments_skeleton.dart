@@ -40,9 +40,17 @@ class _CommentRowSkeleton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                SkeletonBox(width: 100, height: 12, color: CommentsSkeleton._base),
+                SkeletonBox(
+                  width: 100,
+                  height: 12,
+                  color: CommentsSkeleton._base,
+                ),
                 SizedBox(height: 6),
-                SkeletonBox(width: double.infinity, height: 12, color: CommentsSkeleton._base),
+                SkeletonBox(
+                  width: double.infinity,
+                  height: 12,
+                  color: CommentsSkeleton._base,
+                ),
               ],
             ),
           ),

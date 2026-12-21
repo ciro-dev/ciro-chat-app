@@ -94,7 +94,9 @@ class StatusRepositoryImpl implements StatusRepository {
       }
       final statuses = await localDataSource.getStatuses(isViewed: false);
       final phoneToName = await _getContactPhoneToName();
-      return Right(statuses.map((s) => _resolveContactName(s, phoneToName)).toList());
+      return Right(
+        statuses.map((s) => _resolveContactName(s, phoneToName)).toList(),
+      );
     } catch (e) {
       return Left(CacheFailure(e.toString()));
     }
@@ -105,7 +107,9 @@ class StatusRepositoryImpl implements StatusRepository {
     try {
       final statuses = await localDataSource.getStatuses(isViewed: true);
       final phoneToName = await _getContactPhoneToName();
-      return Right(statuses.map((s) => _resolveContactName(s, phoneToName)).toList());
+      return Right(
+        statuses.map((s) => _resolveContactName(s, phoneToName)).toList(),
+      );
     } catch (e) {
       return Left(CacheFailure(e.toString()));
     }
@@ -212,7 +216,9 @@ class StatusRepositoryImpl implements StatusRepository {
 
   @override
   Future<Either<Failure, void>> uploadStatus(StatusEntity status) async {
-    final clientStatusId = status.clientStatusId.isNotEmpty ? status.clientStatusId : _uuid.v4();
+    final clientStatusId = status.clientStatusId.isNotEmpty
+        ? status.clientStatusId
+        : _uuid.v4();
     try {
       final currentUserId = await authLocalDataSource.getUserId() ?? '';
       final statusModel = StatusModel(
@@ -291,7 +297,9 @@ class StatusRepositoryImpl implements StatusRepository {
   Future<Either<Failure, void>> reply(String statusId, String message) async {
     try {
       final messageJson = await remoteDataSource.reply(statusId, message);
-      await chatLocalDataSource.saveMessage(Message.fromNetworkMap(messageJson));
+      await chatLocalDataSource.saveMessage(
+        Message.fromNetworkMap(messageJson),
+      );
       return const Right(null);
     } catch (e) {
       return Left(ServerFailure(e.toString()));
@@ -309,7 +317,9 @@ class StatusRepositoryImpl implements StatusRepository {
   }
 
   @override
-  Future<Either<Failure, List<StatusViewer>>> getViewers(String statusId) async {
+  Future<Either<Failure, List<StatusViewer>>> getViewers(
+    String statusId,
+  ) async {
     try {
       final viewers = await remoteDataSource.getViewers(statusId);
       return Right(viewers);
@@ -319,18 +329,25 @@ class StatusRepositoryImpl implements StatusRepository {
   }
 
   @override
-  Future<Either<Failure, List<StatusAudienceContact>>> getDefaultAudience() async {
+  Future<Either<Failure, List<StatusAudienceContact>>>
+  getDefaultAudience() async {
     try {
       final contacts = await remoteDataSource.getDefaultAudience();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _kDefaultAudienceCacheKey,
-        jsonEncode(contacts.map((c) => {
-              'userId': c.userId,
-              'name': c.name,
-              'phoneNumber': c.phoneNumber,
-              'avatarUrl': c.avatarUrl,
-            }).toList()),
+        jsonEncode(
+          contacts
+              .map(
+                (c) => {
+                  'userId': c.userId,
+                  'name': c.name,
+                  'phoneNumber': c.phoneNumber,
+                  'avatarUrl': c.avatarUrl,
+                },
+              )
+              .toList(),
+        ),
       );
       return Right(contacts);
     } catch (e) {
@@ -346,7 +363,10 @@ class StatusRepositoryImpl implements StatusRepository {
     if (cached == null) return null;
     try {
       return (jsonDecode(cached) as List<dynamic>)
-          .map((e) => StatusAudienceContactModel.fromJson(e as Map<String, dynamic>))
+          .map(
+            (e) =>
+                StatusAudienceContactModel.fromJson(e as Map<String, dynamic>),
+          )
           .toList();
     } catch (_) {
       return null;
@@ -372,7 +392,8 @@ class StatusRepositoryImpl implements StatusRepository {
       });
 
   @override
-  Stream<({String statusId, StatusViewer viewer})> get statusViewerAddedStream =>
+  Stream<({String statusId, StatusViewer viewer})>
+  get statusViewerAddedStream =>
       remoteDataSource.onStatusViewerAdded.asyncMap((event) async {
         final lookup = await _getContactPhoneToName();
         final resolvedName = lookup[event.viewer.userId] ?? event.viewer.name;
@@ -389,8 +410,8 @@ class StatusRepositoryImpl implements StatusRepository {
       });
 
   @override
-  Stream<({String statusId, StatusReaction reaction})> get statusReactedStream =>
-      remoteDataSource.onStatusReacted;
+  Stream<({String statusId, StatusReaction reaction})>
+  get statusReactedStream => remoteDataSource.onStatusReacted;
 
   @override
   Future<Either<Failure, void>> purgeExpiredStatuses() async {

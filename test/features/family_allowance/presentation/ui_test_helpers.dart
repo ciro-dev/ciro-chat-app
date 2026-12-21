@@ -27,8 +27,12 @@ Map<String, dynamic>? _ar;
 /// The real translation for [key] (dotted path under the JSON root), so a test
 /// asserts the localized text without hard-coding copy.
 String tr(Locale locale, String key, {Map<String, String> args = const {}}) {
-  _en ??= jsonDecode(File('assets/translations/en.json').readAsStringSync()) as Map<String, dynamic>;
-  _ar ??= jsonDecode(File('assets/translations/ar.json').readAsStringSync()) as Map<String, dynamic>;
+  _en ??=
+      jsonDecode(File('assets/translations/en.json').readAsStringSync())
+          as Map<String, dynamic>;
+  _ar ??=
+      jsonDecode(File('assets/translations/ar.json').readAsStringSync())
+          as Map<String, dynamic>;
   dynamic node = locale.languageCode == 'ar' ? _ar : _en;
   for (final part in key.split('.')) {
     node = (node as Map<String, dynamic>)[part];
@@ -38,7 +42,8 @@ String tr(Locale locale, String key, {Map<String, String> args = const {}}) {
   return text;
 }
 
-String errorText(Locale locale, String code) => tr(locale, allowanceErrorKey(code));
+String errorText(Locale locale, String code) =>
+    tr(locale, allowanceErrorKey(code));
 
 /// Pumps [page] with real localization. [extraRoutes] lets a test see where a
 /// tap navigated. Not `pumpAndSettle`: spinners never settle.
@@ -57,14 +62,21 @@ Future<void> pumpUi(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   final home = scaffold ? Scaffold(body: page) : page;
-  final router = GoRouter(routes: [
-    GoRoute(
-      path: '/',
-      builder: (_, __) => providers.isEmpty ? home : MultiBlocProvider(providers: providers, child: home),
-    ),
-    for (final entry in extraRoutes.entries)
-      GoRoute(path: entry.key, builder: (context, __) => entry.value(context)),
-  ]);
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => providers.isEmpty
+            ? home
+            : MultiBlocProvider(providers: providers, child: home),
+      ),
+      for (final entry in extraRoutes.entries)
+        GoRoute(
+          path: entry.key,
+          builder: (context, __) => entry.value(context),
+        ),
+    ],
+  );
   await tester.runAsync(() async {
     await tester.pumpWidget(
       EasyLocalization(
@@ -79,7 +91,9 @@ Future<void> pumpUi(
             supportedLocales: context.supportedLocales,
             localizationsDelegates: context.localizationDelegates,
             builder: (context, app) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
               child: app!,
             ),
           ),
@@ -100,8 +114,18 @@ T stub<T extends BlocBase<S>, S>(T cubit, S state) {
 
 /// A raw translation key on screen means a missing string.
 void expectNoRawKeys(WidgetTester tester) {
-  final raw = find.byWidgetPredicate((w) => w is Text && ((w.data ?? '').startsWith('allowance.') || (w.data ?? '').startsWith('wallet.')));
-  expect(raw, findsNothing, reason: 'untranslated: ${tester.widgetList<Text>(raw).map((t) => t.data).toList()}');
+  final raw = find.byWidgetPredicate(
+    (w) =>
+        w is Text &&
+        ((w.data ?? '').startsWith('allowance.') ||
+            (w.data ?? '').startsWith('wallet.')),
+  );
+  expect(
+    raw,
+    findsNothing,
+    reason:
+        'untranslated: ${tester.widgetList<Text>(raw).map((t) => t.data).toList()}',
+  );
 }
 
 /// No layout overflow (and no other framework exception) while rendering.
@@ -113,7 +137,10 @@ void expectNoOverflow(WidgetTester tester) {
 void expectDirection(WidgetTester tester, Locale locale, {Finder? within}) {
   final finder = within ?? find.byType(Scaffold).first;
   final direction = Directionality.of(tester.element(finder));
-  expect(direction, locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr);
+  expect(
+    direction,
+    locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+  );
 }
 
 /// Code points of icons whose arrow or shape points a direction. Each must
@@ -148,11 +175,13 @@ void expectDirectionalIconsMirror(WidgetTester tester) {
   final icons = tester.widgetList<Icon>(find.byType(Icon));
   for (final icon in icons) {
     final data = icon.icon;
-    if (data == null || !_directionalCodePoints.contains(data.codePoint)) continue;
+    if (data == null || !_directionalCodePoints.contains(data.codePoint))
+      continue;
     expect(
       data.matchTextDirection || icon.textDirection != null,
       isTrue,
-      reason: 'a direction-bearing icon (U+${data.codePoint.toRadixString(16)}) does not mirror in RTL',
+      reason:
+          'a direction-bearing icon (U+${data.codePoint.toRadixString(16)}) does not mirror in RTL',
     );
   }
 }
@@ -160,7 +189,10 @@ void expectDirectionalIconsMirror(WidgetTester tester) {
 /// No text on screen contains [raw] (a backend message that must never be shown).
 void expectNoRawMessage(WidgetTester tester, String raw) {
   final hits = find.byWidgetPredicate(
-    (w) => (w is Text && (w.data ?? w.textSpan?.toPlainText() ?? '').contains(raw)) || (w is RichText && w.text.toPlainText().contains(raw)),
+    (w) =>
+        (w is Text &&
+            (w.data ?? w.textSpan?.toPlainText() ?? '').contains(raw)) ||
+        (w is RichText && w.text.toPlainText().contains(raw)),
   );
   expect(hits, findsNothing, reason: 'raw backend text leaked to the UI');
   expect(find.textContaining(raw), findsNothing);

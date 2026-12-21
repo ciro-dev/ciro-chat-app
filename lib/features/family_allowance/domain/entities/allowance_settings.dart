@@ -44,7 +44,8 @@ class AllowanceSettings extends Equatable {
       perPurchaseMax: perPurchaseMax ?? this.perPurchaseMax,
       blockedCategories: blockedCategories ?? this.blockedCategories,
       alwaysBlockedCategories: alwaysBlockedCategories,
-      purchaseNotifications: purchaseNotifications ?? this.purchaseNotifications,
+      purchaseNotifications:
+          purchaseNotifications ?? this.purchaseNotifications,
       nextPayoutDate: nextPayoutDate,
       updatedAt: updatedAt,
     );
@@ -52,15 +53,15 @@ class AllowanceSettings extends Equatable {
 
   @override
   List<Object?> get props => [
-        childId,
-        monthlyAmount,
-        payoutDay,
-        dailyLimit,
-        perPurchaseMax,
-        blockedCategories,
-        alwaysBlockedCategories,
-        purchaseNotifications,
-        nextPayoutDate,
-        updatedAt,
-      ];
+    childId,
+    monthlyAmount,
+    payoutDay,
+    dailyLimit,
+    perPurchaseMax,
+    blockedCategories,
+    alwaysBlockedCategories,
+    purchaseNotifications,
+    nextPayoutDate,
+    updatedAt,
+  ];
 }

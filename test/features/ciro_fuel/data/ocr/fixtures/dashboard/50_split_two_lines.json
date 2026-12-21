@@ -1,0 +1,26 @@
+{
+ "source": "2026-12-18 laptop test (R50): the same LCD returned as two lines on one row, 15 misread as I5",
+ "lines": [
+  {
+   "text": "0482",
+   "box": {
+    "l": 150,
+    "t": 120,
+    "r": 215,
+    "b": 150
+   }
+  },
+  {
+   "text": "I5km",
+   "box": {
+    "l": 225,
+    "t": 122,
+    "r": 280,
+    "b": 150
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 48215
+ }
+}

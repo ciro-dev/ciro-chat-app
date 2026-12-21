@@ -80,36 +80,60 @@ void main() {
     log.clear();
     repo = MockRepo();
     fuelLocal = MockFuelLocal();
-    when(() => fuelLocal.clearAll()).thenAnswer((_) async => log.add('7b FuelLocalDataSource.clearAll'));
+    when(
+      () => fuelLocal.clearAll(),
+    ).thenAnswer((_) async => log.add('7b FuelLocalDataSource.clearAll'));
     cubit = AuthCubit(repo, MockLocal(), fuelLocal);
 
     final recording = register<CallRecordingCubit>(MockRecording());
-    when(() => (recording as MockRecording).state).thenReturn(const RecordingIdle());
+    when(
+      () => (recording as MockRecording).state,
+    ).thenReturn(const RecordingIdle());
     final chat = register<ChatCubit>(MockChat()) as MockChat;
     when(() => chat.reset()).thenAnswer((_) => log.add('1 ChatCubit.reset'));
     final call = register<CallCubit>(MockCall()) as MockCall;
-    when(() => call.reset()).thenAnswer((_) async => log.add('2 CallCubit.reset'));
+    when(
+      () => call.reset(),
+    ).thenAnswer((_) async => log.add('2 CallCubit.reset'));
     final map = register<MapCubit>(MockMap()) as MockMap;
     when(() => map.reset()).thenAnswer((_) async {});
     final feed = register<ReelsFeedBloc>(MockReelsFeed()) as MockReelsFeed;
     when(() => feed.resetForLogout()).thenAnswer((_) {});
-    final interaction = register<ReelsInteractionCubit>(MockReelsInteraction()) as MockReelsInteraction;
+    final interaction =
+        register<ReelsInteractionCubit>(MockReelsInteraction())
+            as MockReelsInteraction;
     when(() => interaction.reset()).thenAnswer((_) {});
 
     sync = register<AllowanceRealtimeSync>(MockSync()) as MockSync;
-    when(() => sync.stop()).thenAnswer((_) => log.add('2b AllowanceRealtimeSync.stop'));
+    when(
+      () => sync.stop(),
+    ).thenAnswer((_) => log.add('2b AllowanceRealtimeSync.stop'));
     actions = register<NotificationActionService>(MockActions()) as MockActions;
-    when(() => actions.stop()).thenAnswer((_) => log.add('2c NotificationActionService.stop'));
+    when(
+      () => actions.stop(),
+    ).thenAnswer((_) => log.add('2c NotificationActionService.stop'));
     socket = register<SocketService>(MockSocket()) as MockSocket;
-    when(() => socket.disconnect()).thenAnswer((_) => log.add('3 SocketService.disconnect'));
+    when(
+      () => socket.disconnect(),
+    ).thenAnswer((_) => log.add('3 SocketService.disconnect'));
     push = register<PushNotificationService>(MockPush()) as MockPush;
-    when(() => push.dispose()).thenAnswer((_) async => log.add('4 PushNotificationService.dispose'));
+    when(
+      () => push.dispose(),
+    ).thenAnswer((_) async => log.add('4 PushNotificationService.dispose'));
     watch = register<WatchSessionService>(MockWatch()) as MockWatch;
-    when(() => watch.revokeAndClear()).thenAnswer((_) async => log.add('5 WatchSessionService.revokeAndClear'));
+    when(
+      () => watch.revokeAndClear(),
+    ).thenAnswer((_) async => log.add('5 WatchSessionService.revokeAndClear'));
     chatLocal = register<ChatLocalDataSource>(MockChatLocal()) as MockChatLocal;
-    when(() => chatLocal.clearAllData()).thenAnswer((_) async => log.add('6 ChatLocalDataSource.clearAllData'));
-    allowanceLocal = register<AllowanceLocalDataSource>(MockAllowanceLocal()) as MockAllowanceLocal;
-    when(() => allowanceLocal.clearAll()).thenAnswer((_) async => log.add('7 AllowanceLocalDataSource.clearAll'));
+    when(
+      () => chatLocal.clearAllData(),
+    ).thenAnswer((_) async => log.add('6 ChatLocalDataSource.clearAllData'));
+    allowanceLocal =
+        register<AllowanceLocalDataSource>(MockAllowanceLocal())
+            as MockAllowanceLocal;
+    when(
+      () => allowanceLocal.clearAll(),
+    ).thenAnswer((_) async => log.add('7 AllowanceLocalDataSource.clearAll'));
 
     when(() => repo.logout()).thenAnswer((_) async {
       log.add('8 AuthLocalDataSource.deleteTokens');
@@ -123,45 +147,78 @@ void main() {
 
   int at(String step) => log.indexWhere((e) => e.startsWith(step));
 
-  test('the allowance and watch steps sit exactly where constitution V-A (1.4.0) puts them', () async {
-    await cubit.logOut();
+  test(
+    'the allowance and watch steps sit exactly where constitution V-A (1.4.0) puts them',
+    () async {
+      await cubit.logOut();
 
-    expect(cubit.state, isA<Unauthenticated>());
-    // 3 → 4 → 5 → 6 → 7 → 8, with the new steps 5 and 7 in their places.
-    final order = ['3 ', '4 ', '5 ', '6 ', '7 ', '8 '].map(at).toList();
-    expect(order, everyElement(isNonNegative), reason: 'every step ran: $log');
-    expect([...order]..sort(), order, reason: 'in the mandated order: $log');
-    expect(at('1 '), lessThan(at('3 ')));
-    expect(at('2 '), lessThan(at('3 ')));
-  });
+      expect(cubit.state, isA<Unauthenticated>());
+      // 3 → 4 → 5 → 6 → 7 → 8, with the new steps 5 and 7 in their places.
+      final order = ['3 ', '4 ', '5 ', '6 ', '7 ', '8 '].map(at).toList();
+      expect(
+        order,
+        everyElement(isNonNegative),
+        reason: 'every step ran: $log',
+      );
+      expect([...order]..sort(), order, reason: 'in the mandated order: $log');
+      expect(at('1 '), lessThan(at('3 ')));
+      expect(at('2 '), lessThan(at('3 ')));
+    },
+  );
 
-  test('WatchSessionService.revokeAndClear runs after PushNotificationService.dispose and before any local data is wiped', () async {
-    await cubit.logOut();
-    expect(at('5 '), greaterThan(at('4 ')));
-    expect(at('5 '), lessThan(at('6 ')));
-    expect(at('5 '), lessThan(at('7 ')));
-    // It needs the access token, so it must also run before the credentials go.
-    expect(at('5 '), lessThan(at('8 ')));
-  });
+  test(
+    'WatchSessionService.revokeAndClear runs after PushNotificationService.dispose and before any local data is wiped',
+    () async {
+      await cubit.logOut();
+      expect(at('5 '), greaterThan(at('4 ')));
+      expect(at('5 '), lessThan(at('6 ')));
+      expect(at('5 '), lessThan(at('7 ')));
+      // It needs the access token, so it must also run before the credentials go.
+      expect(at('5 '), lessThan(at('8 ')));
+    },
+  );
 
-  test('AllowanceLocalDataSource.clearAll runs right after ChatLocalDataSource.clearAllData and before the credentials are deleted', () async {
-    await cubit.logOut();
-    expect(at('7 '), equals(at('6 ') + 1));
-    expect(at('7 '), lessThan(at('8 ')));
-  });
+  test(
+    'AllowanceLocalDataSource.clearAll runs right after ChatLocalDataSource.clearAllData and before the credentials are deleted',
+    () async {
+      await cubit.logOut();
+      expect(at('7 '), equals(at('6 ') + 1));
+      expect(at('7 '), lessThan(at('8 ')));
+    },
+  );
 
-  test('the realtime listeners and notification-action service are stopped before the socket disconnects', () async {
-    await cubit.logOut();
-    expect(at('2b '), lessThan(at('3 ')));
-    expect(at('2c '), lessThan(at('3 ')));
-  });
+  test(
+    'the realtime listeners and notification-action service are stopped before the socket disconnects',
+    () async {
+      await cubit.logOut();
+      expect(at('2b '), lessThan(at('3 ')));
+      expect(at('2c '), lessThan(at('3 ')));
+    },
+  );
 
-  test('even if the watch step throws, the data wipe and credential deletion still run', () async {
-    when(() => watch.revokeAndClear()).thenThrow(StateError('bridge exploded'));
-    await cubit.logOut();
-    expect(cubit.state, isA<Unauthenticated>());
-    expect(at('6 '), isNonNegative, reason: 'chat data must still be wiped: $log');
-    expect(at('7 '), isNonNegative, reason: 'allowance data must still be wiped: $log');
-    expect(at('8 '), isNonNegative, reason: 'credentials must still be deleted: $log');
-  });
+  test(
+    'even if the watch step throws, the data wipe and credential deletion still run',
+    () async {
+      when(
+        () => watch.revokeAndClear(),
+      ).thenThrow(StateError('bridge exploded'));
+      await cubit.logOut();
+      expect(cubit.state, isA<Unauthenticated>());
+      expect(
+        at('6 '),
+        isNonNegative,
+        reason: 'chat data must still be wiped: $log',
+      );
+      expect(
+        at('7 '),
+        isNonNegative,
+        reason: 'allowance data must still be wiped: $log',
+      );
+      expect(
+        at('8 '),
+        isNonNegative,
+        reason: 'credentials must still be deleted: $log',
+      );
+    },
+  );
 }

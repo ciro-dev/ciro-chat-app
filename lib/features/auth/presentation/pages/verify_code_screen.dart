@@ -77,7 +77,9 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                 builder: (context, constraints) {
                   return SingleChildScrollView(
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
                       child: IntrinsicHeight(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -92,9 +94,9 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                                 color: Colors.black,
                               ),
                             ),
-          
+
                             SizedBox(height: 12.resH),
-          
+
                             // Subtitle Text Block
                             RichText(
                               textAlign: TextAlign.center,
@@ -104,7 +106,8 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                                 ),
                                 children: [
                                   const TextSpan(
-                                    text: 'Please enter the code we just send to\n',
+                                    text:
+                                        'Please enter the code we just send to\n',
                                   ),
                                   TextSpan(
                                     text: 'Phone number ',
@@ -122,9 +125,9 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                                 ],
                               ),
                             ),
-          
+
                             SizedBox(height: 48.resH),
-          
+
                             // OTP Entry Field
                             Pinput(
                               length: 6,
@@ -152,9 +155,9 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                                 ],
                               ),
                             ),
-          
+
                             SizedBox(height: 48.resH),
-          
+
                             // Resend Row
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -178,16 +181,16 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                                 ),
                               ],
                             ),
-          
+
                             const Spacer(),
-          
+
                             // Primary Button
                             PrimaryButton(
                               isLoading: isLoading,
                               onPressed: _onVerify,
                               text: 'Verify',
                             ),
-          
+
                             SizedBox(height: 16.resH),
                           ],
                         ),

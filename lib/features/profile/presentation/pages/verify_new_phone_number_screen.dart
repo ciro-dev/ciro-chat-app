@@ -14,10 +14,12 @@ class VerifyNewPhoneNumberScreen extends StatefulWidget {
   const VerifyNewPhoneNumberScreen({super.key, required this.phoneNumber});
 
   @override
-  State<VerifyNewPhoneNumberScreen> createState() => _VerifyNewPhoneNumberScreenState();
+  State<VerifyNewPhoneNumberScreen> createState() =>
+      _VerifyNewPhoneNumberScreenState();
 }
 
-class _VerifyNewPhoneNumberScreenState extends State<VerifyNewPhoneNumberScreen> {
+class _VerifyNewPhoneNumberScreenState
+    extends State<VerifyNewPhoneNumberScreen> {
   String _pin = '';
 
   void _onVerify() {
@@ -36,16 +38,16 @@ class _VerifyNewPhoneNumberScreenState extends State<VerifyNewPhoneNumberScreen>
   }
 
   void _onResend() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('profile_verify_phone_resent'.tr())),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('profile_verify_phone_resent'.tr())));
   }
 
   @override
   Widget build(BuildContext context) {
     final defaultPinTheme = PinTheme(
       width: 50.resW, // Fit 6 digits
-      height: 56.resH, 
+      height: 56.resH,
       textStyle: AppTypography.headline2,
       decoration: BoxDecoration(
         color: Colors.white,
@@ -93,9 +95,7 @@ class _VerifyNewPhoneNumberScreenState extends State<VerifyNewPhoneNumberScreen>
                     fontSize: 16,
                   ),
                   children: [
-                    TextSpan(
-                      text: 'profile_verify_phone_subtitle_1'.tr(),
-                    ),
+                    TextSpan(text: 'profile_verify_phone_subtitle_1'.tr()),
                     TextSpan(
                       text: 'profile_verify_phone_subtitle_2'.tr(),
                       style: AppTypography.body1.copyWith(

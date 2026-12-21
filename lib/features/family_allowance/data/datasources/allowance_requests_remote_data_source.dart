@@ -12,22 +12,34 @@ class AllowanceRequestsRemoteDataSource {
 
   final AllowanceApi _api;
 
-  Future<AllowanceRequestModel> create(Money amount, RequestReason reason, RequestSource source) async {
-    final data = await _api.post('/allowance-requests', body: {
-      'amountHalalas': amount.halalas,
-      'reason': reason.wireName,
-      'source': source.wireName,
-    });
+  Future<AllowanceRequestModel> create(
+    Money amount,
+    RequestReason reason,
+    RequestSource source,
+  ) async {
+    final data = await _api.post(
+      '/allowance-requests',
+      body: {
+        'amountHalalas': amount.halalas,
+        'reason': reason.wireName,
+        'source': source.wireName,
+      },
+    );
     return AllowanceRequestModel.fromJson(AllowanceApi.requireMap(data));
   }
 
   Future<RequestPageModel> listMine({String? cursor, int? limit}) async {
-    final data = await _api.get('/allowance-requests/me', query: _query(cursor: cursor, limit: limit));
+    final data = await _api.get(
+      '/allowance-requests/me',
+      query: _query(cursor: cursor, limit: limit),
+    );
     return RequestPageModel.fromJson(AllowanceApi.requireMap(data));
   }
 
   Future<AllowanceRequestModel> cancel(String id) async {
-    final data = await _api.post('/allowance-requests/${Uri.encodeComponent(id)}/cancel');
+    final data = await _api.post(
+      '/allowance-requests/${Uri.encodeComponent(id)}/cancel',
+    );
     return AllowanceRequestModel.fromJson(AllowanceApi.requireMap(data));
   }
 
@@ -39,12 +51,20 @@ class AllowanceRequestsRemoteDataSource {
   }) async {
     final data = await _api.get(
       '/allowance-requests',
-      query: _query(status: pending ? 'pending' : 'resolved', cursor: cursor, limit: limit),
+      query: _query(
+        status: pending ? 'pending' : 'resolved',
+        cursor: cursor,
+        limit: limit,
+      ),
     );
     return RequestPageModel.fromJson(AllowanceApi.requireMap(data));
   }
 
-  Future<ApproveResultModel> approve(String id, Money amount, {String? note}) async {
+  Future<ApproveResultModel> approve(
+    String id,
+    Money amount, {
+    String? note,
+  }) async {
     final data = await _api.post(
       '/allowance-requests/${Uri.encodeComponent(id)}/approve',
       body: {
@@ -61,12 +81,18 @@ class AllowanceRequestsRemoteDataSource {
       body: {if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
     );
     final map = AllowanceApi.requireMap(data);
-    return AllowanceRequestModel.fromJson(AllowanceApi.requireMap(map['request']));
+    return AllowanceRequestModel.fromJson(
+      AllowanceApi.requireMap(map['request']),
+    );
   }
 
-  static Map<String, dynamic> _query({String? status, String? cursor, int? limit}) => {
-        if (status != null) 'status': status,
-        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
-        if (limit != null) 'limit': limit,
-      };
+  static Map<String, dynamic> _query({
+    String? status,
+    String? cursor,
+    int? limit,
+  }) => {
+    if (status != null) 'status': status,
+    if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    if (limit != null) 'limit': limit,
+  };
 }

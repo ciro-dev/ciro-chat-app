@@ -23,7 +23,11 @@ class IdentityVerificationSuccessScreen extends StatelessWidget {
         ),
         iconTheme: const IconThemeData(color: Colors.black),
         leading: IconButton(
-          icon: Icon(context.locale.languageCode == 'ar' ? Icons.arrow_forward : Icons.arrow_back),
+          icon: Icon(
+            context.locale.languageCode == 'ar'
+                ? Icons.arrow_forward
+                : Icons.arrow_back,
+          ),
           onPressed: () => context.pop(),
         ),
       ),
@@ -52,9 +56,16 @@ class IdentityVerificationSuccessScreen extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('edit'.tr(), style: const TextStyle(color: Colors.black54)),
+                      Text(
+                        'edit'.tr(),
+                        style: const TextStyle(color: Colors.black54),
+                      ),
                       const SizedBox(width: 4),
-                      Icon(Icons.edit_outlined, size: 16, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 16,
+                        color: Colors.grey.shade600,
+                      ),
                     ],
                   ),
                 ),
@@ -89,10 +100,7 @@ class IdentityVerificationSuccessScreen extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: Colors.black45,
-            fontSize: 16,
-          ),
+          style: const TextStyle(color: Colors.black45, fontSize: 16),
         ),
         Text(
           value,
@@ -112,10 +120,7 @@ class IdentityVerificationSuccessScreen extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: Colors.black45,
-            fontSize: 16,
-          ),
+          style: const TextStyle(color: Colors.black45, fontSize: 16),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -127,7 +132,11 @@ class IdentityVerificationSuccessScreen extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle_outline, color: Color(0xFF4CA440), size: 16),
+              const Icon(
+                Icons.check_circle_outline,
+                color: Color(0xFF4CA440),
+                size: 16,
+              ),
               const SizedBox(width: 4),
               Text(
                 status,

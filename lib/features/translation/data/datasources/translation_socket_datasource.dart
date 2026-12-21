@@ -23,7 +23,10 @@ class TranslationSocketDataSource {
   }
 
   void unsubscribe({required String roomId, required String speakerId}) {
-    _socketService.emitTranslationUnsubscribe(roomId: roomId, speakerId: speakerId);
+    _socketService.emitTranslationUnsubscribe(
+      roomId: roomId,
+      speakerId: speakerId,
+    );
   }
 
   void changeLanguage({
@@ -39,7 +42,12 @@ class TranslationSocketDataSource {
   }
 
   set onSubscribed(
-    void Function(String speakerId, String targetLanguage, int remainingSeconds)? cb,
+    void Function(
+      String speakerId,
+      String targetLanguage,
+      int remainingSeconds,
+    )?
+    cb,
   ) {
     _socketService.onTranslationSubscribed = cb;
   }
@@ -52,7 +60,9 @@ class TranslationSocketDataSource {
     _socketService.onTranslationDenied = cb;
   }
 
-  set onUnavailable(void Function(String speakerId, String reason, bool transient)? cb) {
+  set onUnavailable(
+    void Function(String speakerId, String reason, bool transient)? cb,
+  ) {
     _socketService.onTranslationUnavailable = cb;
   }
 

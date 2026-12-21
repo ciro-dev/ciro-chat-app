@@ -52,7 +52,9 @@ class ReelsPlayerPool {
     for (final index in window) {
       if (_players.containsKey(index)) continue;
       final player = Player(
-        configuration: PlayerConfiguration(bufferSize: ReelsConstants.playerBufferSizeBytes),
+        configuration: PlayerConfiguration(
+          bufferSize: ReelsConstants.playerBufferSizeBytes,
+        ),
       );
       _players[index] = player;
       _controllers[index] = VideoController(player);
@@ -65,8 +67,8 @@ class ReelsPlayerPool {
         player
             .open(Media(reels[index].videoUrl), play: index == currentIndex)
             .catchError((Object error, StackTrace _) {
-          if (_players[index] == player) onOpenError?.call(index, error);
-        }),
+              if (_players[index] == player) onOpenError?.call(index, error);
+            }),
       );
     }
 
@@ -102,26 +104,32 @@ class ReelsPlayerPool {
     _errorSubs[index] = errorSub;
 
     unawaited(
-      player.stream.buffering.firstWhere((buffering) => !buffering).timeout(
-        ReelsConstants.bufferingTimeout,
-        onTimeout: () {
-          if (_players[index] == player) {
-            onOpenError?.call(index, 'Timed out waiting for video to buffer');
-          }
-          return true;
-        },
-      ).then((_) {
-        // The video left the buffering state at least once, proving it can
-        // load — stop treating further `error` messages as fatal from here
-        // on. mpv's error stream can emit transient, self-recovering
-        // diagnostics during normal playback (e.g. a brief network blip);
-        // without this, one of those would retroactively flag an
-        // already-working video as failed.
-        if (_errorSubs[index] == errorSub) {
-          _errorSubs.remove(index);
-        }
-        unawaited(errorSub.cancel());
-      }),
+      player.stream.buffering
+          .firstWhere((buffering) => !buffering)
+          .timeout(
+            ReelsConstants.bufferingTimeout,
+            onTimeout: () {
+              if (_players[index] == player) {
+                onOpenError?.call(
+                  index,
+                  'Timed out waiting for video to buffer',
+                );
+              }
+              return true;
+            },
+          )
+          .then((_) {
+            // The video left the buffering state at least once, proving it can
+            // load — stop treating further `error` messages as fatal from here
+            // on. mpv's error stream can emit transient, self-recovering
+            // diagnostics during normal playback (e.g. a brief network blip);
+            // without this, one of those would retroactively flag an
+            // already-working video as failed.
+            if (_errorSubs[index] == errorSub) {
+              _errorSubs.remove(index);
+            }
+            unawaited(errorSub.cancel());
+          }),
     );
   }
 

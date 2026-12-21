@@ -2,7 +2,7 @@
 class NumberToken {
   const NumberToken(this.text, this.start, this.end);
 
-  /// The digits with their inner separators, e.g. `152,340` or `44.72`.
+  /// The digits with their inner separators, e.g. `152,340` or `38.45`.
   final String text;
 
   /// Offsets in the (normalised) line the token was found in.
@@ -25,7 +25,7 @@ class NumberToken {
 }
 
 /// A decimal read as an integer count of 10^-[decimals] units, so no floating
-/// point is involved (`44.72` → units 4472, decimals 2).
+/// point is involved (`38.45` → units 3845, decimals 2).
 class DecimalValue {
   const DecimalValue(this.units, this.decimals, {required this.hadPoint});
 
@@ -145,6 +145,10 @@ class NumberNormalizer {
 
   static String _mapConfusions(String s) =>
       s.split('').map((c) => _confusions[c] ?? c).join();
+
+  /// Maps every letter-for-digit confusion in [s], with no 60 % rule. For
+  /// callers that already know [s] is a number (R50).
+  static String mapConfusions(String s) => _mapConfusions(s);
 
   /// Digits first, then confusions: the form the parsers work on.
   static String normalizeLine(String line) =>

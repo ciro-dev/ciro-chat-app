@@ -57,7 +57,10 @@ class InviteFriendScreen extends StatelessWidget {
               ),
               child: Text(
                 'invite_share_link'.tr(),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -75,7 +78,10 @@ class InviteFriendScreen extends StatelessWidget {
               ),
               child: Text(
                 'invite_share_via_ciro'.tr(),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
             const SizedBox(height: 24),

@@ -153,9 +153,14 @@ class _MoreOptionsSheetState extends State<_MoreOptionsSheet> {
               bloc: cubit,
               selector: (state) => state.saves[widget.reel.id] ?? false,
               builder: (context, saved) {
-                final tint = saved ? AppColors.primary : AppColors.textSecondary;
+                final tint = saved
+                    ? AppColors.primary
+                    : AppColors.textSecondary;
                 return ListTile(
-                  leading: Icon(saved ? Icons.bookmark : Icons.bookmark_border, color: tint),
+                  leading: Icon(
+                    saved ? Icons.bookmark : Icons.bookmark_border,
+                    color: tint,
+                  ),
                   title: Text(
                     saved ? 'reels.saved'.tr() : 'reels.save'.tr(),
                     style: AppTypography.body1.copyWith(color: tint),
@@ -187,7 +192,10 @@ class _MoreOptionsSheetState extends State<_MoreOptionsSheet> {
               )
             else
               ListTile(
-                leading: const Icon(Icons.flag_outlined, color: AppColors.error),
+                leading: const Icon(
+                  Icons.flag_outlined,
+                  color: AppColors.error,
+                ),
                 title: Text(
                   'reels.report_menu'.tr(),
                   style: AppTypography.body1.copyWith(color: AppColors.error),

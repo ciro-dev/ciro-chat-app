@@ -85,7 +85,8 @@ class _SubtitleOverlayWidgetState extends State<SubtitleOverlayWidget> {
                 final cap = captions[index];
                 final isInterim = cap.type == CaptionType.interim;
                 // Show speaker label only when the speaker changes — chat style.
-                final showLabel = index == 0 ||
+                final showLabel =
+                    index == 0 ||
                     captions[index - 1].speakerId != cap.speakerId;
 
                 return Padding(
@@ -112,8 +113,9 @@ class _SubtitleOverlayWidgetState extends State<SubtitleOverlayWidget> {
                         cap.text,
                         style: TextStyle(
                           color: isInterim ? Colors.white70 : Colors.white,
-                          fontStyle:
-                              isInterim ? FontStyle.italic : FontStyle.normal,
+                          fontStyle: isInterim
+                              ? FontStyle.italic
+                              : FontStyle.normal,
                           fontSize: 15,
                           height: 1.4,
                         ),

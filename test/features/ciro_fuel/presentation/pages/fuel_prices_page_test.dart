@@ -12,7 +12,8 @@ import 'package:mocktail/mocktail.dart';
 
 import '../fuel_ui_test_helpers.dart';
 
-class _MockCubit extends MockCubit<FuelPricesState> implements FuelPricesCubit {}
+class _MockCubit extends MockCubit<FuelPricesState>
+    implements FuelPricesCubit {}
 
 void main() {
   setUpAll(() {
@@ -56,10 +57,20 @@ void main() {
   );
 
   for (final locale in kLocales) {
-    testWidgets('five types with two decimals in ${locale.languageCode}', (tester) async {
-      await pump(tester, FuelPricesState(prices: prices, loaded: true), locale: locale);
+    testWidgets('five types with two decimals in ${locale.languageCode}', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        FuelPricesState(prices: prices, loaded: true),
+        locale: locale,
+      );
       for (final t in FuelType.values) {
-        expect(find.byKey(ValueKey('price-${t.name}')), findsOneWidget, reason: t.name);
+        expect(
+          find.byKey(ValueKey('price-${t.name}')),
+          findsOneWidget,
+          reason: t.name,
+        );
       }
       expect(find.byKey(const ValueKey('prices-updated')), findsOneWidget);
       expectNoRawFuelKeys(tester);
@@ -69,7 +80,11 @@ void main() {
   }
 
   testWidgets('shows each price with 2 decimals', (tester) async {
-    await pump(tester, FuelPricesState(prices: prices, loaded: true), textScale: 1);
+    await pump(
+      tester,
+      FuelPricesState(prices: prices, loaded: true),
+      textScale: 1,
+    );
     expect(find.textContaining('2.18'), findsOneWidget);
     expect(find.textContaining('2.33'), findsOneWidget);
     expect(find.textContaining('2.70'), findsOneWidget);
@@ -77,7 +92,9 @@ void main() {
     expect(find.textContaining('1.04'), findsOneWidget);
   });
 
-  testWidgets('a price that is not a whole halala keeps its 3 decimals', (tester) async {
+  testWidgets('a price that is not a whole halala keeps its 3 decimals', (
+    tester,
+  ) async {
     await pump(
       tester,
       FuelPricesState(
@@ -95,39 +112,50 @@ void main() {
   });
 
   testWidgets('"last updated" is the server\'s updatedAt', (tester) async {
-    await pump(tester, FuelPricesState(prices: prices, loaded: true), textScale: 1);
+    await pump(
+      tester,
+      FuelPricesState(prices: prices, loaded: true),
+      textScale: 1,
+    );
     expect(find.textContaining('May 1, 2026'), findsOneWidget);
   });
 
   testWidgets('prices not set: the plain message with Retry', (tester) async {
     await pump(
       tester,
-      const FuelPricesState(loaded: true, error: FuelErrorCode.pricesUnavailable),
+      const FuelPricesState(
+        loaded: true,
+        error: FuelErrorCode.pricesUnavailable,
+      ),
       textScale: 1,
     );
     expect(find.byKey(const ValueKey('prices-error')), findsOneWidget);
-    expect(find.text('Fuel prices are not available right now. Try again later.'), findsOneWidget);
+    expect(
+      find.text('Fuel prices are not available right now. Try again later.'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('prices-retry')));
     verify(() => cubit.refresh()).called(1);
   });
 
-  testWidgets('offline with cached prices keeps them and says when they were synced', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      FuelPricesState(
-        prices: prices,
-        loaded: true,
-        error: FuelErrorCode.offline,
-        syncedAt: DateTime.now().subtract(const Duration(hours: 3)),
-      ),
-      textScale: 1,
-    );
-    expect(find.byKey(const ValueKey('price-diesel')), findsOneWidget);
-    expect(find.byKey(const ValueKey('prices-last-synced')), findsOneWidget);
-    expect(find.byKey(const ValueKey('prices-error')), findsNothing);
-  });
+  testWidgets(
+    'offline with cached prices keeps them and says when they were synced',
+    (tester) async {
+      await pump(
+        tester,
+        FuelPricesState(
+          prices: prices,
+          loaded: true,
+          error: FuelErrorCode.offline,
+          syncedAt: DateTime.now().subtract(const Duration(hours: 3)),
+        ),
+        textScale: 1,
+      );
+      expect(find.byKey(const ValueKey('price-diesel')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prices-last-synced')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prices-error')), findsNothing);
+    },
+  );
 
   testWidgets('loading shows a spinner', (tester) async {
     await pump(tester, const FuelPricesState());

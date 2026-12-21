@@ -59,7 +59,9 @@ class TranslationDataChannelDataSource {
 
       final model = CaptionModel.fromJson(Map<String, dynamic>.from(decoded));
       if (model == null) {
-        debugPrint('[TranslationDSrc] Dropped malformed caption — raw: $rawText');
+        debugPrint(
+          '[TranslationDSrc] Dropped malformed caption — raw: $rawText',
+        );
         return;
       }
 

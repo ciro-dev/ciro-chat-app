@@ -51,9 +51,11 @@ class ChatContactsSynced extends ChatState {
 class ChatRoomActive extends ChatState {
   final String roomId;
   final List<Message> messages;
+
   /// IDs of users blocked by the current user. Part of state so the UI
   /// rebuilds reactively via [BlocBuilder] without any [ValueNotifier].
   final List<String> blockedUserIds;
+
   /// FR-018: Pagination state for infinite scroll.
   final bool isLoadingMore;
   final bool hasMoreMessages;
@@ -86,7 +88,13 @@ class ChatRoomActive extends ChatState {
   }
 
   @override
-  List<Object> get props => [roomId, messages, blockedUserIds, isLoadingMore, hasMoreMessages];
+  List<Object> get props => [
+    roomId,
+    messages,
+    blockedUserIds,
+    isLoadingMore,
+    hasMoreMessages,
+  ];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

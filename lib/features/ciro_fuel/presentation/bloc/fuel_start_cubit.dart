@@ -5,9 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
+import '../../domain/repositories/cars_repository.dart';
 import '../../domain/repositories/fuel_session_repository.dart';
 import '../../domain/repositories/stations_repository.dart';
 import '../../domain/rules/car_qr_payload.dart';
@@ -42,12 +44,16 @@ final class StartChecking extends FuelStartState {
 }
 
 final class StartReady extends FuelStartState {
-  const StartReady(this.availability);
+  const StartReady(this.availability, {this.assignedCar});
 
   final TagAvailability availability;
 
+  /// The driver's only fuelable car, shown before the tap (PU-013, R42);
+  /// `null` with none or more than one. The tag still decides the car.
+  final Car? assignedCar;
+
   @override
-  List<Object?> get props => [availability];
+  List<Object?> get props => [availability, assignedCar];
 }
 
 /// Waiting for the driver to tap the car tag.
@@ -101,29 +107,77 @@ final class StartStarted extends FuelStartState {
 /// [setOwnerBalance].
 @injectable
 class FuelStartCubit extends Cubit<FuelStartState> {
-  FuelStartCubit(this._tags, this._position, this._sessions, this._stations)
-    : super(const StartChecking());
+  FuelStartCubit(
+    this._tags,
+    this._position,
+    this._sessions,
+    this._stations,
+    this._cars,
+  ) : super(const StartChecking());
 
   final CarTagReader _tags;
   final CurrentPositionReader _position;
   final FuelSessionRepository _sessions;
   final StationsRepository _stations;
+  final CarsRepository _cars;
 
   TagAvailability _availability = TagAvailability.unsupported;
   int? _balanceHalalas;
   bool _busy = false;
+  Car? _assignedCar;
 
   /// The owner's wallet balance in halalas, or `null` when not known.
   void setOwnerBalance(int? halalas) => _balanceHalalas = halalas;
 
   Future<void> init() async {
-    _availability = await _tags.availability();
-    if (!isClosed) emit(StartReady(_availability));
+    final (availability, assigned) = await (
+      _tags.availability(),
+      _findAssignedCar(),
+    ).wait;
+    _availability = availability;
+    _assignedCar = assigned;
+    // A tap may have started, or the session opened, while this ran: only
+    // the start choices are refreshed.
+    if (!isClosed && _showsChoices) emit(_ready());
   }
 
-  /// Re-checks NFC (after the driver came back from Settings).
+  StartReady _ready() => StartReady(_availability, assignedCar: _assignedCar);
+
+  /// The states a fresh NFC check may replace: the start choices, and the
+  /// location explanation the driver may fix in Settings.
+  bool get _showsChoices => switch (state) {
+    StartChecking() || StartReady() || StartLocationProblem() => true,
+    _ => false,
+  };
+
+  /// The cached cars, owned and driven: the one active car with a tag, or
+  /// `null`. A cache that fails or stays silent gives `null`.
+  Future<Car?> _findAssignedCar() async {
+    Future<List<Car>> firstOf(Stream<List<Car>> Function() watch) async {
+      try {
+        return await watch().first.timeout(const Duration(seconds: 2));
+      } catch (e) {
+        return const [];
+      }
+    }
+
+    final (owned, driven) = await (
+      firstOf(_cars.watchOwnedCars),
+      firstOf(_cars.watchDrivingCars),
+    ).wait;
+    final byId = <String, Car>{
+      for (final c in [...owned, ...driven])
+        if (c.isActive && c.hasTag) c.id: c,
+    };
+    return byId.length == 1 ? byId.values.single : null;
+  }
+
+  /// Re-checks NFC when the app comes back (from Settings). On iPhone the NFC
+  /// sheet itself makes the app inactive and then resumed, often after the
+  /// tap already opened the session: that session must stay on screen, so
+  /// nothing but the start choices is ever refreshed.
   Future<void> recheck() async {
-    if (_busy) return;
+    if (_busy || !_showsChoices) return;
     await init();
   }
 
@@ -136,7 +190,7 @@ class FuelStartCubit extends Cubit<FuelStartState> {
       if (isClosed) return;
       if (id == null) {
         // A cancel or timeout is not an error.
-        emit(StartReady(_availability));
+        emit(_ready());
         return;
       }
       await _begin(id);
@@ -223,7 +277,7 @@ class FuelStartCubit extends Cubit<FuelStartState> {
 
   /// Back to the start choices (after an error).
   void reset() {
-    if (!isClosed) emit(StartReady(_availability));
+    if (!isClosed) emit(_ready());
   }
 
   Future<void> onAppPaused() => _tags.stop();

@@ -129,7 +129,9 @@ class _ShareLocationFab extends StatelessWidget {
                   Icon(
                     isGhost
                         ? Icons.visibility_off
-                        : (state.isSharing ? Icons.location_on : Icons.location_off),
+                        : (state.isSharing
+                              ? Icons.location_on
+                              : Icons.location_off),
                     color: Colors.white,
                     size: 22,
                   ),

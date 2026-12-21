@@ -33,19 +33,28 @@ void main() {
         expect(FuelEnumCodec.fuelType(FuelEnumCodec.fuelTypeToWire(t)), t);
       }
       for (final t in VehicleCategory.values) {
-        expect(FuelEnumCodec.vehicleCategory(FuelEnumCodec.vehicleCategoryToWire(t)), t);
+        expect(
+          FuelEnumCodec.vehicleCategory(FuelEnumCodec.vehicleCategoryToWire(t)),
+          t,
+        );
       }
       for (final t in OwnershipCategory.values) {
         expect(FuelEnumCodec.ownership(FuelEnumCodec.ownershipToWire(t)), t);
       }
       for (final t in SessionStatus.values) {
-        expect(FuelEnumCodec.sessionStatus(FuelEnumCodec.sessionStatusToWire(t)), t);
+        expect(
+          FuelEnumCodec.sessionStatus(FuelEnumCodec.sessionStatusToWire(t)),
+          t,
+        );
       }
       for (final t in RejectionReason.values) {
         expect(FuelEnumCodec.rejection(FuelEnumCodec.rejectionToWire(t)), t);
       }
       for (final t in PaymentStatus.values) {
-        expect(FuelEnumCodec.paymentStatus(FuelEnumCodec.paymentStatusToWire(t)), t);
+        expect(
+          FuelEnumCodec.paymentStatus(FuelEnumCodec.paymentStatusToWire(t)),
+          t,
+        );
       }
       for (final t in InvitationStatus.values) {
         expect(FuelEnumCodec.invitation(FuelEnumCodec.invitationToWire(t)), t);
@@ -54,16 +63,37 @@ void main() {
 
     test('wire spellings match the backend', () {
       expect(FuelEnumCodec.fuelTypeToWire(FuelType.gasoline91), 'gasoline_91');
-      expect(FuelEnumCodec.vehicleCategoryToWire(VehicleCategory.pickupTruck), 'pickup_truck');
-      expect(FuelEnumCodec.vehicleCategoryToWire(VehicleCategory.commercialVan), 'commercial_van');
-      expect(FuelEnumCodec.sessionStatusToWire(SessionStatus.tagScanned), 'nfc-scanned');
-      expect(FuelEnumCodec.rejectionToWire(RejectionReason.litersExceedTank), 'fuel-volume-exceeds-tank-capacity');
+      expect(
+        FuelEnumCodec.vehicleCategoryToWire(VehicleCategory.pickupTruck),
+        'pickup_truck',
+      );
+      expect(
+        FuelEnumCodec.vehicleCategoryToWire(VehicleCategory.commercialVan),
+        'commercial_van',
+      );
+      expect(
+        FuelEnumCodec.sessionStatusToWire(SessionStatus.tagScanned),
+        'nfc-scanned',
+      );
+      expect(
+        FuelEnumCodec.rejectionToWire(RejectionReason.litersExceedTank),
+        'fuel-volume-exceeds-tank-capacity',
+      );
     });
 
     test('the API.md §2.2 values are known', () {
-      expect(FuelEnumCodec.sessionStatus('manual-review-pending'), SessionStatus.manualReviewPending);
-      expect(FuelEnumCodec.rejection('fuel-volume-exceeds-tank-space'), RejectionReason.litersExceedTankSpace);
-      expect(FuelEnumCodec.rejection('manual-review-rejected'), RejectionReason.manualReviewRejected);
+      expect(
+        FuelEnumCodec.sessionStatus('manual-review-pending'),
+        SessionStatus.manualReviewPending,
+      );
+      expect(
+        FuelEnumCodec.rejection('fuel-volume-exceeds-tank-space'),
+        RejectionReason.litersExceedTankSpace,
+      );
+      expect(
+        FuelEnumCodec.rejection('manual-review-rejected'),
+        RejectionReason.manualReviewRejected,
+      );
       expect(FuelEnumCodec.invitation('expired'), InvitationStatus.expired);
     });
 
@@ -75,13 +105,31 @@ void main() {
 
     test('failure reason: absent is null, unknown is unknown', () {
       expect(FuelEnumCodec.failureReason(null), isNull);
-      expect(FuelEnumCodec.failureReason('INSUFFICIENT_BALANCE'), PaymentFailureReason.insufficientBalance);
-      for (final w in ['WALLET_FROZEN', 'LEDGER_REJECTED', 'INVALID_AMOUNT', 'MAX_ATTEMPTS']) {
-        expect(FuelEnumCodec.failureReason(w), PaymentFailureReason.transferError, reason: w);
+      expect(
+        FuelEnumCodec.failureReason('INSUFFICIENT_BALANCE'),
+        PaymentFailureReason.insufficientBalance,
+      );
+      for (final w in [
+        'WALLET_FROZEN',
+        'LEDGER_REJECTED',
+        'INVALID_AMOUNT',
+        'MAX_ATTEMPTS',
+      ]) {
+        expect(
+          FuelEnumCodec.failureReason(w),
+          PaymentFailureReason.transferError,
+          reason: w,
+        );
       }
       // What older builds wrote into the cache still reads back.
-      expect(FuelEnumCodec.failureReason('insufficient_balance'), PaymentFailureReason.insufficientBalance);
-      expect(FuelEnumCodec.failureReason('transfer_error'), PaymentFailureReason.transferError);
+      expect(
+        FuelEnumCodec.failureReason('insufficient_balance'),
+        PaymentFailureReason.insufficientBalance,
+      );
+      expect(
+        FuelEnumCodec.failureReason('transfer_error'),
+        PaymentFailureReason.transferError,
+      );
       expect(FuelEnumCodec.failureReason('???'), PaymentFailureReason.unknown);
     });
   });

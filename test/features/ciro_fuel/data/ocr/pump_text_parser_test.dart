@@ -5,13 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'ocr_fixture_loader.dart';
 
 OcrSnapshot snap(List<String> lines, {int height = 60}) => OcrSnapshot([
-      for (var i = 0; i < lines.length; i++)
-        OcrLine(
-          lines[i],
-          IntRect(20, 20 + i * (height + 20), 20 + 18 * lines[i].length,
-              20 + i * (height + 20) + height),
-        ),
-    ]);
+  for (var i = 0; i < lines.length; i++)
+    OcrLine(
+      lines[i],
+      IntRect(
+        20,
+        20 + i * (height + 20),
+        20 + 18 * lines[i].length,
+        20 + i * (height + 20) + height,
+      ),
+    ),
+]);
 
 void main() {
   const parser = PumpTextParser();
@@ -29,12 +33,21 @@ void main() {
         } else {
           expect(got, isNotNull, reason: f.source);
           expect(got!.litersMl, f.expected!['litersMl'], reason: 'liters');
-          expect(got.litersDecimals, f.expected!['litersDecimals'],
-              reason: 'liters decimals');
-          expect(got.unitPriceMilli, f.expected!['unitPriceMilli'],
-              reason: 'price');
-          expect(got.totalHalalas, f.expected!['totalHalalas'],
-              reason: 'total');
+          expect(
+            got.litersDecimals,
+            f.expected!['litersDecimals'],
+            reason: 'liters decimals',
+          );
+          expect(
+            got.unitPriceMilli,
+            f.expected!['unitPriceMilli'],
+            reason: 'price',
+          );
+          expect(
+            got.totalHalalas,
+            f.expected!['totalHalalas'],
+            reason: 'total',
+          );
         }
       });
     }
@@ -85,8 +98,10 @@ void main() {
     });
 
     test('3-decimal liters are accepted, 4 are not', () {
-      expect(parser.parse(snap(['SALE 104.20', 'LITRES 44.7234', 'PRICE 2.33'])),
-          isNull);
+      expect(
+        parser.parse(snap(['SALE 104.20', 'LITRES 44.7234', 'PRICE 2.33'])),
+        isNull,
+      );
     });
   });
 
@@ -106,8 +121,10 @@ void main() {
 
   group('FR-043', () {
     test('2.335 is never a candidate', () {
-      expect(parser.parse(snap(['SALE 104.31', 'LITRES 44.72', 'PRICE 2.335'])),
-          isNull);
+      expect(
+        parser.parse(snap(['SALE 104.31', 'LITRES 44.72', 'PRICE 2.335'])),
+        isNull,
+      );
     });
 
     test('2.330 counts as 233 halalas', () {
@@ -118,19 +135,27 @@ void main() {
 
   group('plausibility', () {
     test('price above 9.99 is not a candidate', () {
-      expect(parser.parse(snap(['SALE 104.20', 'LITRES 4.20', 'PRICE 24.80'])),
-          isNull);
+      expect(
+        parser.parse(snap(['SALE 104.20', 'LITRES 4.20', 'PRICE 24.80'])),
+        isNull,
+      );
     });
 
     test('liters above 300 are not a candidate', () {
-      expect(parser.parse(snap(['SALE 1000.00', 'LITRES 450.00', 'PRICE 2.33'])),
-          isNull);
+      expect(
+        parser.parse(snap(['SALE 1000.00', 'LITRES 450.00', 'PRICE 2.33'])),
+        isNull,
+      );
     });
 
     test('limits: 0.50 SAR/L and 9.99 SAR/L are fine', () {
-      final low = parser.parse(snap(['SALE 10.00', 'LITRES 20.00', 'PRICE 0.50']));
+      final low = parser.parse(
+        snap(['SALE 10.00', 'LITRES 20.00', 'PRICE 0.50']),
+      );
       expect(low?.unitPriceMilli, 500);
-      final high = parser.parse(snap(['SALE 99.90', 'LITRES 10.00', 'PRICE 9.99']));
+      final high = parser.parse(
+        snap(['SALE 99.90', 'LITRES 10.00', 'PRICE 9.99']),
+      );
       expect(high?.unitPriceMilli, 9990);
     });
   });
@@ -143,7 +168,9 @@ void main() {
 
   test('stacked layout is total, liters, price', () {
     final c = parser.parse(snap(['104.20', '44.72', '2.33']));
-    expect((c?.totalHalalas, c?.litersMl, c?.unitPriceMilli),
-        (10420, 44720, 2330));
+    expect(
+      (c?.totalHalalas, c?.litersMl, c?.unitPriceMilli),
+      (10420, 44720, 2330),
+    );
   });
 }

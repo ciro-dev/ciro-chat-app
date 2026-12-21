@@ -53,8 +53,13 @@ class MinimizedCallController {
         contactName: contactName,
         isVideo: isVideo,
         onExpand: () => _restore(
-            contactName, isVideo, livekitUrl, livekitToken, startedAt,
-            groupRoomId: groupRoomId),
+          contactName,
+          isVideo,
+          livekitUrl,
+          livekitToken,
+          startedAt,
+          groupRoomId: groupRoomId,
+        ),
         onEnd: () => getIt<CallCubit>().endCall(),
       ),
     );
@@ -68,8 +73,13 @@ class MinimizedCallController {
   }
 
   void _restore(
-      String name, bool isVideo, String url, String token, DateTime startedAt,
-      {String? groupRoomId}) {
+    String name,
+    bool isVideo,
+    String url,
+    String token,
+    DateTime startedAt, {
+    String? groupRoomId,
+  }) {
     final room = _room;
     _callSub?.cancel();
     _callSub = null;
@@ -82,10 +92,10 @@ class MinimizedCallController {
     // Group calls restore into the group screen; 1:1 (voice/video) into the
     // VideoCallScreen. Reusing the room preserves the live media state.
     if (groupRoomId != null && groupRoomId.isNotEmpty) {
-      ctx.push('/group_call/$groupRoomId', extra: {
-        'externalRoom': room,
-        'callStartedAt': startedAt,
-      });
+      ctx.push(
+        '/group_call/$groupRoomId',
+        extra: {'externalRoom': room, 'callStartedAt': startedAt},
+      );
       return;
     }
     ctx.push(
@@ -270,7 +280,9 @@ class _MinimizedCallWindowState extends State<MinimizedCallWindow> {
                             ),
                             const SizedBox(height: 8),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
                               child: Text(
                                 widget.contactName,
                                 maxLines: 1,
@@ -298,8 +310,11 @@ class _MinimizedCallWindowState extends State<MinimizedCallWindow> {
                             color: Color(0xFFE53935),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.call_end,
-                              color: Colors.white, size: 16),
+                          child: const Icon(
+                            Icons.call_end,
+                            color: Colors.white,
+                            size: 16,
+                          ),
                         ),
                       ),
                     ),

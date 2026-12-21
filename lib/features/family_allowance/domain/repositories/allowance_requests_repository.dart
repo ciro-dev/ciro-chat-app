@@ -16,7 +16,11 @@ abstract class AllowanceRequestsRepository {
 
   /// Child: send one request. A `REQUEST_ALREADY_PENDING` failure carries the
   /// pending request in `ServerFailure.data`, and it is also cached.
-  Future<Either<Failure, AllowanceRequest>> create(Money amount, RequestReason reason, RequestSource source);
+  Future<Either<Failure, AllowanceRequest>> create(
+    Money amount,
+    RequestReason reason,
+    RequestSource source,
+  );
 
   Future<Either<Failure, RequestPage>> refreshMine({String? cursor});
 
@@ -25,12 +29,22 @@ abstract class AllowanceRequestsRepository {
 
   /// Parent: loads one list into the cache. `pending` also replaces cached
   /// pending rows that the server no longer lists as pending.
-  Future<Either<Failure, RequestPage>> refreshForParent({required bool pending, String? cursor});
+  Future<Either<Failure, RequestPage>> refreshForParent({
+    required bool pending,
+    String? cursor,
+  });
 
   /// Parent: full amount = the request amount; partial is 0 < x < amount.
-  Future<Either<Failure, ApproveResult>> approve(String requestId, Money amount, {String? note});
+  Future<Either<Failure, ApproveResult>> approve(
+    String requestId,
+    Money amount, {
+    String? note,
+  });
 
-  Future<Either<Failure, AllowanceRequest>> decline(String requestId, {String? note});
+  Future<Either<Failure, AllowanceRequest>> decline(
+    String requestId, {
+    String? note,
+  });
 
   /// A cached request by id, or null.
   Future<AllowanceRequest?> getCachedRequest(String requestId);

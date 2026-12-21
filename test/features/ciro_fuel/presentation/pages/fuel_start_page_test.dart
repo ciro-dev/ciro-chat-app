@@ -6,6 +6,9 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_session.da
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/station.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/pages/start/fuel_start_page.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/fuel_assets.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/fuel_style.dart';
+import 'package:camera/camera.dart' show CameraPreview;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,6 +88,108 @@ void main() {
     expect(find.byKey(const ValueKey('tap-prompt')), findsNothing);
     expect(find.byKey(const ValueKey('nfc-settings')), findsNothing);
     expect(find.byKey(const ValueKey('scan-qr')), findsOneWidget);
+  });
+
+  group('the prototype layout (PU-010–PU-013)', () {
+    final camry = Car(
+      id: 'c1',
+      ownerId: 'd1',
+      relation: CarRelation.driver,
+      brand: 'Toyota',
+      model: 'Camry',
+      licensePlate: 'ABC1234',
+      vehicleCategory: VehicleCategory.sedan,
+      fuelType: FuelType.gasoline95,
+      tankCapacityMl: 60000,
+      hasTag: true,
+      updatedAt: DateTime(2026),
+    );
+
+    testWidgets('one fuelable car → the hero card names it', (tester) async {
+      await pump(
+        tester,
+        StartReady(TagAvailability.enabled, assignedCar: camry),
+      );
+      expect(find.byKey(const ValueKey('vehicle-hero')), findsOneWidget);
+      expect(find.text('Toyota Camry'), findsOneWidget);
+      expect(find.text('ABC1234'), findsOneWidget);
+      expect(find.byKey(const ValueKey('identify-car')), findsNothing);
+    });
+
+    testWidgets('no assigned car → the neutral prompt', (tester) async {
+      await pump(tester, const StartReady(TagAvailability.enabled));
+      expect(find.byKey(const ValueKey('identify-car')), findsOneWidget);
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.start.identify_car')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the four steps use the prototype icons', (tester) async {
+      await pump(tester, const StartReady(TagAvailability.enabled));
+      final icons = [
+        FuelAssets.qr,
+        FuelAssets.greenFuel,
+        FuelAssets.car,
+        FuelAssets.credit,
+      ];
+      for (var i = 0; i < icons.length; i++) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('step-${i + 1}')),
+            matching: findSvg(icons[i]),
+          ),
+          findsOneWidget,
+          reason: icons[i],
+        );
+      }
+      expect(findSvg(FuelAssets.pin), findsOneWidget);
+    });
+
+    testWidgets('Start is 56 px and says fuel.start.begin', (tester) async {
+      await pump(tester, const StartReady(TagAvailability.enabled));
+      final start = find.byKey(const ValueKey('tap'));
+      expect(tester.getSize(start).height, FuelSizes.button);
+      expect(
+        find.descendant(
+          of: start,
+          matching: find.text(tr(const Locale('en'), 'fuel.start.begin')),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without NFC, Start scans the car QR code', (tester) async {
+      await pump(tester, const StartReady(TagAvailability.unsupported));
+      expect(find.byKey(const ValueKey('tap')), findsNothing);
+      final start = find.byKey(const ValueKey('scan-qr'));
+      expect(tester.getSize(start).height, FuelSizes.button);
+    });
+
+    testWidgets('Start opens the tag prompt, never a camera', (tester) async {
+      await pump(tester, const StartReady(TagAvailability.enabled));
+      await tester.tap(find.byKey(const ValueKey('tap')));
+      verify(() => cubit.startWithTag()).called(1);
+      await pump(tester, const StartReadingTag());
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.start.tap_waiting')),
+        findsOneWidget,
+      );
+      expect(find.byType(CameraPreview), findsNothing);
+    });
+
+    for (final locale in kLocales) {
+      testWidgets('with a car, ${locale.languageCode} at 2x', (tester) async {
+        await pump(
+          tester,
+          StartReady(TagAvailability.enabled, assignedCar: camry),
+          locale: locale,
+          scale: 2,
+        );
+        expectNoOverflow(tester);
+        expectNoRawFuelKeys(tester);
+      });
+    }
   });
 
   group('each error code shows its fuel.errors text', () {

@@ -11,8 +11,9 @@ import '../datasources/video_call_remote_data_source.dart';
 
 @LazySingleton(as: VideoCallRepository)
 class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
-  static const _screenShareChannel =
-      MethodChannel('com.example.ciro_chat_app/screen_share_service');
+  static const _screenShareChannel = MethodChannel(
+    'com.example.ciro_chat_app/screen_share_service',
+  );
 
   final VideoCallRemoteDataSource _remoteDataSource;
   final CallAudioSessionService _audioSession;
@@ -41,7 +42,9 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
     _roomListener = room.createListener();
     _roomListener!.on<LocalTrackUnpublishedEvent>((event) {
       if (event.publication.source == TrackSource.screenShareVideo) {
-        debugPrint('[LivekitRepo] External screen-share stop via LocalTrackUnpublishedEvent');
+        debugPrint(
+          '[LivekitRepo] External screen-share stop via LocalTrackUnpublishedEvent',
+        );
         _onLocalScreenShareEndedExternally?.call();
       }
     });
@@ -89,7 +92,9 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
     _roomListener = _room!.createListener();
     _roomListener!.on<LocalTrackUnpublishedEvent>((event) {
       if (event.publication.source == TrackSource.screenShareVideo) {
-        debugPrint('[LivekitRepo] External screen-share stop detected via LocalTrackUnpublishedEvent');
+        debugPrint(
+          '[LivekitRepo] External screen-share stop detected via LocalTrackUnpublishedEvent',
+        );
         _onLocalScreenShareEndedExternally?.call();
       }
     });
@@ -124,7 +129,10 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
 
   /// T012 — Starts or stops the local screen share, with optional device audio.
   @override
-  Future<Either<Failure, void>> setScreenShareEnabled(bool enabled, {bool withDeviceAudio = false}) async {
+  Future<Either<Failure, void>> setScreenShareEnabled(
+    bool enabled, {
+    bool withDeviceAudio = false,
+  }) async {
     final local = _room?.localParticipant;
     if (local == null) return Left(ScreenShareDeniedFailure('No active call'));
 
@@ -154,16 +162,20 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
         );
       } else {
         await local.setScreenShareEnabled(false);
-        if (defaultTargetPlatform == TargetPlatform.android && _androidServiceRunning) {
+        if (defaultTargetPlatform == TargetPlatform.android &&
+            _androidServiceRunning) {
           _androidServiceRunning = false;
           await _screenShareChannel.invokeMethod('stop');
         }
       }
       return const Right(null);
     } catch (e) {
-      if (defaultTargetPlatform == TargetPlatform.android && _androidServiceRunning) {
+      if (defaultTargetPlatform == TargetPlatform.android &&
+          _androidServiceRunning) {
         _androidServiceRunning = false;
-        try { await _screenShareChannel.invokeMethod('stop'); } catch (_) {}
+        try {
+          await _screenShareChannel.invokeMethod('stop');
+        } catch (_) {}
       }
       debugPrint('[LivekitRepo] setScreenShareEnabled($enabled) error: $e');
       final msg = e.toString().toLowerCase();
@@ -180,7 +192,9 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     if (active == _callServiceRunning) return;
     try {
-      await _screenShareChannel.invokeMethod(active ? 'startCallService' : 'stopCallService');
+      await _screenShareChannel.invokeMethod(
+        active ? 'startCallService' : 'stopCallService',
+      );
       _callServiceRunning = active;
     } catch (e) {
       debugPrint('[LivekitRepo] setCallServiceActive($active) error: $e');
@@ -193,8 +207,9 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
     final participant = _room?.remoteParticipants[participantIdentity];
     if (participant == null) return null;
     try {
-      return participant.videoTrackPublications
-          .firstWhere((pub) => pub.source == TrackSource.screenShareVideo);
+      return participant.videoTrackPublications.firstWhere(
+        (pub) => pub.source == TrackSource.screenShareVideo,
+      );
     } catch (_) {
       return null;
     }
@@ -206,8 +221,9 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
     final participant = _room?.remoteParticipants[participantIdentity];
     if (participant == null) return null;
     try {
-      return participant.audioTrackPublications
-          .firstWhere((pub) => pub.source == TrackSource.screenShareAudio);
+      return participant.audioTrackPublications.firstWhere(
+        (pub) => pub.source == TrackSource.screenShareAudio,
+      );
     } catch (_) {
       return null;
     }

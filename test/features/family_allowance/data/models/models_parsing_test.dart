@@ -18,7 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Socket.IO hands nested payloads over as `Map<dynamic, dynamic>`; every
 /// fixture here mirrors that shape so the models prove the IV-A rule.
-Map<dynamic, dynamic> requestFixture({String status = 'pending'}) => <dynamic, dynamic>{
+Map<dynamic, dynamic> requestFixture({String status = 'pending'}) =>
+    <dynamic, dynamic>{
       'id': 'req1',
       'childId': 'c1',
       'childName': 'Sara',
@@ -36,81 +37,95 @@ Map<dynamic, dynamic> requestFixture({String status = 'pending'}) => <dynamic, d
     };
 
 Map<dynamic, dynamic> summaryFixture({int rev = 42}) => <dynamic, dynamic>{
-      'childId': 'c1',
-      'childName': 'Sara',
-      'rev': rev,
-      'currency': 'SAR',
-      'balanceHalalas': 17500,
-      'spentTodayHalalas': 2500,
-      'effectiveDailyLimitHalalas': 5000,
-      'availableTodayHalalas': 2500,
-      'spentThisMonthHalalas': 12500,
-      'allowancePaidThisMonthHalalas': 30000,
-      'leftThisMonthHalalas': 17500,
-      'allowanceWindow': <dynamic, dynamic>{'from': '2026-11-15', 'to': '2026-12-14'},
-      'cardStatus': 'active',
-      'pendingRequest': requestFixture(),
-      'lastResolvedRequest': null,
-      'failedPayout': <dynamic, dynamic>{
-        'payoutId': 'p1',
-        'month': '2026-11',
-        'amountHalalas': 30000,
-        'failureReason': 'SERVICE_UNAVAILABLE',
-        'payableUntil': '2026-12-15',
-      },
-      'limits': <dynamic, dynamic>{
-        'dailyLimitHalalas': 5000,
-        'perPurchaseMaxHalalas': 3000,
-        'maxRequestHalalas': 50000,
-      },
-      'nextDay': <dynamic, dynamic>{
-        'startsAt': '2026-11-18T21:00:00.000Z',
-        'availableTodayHalalas': 5000,
-      },
-      'updatedAt': '2026-11-18T15:04:05.000Z',
-    };
+  'childId': 'c1',
+  'childName': 'Sara',
+  'rev': rev,
+  'currency': 'SAR',
+  'balanceHalalas': 17500,
+  'spentTodayHalalas': 2500,
+  'effectiveDailyLimitHalalas': 5000,
+  'availableTodayHalalas': 2500,
+  'spentThisMonthHalalas': 12500,
+  'allowancePaidThisMonthHalalas': 30000,
+  'leftThisMonthHalalas': 17500,
+  'allowanceWindow': <dynamic, dynamic>{
+    'from': '2026-11-15',
+    'to': '2026-12-14',
+  },
+  'cardStatus': 'active',
+  'pendingRequest': requestFixture(),
+  'lastResolvedRequest': null,
+  'failedPayout': <dynamic, dynamic>{
+    'payoutId': 'p1',
+    'month': '2026-11',
+    'amountHalalas': 30000,
+    'failureReason': 'SERVICE_UNAVAILABLE',
+    'payableUntil': '2026-12-15',
+  },
+  'limits': <dynamic, dynamic>{
+    'dailyLimitHalalas': 5000,
+    'perPurchaseMaxHalalas': 3000,
+    'maxRequestHalalas': 50000,
+  },
+  'nextDay': <dynamic, dynamic>{
+    'startsAt': '2026-11-18T21:00:00.000Z',
+    'availableTodayHalalas': 5000,
+  },
+  'updatedAt': '2026-11-18T15:04:05.000Z',
+};
 
 Map<dynamic, dynamic> activityFixture() => <dynamic, dynamic>{
-      'id': 'tx1',
-      'occurredAt': '2026-11-18T09:12:00.000Z',
-      'kind': 'purchase_declined',
-      'direction': 'none',
-      'amountHalalas': 3000,
-      'currency': 'SAR',
-      'merchantName': 'Toy Store',
-      'category': 'gaming',
-      'declineReason': 'OVER_DAILY_LIMIT',
-      'requestId': null,
-      'payoutId': null,
-      'note': null,
-      'initiator': 'child',
-    };
+  'id': 'tx1',
+  'occurredAt': '2026-11-18T09:12:00.000Z',
+  'kind': 'purchase_declined',
+  'direction': 'none',
+  'amountHalalas': 3000,
+  'currency': 'SAR',
+  'merchantName': 'Toy Store',
+  'category': 'gaming',
+  'declineReason': 'OVER_DAILY_LIMIT',
+  'requestId': null,
+  'payoutId': null,
+  'note': null,
+  'initiator': 'child',
+};
 
 void main() {
   group('ChildSummaryModel', () {
-    test('parses a socket allowanceUpdated payload with nested dynamic maps', () {
-      final payload = <dynamic, dynamic>{
-        'childId': 'c1',
-        'rev': 42,
-        'reason': 'purchase',
-        'summary': summaryFixture(),
-      };
-      final summary = ChildSummaryModel.fromJson(readMap(payload['summary'])!);
+    test(
+      'parses a socket allowanceUpdated payload with nested dynamic maps',
+      () {
+        final payload = <dynamic, dynamic>{
+          'childId': 'c1',
+          'rev': 42,
+          'reason': 'purchase',
+          'summary': summaryFixture(),
+        };
+        final summary = ChildSummaryModel.fromJson(
+          readMap(payload['summary'])!,
+        );
 
-      expect(summary.childId, 'c1');
-      expect(summary.rev, 42);
-      expect(summary.balance, const Money(17500));
-      expect(summary.availableToday, const Money(2500));
-      expect(summary.leftThisMonth, const Money(17500));
-      expect(summary.allowanceWindow, const AllowanceWindow(from: '2026-11-15', to: '2026-12-14'));
-      expect(summary.cardStatus, CardStatus.active);
-      expect(summary.pendingRequest?.id, 'req1');
-      expect(summary.pendingRequest?.source, RequestSource.watch);
-      expect(summary.failedPayout?.failureReason, PayoutFailureReason.serviceUnavailable);
-      expect(summary.limits.maxRequest, const Money(50000));
-      expect(summary.nextDay?.startsAt, DateTime.utc(2026, 11, 18, 21));
-      expect(summary.updatedAt, DateTime.utc(2026, 11, 18, 15, 4, 5));
-    });
+        expect(summary.childId, 'c1');
+        expect(summary.rev, 42);
+        expect(summary.balance, const Money(17500));
+        expect(summary.availableToday, const Money(2500));
+        expect(summary.leftThisMonth, const Money(17500));
+        expect(
+          summary.allowanceWindow,
+          const AllowanceWindow(from: '2026-11-15', to: '2026-12-14'),
+        );
+        expect(summary.cardStatus, CardStatus.active);
+        expect(summary.pendingRequest?.id, 'req1');
+        expect(summary.pendingRequest?.source, RequestSource.watch);
+        expect(
+          summary.failedPayout?.failureReason,
+          PayoutFailureReason.serviceUnavailable,
+        );
+        expect(summary.limits.maxRequest, const Money(50000));
+        expect(summary.nextDay?.startsAt, DateTime.utc(2026, 11, 18, 21));
+        expect(summary.updatedAt, DateTime.utc(2026, 11, 18, 15, 4, 5));
+      },
+    );
 
     test('nulls and unknown enum values fall back safely', () {
       final summary = ChildSummaryModel.fromJson(<String, dynamic>{
@@ -173,36 +188,48 @@ void main() {
   });
 
   group('AllowanceSettingsModel', () {
-    test('parses settings, drops unknown and always-blocked categories from blocked list', () {
-      final settings = AllowanceSettingsModel.fromJson(<String, dynamic>{
-        'childId': 'c1',
-        'monthlyAmountHalalas': 30000,
-        'payoutDay': 31,
-        'dailyLimitHalalas': 5000,
-        'perPurchaseMaxHalalas': 3000,
-        'blockedCategories': <dynamic>['gaming', 'gambling', 'spaceships'],
-        'alwaysBlockedCategories': <dynamic>['gambling', 'alcohol_tobacco', 'adult'],
-        'purchaseNotifications': false,
-        'nextPayoutDate': '2026-11-30',
-        'currency': 'SAR',
-        'updatedAt': '2026-11-18T10:00:00.000Z',
-      });
-      expect(settings.blockedCategories, [SpendingCategory.gaming]);
-      expect(settings.alwaysBlockedCategories, SpendingCategory.alwaysBlocked);
-      expect(settings.purchaseNotifications, isFalse);
-      expect(settings.toRequestJson(), {
-        'monthlyAmountHalalas': 30000,
-        'payoutDay': 31,
-        'dailyLimitHalalas': 5000,
-        'perPurchaseMaxHalalas': 3000,
-        'blockedCategories': ['gaming'],
-        'purchaseNotifications': false,
-      });
-      expect(AllowanceSettingsModel.fromDbMap(settings.toDbMap()), settings);
-    });
+    test(
+      'parses settings, drops unknown and always-blocked categories from blocked list',
+      () {
+        final settings = AllowanceSettingsModel.fromJson(<String, dynamic>{
+          'childId': 'c1',
+          'monthlyAmountHalalas': 30000,
+          'payoutDay': 31,
+          'dailyLimitHalalas': 5000,
+          'perPurchaseMaxHalalas': 3000,
+          'blockedCategories': <dynamic>['gaming', 'gambling', 'spaceships'],
+          'alwaysBlockedCategories': <dynamic>[
+            'gambling',
+            'alcohol_tobacco',
+            'adult',
+          ],
+          'purchaseNotifications': false,
+          'nextPayoutDate': '2026-11-30',
+          'currency': 'SAR',
+          'updatedAt': '2026-11-18T10:00:00.000Z',
+        });
+        expect(settings.blockedCategories, [SpendingCategory.gaming]);
+        expect(
+          settings.alwaysBlockedCategories,
+          SpendingCategory.alwaysBlocked,
+        );
+        expect(settings.purchaseNotifications, isFalse);
+        expect(settings.toRequestJson(), {
+          'monthlyAmountHalalas': 30000,
+          'payoutDay': 31,
+          'dailyLimitHalalas': 5000,
+          'perPurchaseMaxHalalas': 3000,
+          'blockedCategories': ['gaming'],
+          'purchaseNotifications': false,
+        });
+        expect(AllowanceSettingsModel.fromDbMap(settings.toDbMap()), settings);
+      },
+    );
 
     test('missing values use safe defaults', () {
-      final settings = AllowanceSettingsModel.fromJson(<String, dynamic>{'childId': 'c1'});
+      final settings = AllowanceSettingsModel.fromJson(<String, dynamic>{
+        'childId': 'c1',
+      });
       expect(settings.payoutDay, 1);
       expect(settings.purchaseNotifications, isTrue);
       expect(settings.alwaysBlockedCategories, SpendingCategory.alwaysBlocked);
@@ -211,7 +238,10 @@ void main() {
 
   group('ActivityItemModel', () {
     test('parses a socket transaction with decline reason and round-trips', () {
-      final item = ActivityItemModel.fromJson(readMap(activityFixture())!, childId: 'c1');
+      final item = ActivityItemModel.fromJson(
+        readMap(activityFixture())!,
+        childId: 'c1',
+      );
       expect(item.kind, ActivityKind.purchaseDeclined);
       expect(item.direction, MoneyDirection.none);
       expect(item.declineReason, DeclineReason.overDailyLimit);
@@ -242,7 +272,9 @@ void main() {
           ..['approvedAmountHalalas'] = 2000
           ..['parentNote'] = 'Use it for lunch',
       };
-      final request = AllowanceRequestModel.fromJson(readMap(payload['request'])!);
+      final request = AllowanceRequestModel.fromJson(
+        readMap(payload['request'])!,
+      );
       expect(request.status, RequestStatus.partiallyApproved);
       expect(request.approvedAmount, const Money(2000));
       expect(request.parentNote, 'Use it for lunch');
@@ -269,7 +301,12 @@ void main() {
         'role': 'parent',
         'parent': null,
         'children': <dynamic>[
-          <dynamic, dynamic>{'childId': 'c1', 'name': 'Sara', 'rev': 1, 'cardStatus': 'active'},
+          <dynamic, dynamic>{
+            'childId': 'c1',
+            'name': 'Sara',
+            'rev': 1,
+            'cardStatus': 'active',
+          },
           'garbage',
         ],
       });
@@ -280,16 +317,26 @@ void main() {
     test('parses a child with a parent and survives an unknown role', () {
       final child = FamilyStateModel.fromJson(<String, dynamic>{
         'role': 'child',
-        'parent': <dynamic, dynamic>{'id': 'p1', 'name': 'Mona', 'avatarUrl': 'a.png'},
+        'parent': <dynamic, dynamic>{
+          'id': 'p1',
+          'name': 'Mona',
+          'avatarUrl': 'a.png',
+        },
         'children': null,
       });
-      expect(child.parent, const FamilyMember(id: 'p1', name: 'Mona', avatarUrl: 'a.png'));
+      expect(
+        child.parent,
+        const FamilyMember(id: 'p1', name: 'Mona', avatarUrl: 'a.png'),
+      );
       expect(child.children, isEmpty);
       final back = FamilyStateModel.fromDbMap(child.toDbMap(), const []);
       expect(back.role, FamilyRole.child);
       expect(back.parent?.name, 'Mona');
 
-      expect(FamilyStateModel.fromJson(<String, dynamic>{'role': 'admin'}).role, FamilyRole.none);
+      expect(
+        FamilyStateModel.fromJson(<String, dynamic>{'role': 'admin'}).role,
+        FamilyRole.none,
+      );
       expect(FamilyStateModel.fromDbMap(null, const []).role, FamilyRole.none);
     });
   });
@@ -308,27 +355,52 @@ void main() {
         'code': 'abc',
         'state': 'claimed',
         'expiresAt': '2026-11-18T10:10:00.000Z',
-        'child': <dynamic, dynamic>{'id': 'c1', 'name': 'Sara', 'phoneNumber': '+9665'},
+        'child': <dynamic, dynamic>{
+          'id': 'c1',
+          'name': 'Sara',
+          'phoneNumber': '+9665',
+        },
       });
       expect(current.state, LinkCodeState.claimed);
-      expect(current.claimedBy, const FamilyMember(id: 'c1', name: 'Sara', phone: '+9665'));
+      expect(
+        current.claimedBy,
+        const FamilyMember(id: 'c1', name: 'Sara', phone: '+9665'),
+      );
       expect(current.qrPayload, 'cirochat://family/link?c=abc');
     });
 
     test('reads only cirochat family link payloads', () {
-      expect(LinkCodeModel.codeFromQrPayload('cirochat://family/link?c=Ab_9-z'), 'Ab_9-z');
-      expect(LinkCodeModel.codeFromQrPayload('https://evil.example/link?c=abc'), isNull);
-      expect(LinkCodeModel.codeFromQrPayload('cirochat://family/other?c=abc'), isNull);
+      expect(
+        LinkCodeModel.codeFromQrPayload('cirochat://family/link?c=Ab_9-z'),
+        'Ab_9-z',
+      );
+      expect(
+        LinkCodeModel.codeFromQrPayload('https://evil.example/link?c=abc'),
+        isNull,
+      );
+      expect(
+        LinkCodeModel.codeFromQrPayload('cirochat://family/other?c=abc'),
+        isNull,
+      );
       expect(LinkCodeModel.codeFromQrPayload('cirochat://family/link'), isNull);
-      expect(LinkCodeModel.codeFromQrPayload('cirochat://family/link?c=a%20b'), isNull);
+      expect(
+        LinkCodeModel.codeFromQrPayload('cirochat://family/link?c=a%20b'),
+        isNull,
+      );
       expect(LinkCodeModel.codeFromQrPayload(null), isNull);
     });
 
     test('parses the familyLinkClaimed socket payload', () {
-      final claim = LinkClaimModel.fromJson(Map<String, dynamic>.from(<dynamic, dynamic>{
-        'child': <dynamic, dynamic>{'id': 'c1', 'name': 'Sara', 'phoneNumber': '+9665'},
-        'expiresAt': '2026-11-18T10:10:00.000Z',
-      }));
+      final claim = LinkClaimModel.fromJson(
+        Map<String, dynamic>.from(<dynamic, dynamic>{
+          'child': <dynamic, dynamic>{
+            'id': 'c1',
+            'name': 'Sara',
+            'phoneNumber': '+9665',
+          },
+          'expiresAt': '2026-11-18T10:10:00.000Z',
+        }),
+      );
       expect(claim?.child.name, 'Sara');
       expect(LinkClaimModel.fromJson(<String, dynamic>{'child': 'x'}), isNull);
     });

@@ -99,7 +99,11 @@ class ChatThemePreviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMessageBubble(BuildContext context, {required String text, required bool isMe}) {
+  Widget _buildMessageBubble(
+    BuildContext context, {
+    required String text,
+    required bool isMe,
+  }) {
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -108,8 +112,12 @@ class ChatThemePreviewScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: isMe ? const Color(0xFF4CAF50) : Colors.white,
           borderRadius: BorderRadius.circular(16).copyWith(
-            bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(16),
-            bottomLeft: isMe ? const Radius.circular(16) : const Radius.circular(0),
+            bottomRight: isMe
+                ? const Radius.circular(0)
+                : const Radius.circular(16),
+            bottomLeft: isMe
+                ? const Radius.circular(16)
+                : const Radius.circular(0),
           ),
         ),
         child: Text(

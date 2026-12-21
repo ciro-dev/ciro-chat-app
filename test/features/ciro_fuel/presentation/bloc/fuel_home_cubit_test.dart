@@ -57,7 +57,8 @@ void main() {
   );
 
   FuelHomeCubit cubit({Duration since = const Duration(minutes: 5)}) =>
-      FuelHomeCubit(repo, cars, drivers, txs, bus, prefs)..now = () => updated.add(since);
+      FuelHomeCubit(repo, cars, drivers, txs, bus, prefs)
+        ..now = () => updated.add(since);
 
   setUp(() {
     repo = _Repo();
@@ -69,7 +70,9 @@ void main() {
     drivingStream = StreamController<List<Car>>.broadcast();
     carStream = StreamController<List<Car>>.broadcast();
     when(() => cars.watchDrivingCars()).thenAnswer((_) => drivingStream.stream);
-    when(() => cars.refreshDrivingCars()).thenAnswer((_) async => right(<Car>[]));
+    when(
+      () => cars.refreshDrivingCars(),
+    ).thenAnswer((_) async => right(<Car>[]));
     when(() => repo.restoreActive()).thenAnswer((_) async => right(null));
     when(() => repo.cachedActive()).thenAnswer((_) async => null);
     when(() => cars.watchOwnedCars()).thenAnswer((_) => carStream.stream);
@@ -96,31 +99,42 @@ void main() {
   );
 
   group('owner cars', () {
-    test('the cars come from the cache stream, and an empty list is "no cars"', () async {
-      final c = cubit();
-      await c.load();
-      carStream.add([]);
-      await Future<void>.delayed(Duration.zero);
-      expect(c.state.carsLoaded, isTrue);
-      expect(c.state.cars, isEmpty);
-      carStream.add([aCar('c1'), aCar('c2')]);
-      await Future<void>.delayed(Duration.zero);
-      expect(c.state.cars.map((x) => x.id), ['c1', 'c2']);
-      await c.close();
-    });
+    test(
+      'the cars come from the cache stream, and an empty list is "no cars"',
+      () async {
+        final c = cubit();
+        await c.load();
+        carStream.add([]);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.state.carsLoaded, isTrue);
+        expect(c.state.cars, isEmpty);
+        carStream.add([aCar('c1'), aCar('c2')]);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.state.cars.map((x) => x.id), ['c1', 'c2']);
+        await c.close();
+      },
+    );
 
-    test('a refresh only asks the repository; the screen follows the stream', () async {
-      final c = cubit();
-      await c.load();
-      verify(() => cars.refreshOwnedCars()).called(1);
-      expect(c.state.cars, isEmpty, reason: 'a refresh result is not used directly');
-      await c.close();
-    });
+    test(
+      'a refresh only asks the repository; the screen follows the stream',
+      () async {
+        final c = cubit();
+        await c.load();
+        verify(() => cars.refreshOwnedCars()).called(1);
+        expect(
+          c.state.cars,
+          isEmpty,
+          reason: 'a refresh result is not used directly',
+        );
+        await c.close();
+      },
+    );
 
     test('offline keeps the cache and shows last updated', () async {
       final synced = DateTime.utc(2026, 5, 1, 7);
-      when(() => cars.refreshOwnedCars())
-          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+      when(
+        () => cars.refreshOwnedCars(),
+      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
       when(() => cars.lastSyncedAt()).thenAnswer((_) async => synced);
       final c = cubit();
       await c.load();
@@ -134,15 +148,18 @@ void main() {
     });
 
     test('an error shows Retry, and Retry clears it', () async {
-      when(() => cars.refreshOwnedCars())
-          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.unknown)));
+      when(
+        () => cars.refreshOwnedCars(),
+      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.unknown)));
       final c = cubit();
       await c.load();
       await c.refreshCars();
       expect(c.state.carsError, FuelErrorCode.unknown);
       expect(c.state.offline, isFalse);
 
-      when(() => cars.refreshOwnedCars()).thenAnswer((_) async => right(<Car>[]));
+      when(
+        () => cars.refreshOwnedCars(),
+      ).thenAnswer((_) async => right(<Car>[]));
       await c.refreshCars();
       expect(c.state.carsError, isNull);
       await c.close();
@@ -225,32 +242,37 @@ void main() {
   });
 
   group('driver side', () {
-    test('cars I drive, and pending invitations, follow their caches', () async {
-      final c = cubit();
-      await c.load();
-      drivingStream.add([
-        Car(
-          id: 'x1',
-          ownerId: 'o9',
-          relation: CarRelation.driver,
-          brand: 'Kia',
-          model: 'Rio',
-          licensePlate: 'JKL1111',
-          vehicleCategory: VehicleCategory.sedan,
-          updatedAt: updated,
-        ),
-      ]);
-      drivers.received.add([
-        invitation(),
-        invitation(id: 'i2', status: InvitationStatus.accepted),
-      ]);
-      drivers.sent.add([invitation(id: 's1', direction: InvitationDirection.sent)]);
-      await Future<void>.delayed(Duration.zero);
-      expect(c.state.drivingCars.single.id, 'x1');
-      expect(c.state.pendingInvitations, 1);
-      expect(c.state.sentPending, 1);
-      await c.close();
-    });
+    test(
+      'cars I drive, and pending invitations, follow their caches',
+      () async {
+        final c = cubit();
+        await c.load();
+        drivingStream.add([
+          Car(
+            id: 'x1',
+            ownerId: 'o9',
+            relation: CarRelation.driver,
+            brand: 'Kia',
+            model: 'Rio',
+            licensePlate: 'JKL1111',
+            vehicleCategory: VehicleCategory.sedan,
+            updatedAt: updated,
+          ),
+        ]);
+        drivers.received.add([
+          invitation(),
+          invitation(id: 'i2', status: InvitationStatus.accepted),
+        ]);
+        drivers.sent.add([
+          invitation(id: 's1', direction: InvitationDirection.sent),
+        ]);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.state.drivingCars.single.id, 'x1');
+        expect(c.state.pendingInvitations, 1);
+        expect(c.state.sentPending, 1);
+        await c.close();
+      },
+    );
 
     test('the drivers row counts distinct drivers across my cars', () async {
       final c = cubit();
@@ -264,38 +286,44 @@ void main() {
       await c.close();
     });
 
-    test('the drivers row gets names from the cache and categories from my cars', () async {
-      final c = cubit();
-      await c.load();
-      carStream.add([
-        aCar('c1').copyWith(
-          driverIds: ['d1', 'd2'],
-          ownershipCategory: OwnershipCategory.family,
-        ),
-        aCar('c2').copyWith(
-          driverIds: ['d2'],
-          ownershipCategory: OwnershipCategory.business,
-        ),
-      ]);
-      drivers.people.add({'d1': const Person(id: 'd1', name: 'Sara')});
-      await Future<void>.delayed(Duration.zero);
-      expect(c.state.driverIds, ['d1', 'd2']);
-      expect(c.state.people['d1']?.name, 'Sara');
-      expect(c.state.categoriesOf('d1'), [OwnershipCategory.family]);
-      expect(c.state.categoriesOf('d2'), [
-        OwnershipCategory.family,
-        OwnershipCategory.business,
-      ]);
-      await c.close();
-    });
+    test(
+      'the drivers row gets names from the cache and categories from my cars',
+      () async {
+        final c = cubit();
+        await c.load();
+        carStream.add([
+          aCar('c1').copyWith(
+            driverIds: ['d1', 'd2'],
+            ownershipCategory: OwnershipCategory.family,
+          ),
+          aCar('c2').copyWith(
+            driverIds: ['d2'],
+            ownershipCategory: OwnershipCategory.business,
+          ),
+        ]);
+        drivers.people.add({'d1': const Person(id: 'd1', name: 'Sara')});
+        await Future<void>.delayed(Duration.zero);
+        expect(c.state.driverIds, ['d1', 'd2']);
+        expect(c.state.people['d1']?.name, 'Sara');
+        expect(c.state.categoriesOf('d1'), [OwnershipCategory.family]);
+        expect(c.state.categoriesOf('d2'), [
+          OwnershipCategory.family,
+          OwnershipCategory.business,
+        ]);
+        await c.close();
+      },
+    );
 
-    test('a refresh also asks for the cars I drive and my invitations', () async {
-      final c = cubit();
-      await c.load();
-      verify(() => cars.refreshDrivingCars()).called(1);
-      expect(drivers.calls, contains('refresh'));
-      await c.close();
-    });
+    test(
+      'a refresh also asks for the cars I drive and my invitations',
+      () async {
+        final c = cubit();
+        await c.load();
+        verify(() => cars.refreshDrivingCars()).called(1);
+        expect(drivers.calls, contains('refresh'));
+        await c.close();
+      },
+    );
   });
 
   group('spending (FR-083)', () {
@@ -316,23 +344,31 @@ void main() {
       txs.history.add(
         TransactionHistory(
           totalCount: 5,
-          items: [for (final n in [1, 2, 3, 4, 5]) item(t: tx(id: 't$n'))],
+          items: [
+            for (final n in [1, 2, 3, 4, 5]) item(t: tx(id: 't$n')),
+          ],
         ),
       );
       await Future<void>.delayed(Duration.zero);
-      expect([for (final i in c.state.recent) i.transaction.id], ['t1', 't2', 't3']);
+      expect(
+        [for (final i in c.state.recent) i.transaction.id],
+        ['t1', 't2', 't3'],
+      );
       await c.close();
     });
 
-    test('a refresh also asks for the transactions, and a failure there is silent', () async {
-      txs.failure = const FuelFailure(FuelErrorCode.offline);
-      final c = cubit();
-      await c.load();
-      await c.refreshCars();
-      expect(txs.calls, contains('refresh'));
-      expect(c.state.carsError, isNull);
-      await c.close();
-    });
+    test(
+      'a refresh also asks for the transactions, and a failure there is silent',
+      () async {
+        txs.failure = const FuelFailure(FuelErrorCode.offline);
+        final c = cubit();
+        await c.load();
+        await c.refreshCars();
+        expect(txs.calls, contains('refresh'));
+        expect(c.state.carsError, isNull);
+        await c.close();
+      },
+    );
   });
 
   group('unpaid fuelings (FR-055)', () {
@@ -459,26 +495,35 @@ void main() {
     });
 
     test('owner only: owner side, no switch, a driver pick is ignored', () {
-      final s = FuelHomeState(cars: [aCar('c1')], pickedSide: FuelHomeSide.driver);
+      final s = FuelHomeState(
+        cars: [aCar('c1')],
+        pickedSide: FuelHomeSide.driver,
+      );
       expect(s.showSideSwitch, isFalse);
       expect(s.side, FuelHomeSide.owner);
     });
 
-    test('driver only (a car or just an invitation): driver side, no switch', () {
-      final withCar = FuelHomeState(drivingCars: [driven('x1')]);
-      expect(withCar.hasOwnerSide, isFalse);
-      expect(withCar.showSideSwitch, isFalse);
-      expect(withCar.side, FuelHomeSide.driver);
-      const invited = FuelHomeState(pendingInvitations: 1);
-      expect(invited.side, FuelHomeSide.driver);
-      expect(invited.showSideSwitch, isFalse);
-    });
+    test(
+      'driver only (a car or just an invitation): driver side, no switch',
+      () {
+        final withCar = FuelHomeState(drivingCars: [driven('x1')]);
+        expect(withCar.hasOwnerSide, isFalse);
+        expect(withCar.showSideSwitch, isFalse);
+        expect(withCar.side, FuelHomeSide.driver);
+        const invited = FuelHomeState(pendingInvitations: 1);
+        expect(invited.side, FuelHomeSide.driver);
+        expect(invited.showSideSwitch, isFalse);
+      },
+    );
 
     test('both: switch shown, owner first, then the pick', () {
       final s = FuelHomeState(cars: [aCar('c1')], drivingCars: [driven('x1')]);
       expect(s.showSideSwitch, isTrue);
       expect(s.side, FuelHomeSide.owner);
-      expect(s.copyWith(pickedSide: FuelHomeSide.driver).side, FuelHomeSide.driver);
+      expect(
+        s.copyWith(pickedSide: FuelHomeSide.driver).side,
+        FuelHomeSide.driver,
+      );
     });
 
     test('selectSide shows the side and saves it on the phone', () async {

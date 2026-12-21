@@ -54,7 +54,11 @@ Uint8List _compositeAvatarMarker(_AvatarCompositeJob job) {
   var canvas = img.copyCropCircle(resized, radius: cropRadius);
 
   // Pad back out to full marker size so the border ring isn't clipped.
-  final padded = img.Image(width: _kMarkerSize, height: _kMarkerSize, numChannels: 4);
+  final padded = img.Image(
+    width: _kMarkerSize,
+    height: _kMarkerSize,
+    numChannels: 4,
+  );
   img.compositeImage(
     padded,
     canvas,
@@ -134,7 +138,7 @@ class MarkerIconFactory {
   /// (unnamed) constructor above is what `@lazySingleton` generates.
   @visibleForTesting
   MarkerIconFactory.test({required BaseCacheManager cacheManager})
-      : _cacheManager = cacheManager;
+    : _cacheManager = cacheManager;
 
   // Lazy: constructing DefaultCacheManager() triggers flutter_cache_manager's
   // background file-system setup immediately, which is wasted work for any

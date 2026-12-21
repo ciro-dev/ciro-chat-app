@@ -16,19 +16,24 @@ class FuelPricesModel {
     }
     return FuelPrices(
       priceMilli: prices,
-      updatedAt: readDate(json['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      updatedAt:
+          readDate(json['updatedAt']) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     );
   }
 
-  static List<Map<String, Object?>> toRows(FuelPrices p, {DateTime? syncedAt}) => [
-        for (final e in p.priceMilli.entries)
-          {
-            'fuel_type': FuelEnumCodec.fuelTypeToWire(e.key),
-            'price_milli': e.value,
-            'updated_at': p.updatedAt.toUtc().toIso8601String(),
-            'synced_at': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
-          },
-      ];
+  static List<Map<String, Object?>> toRows(
+    FuelPrices p, {
+    DateTime? syncedAt,
+  }) => [
+    for (final e in p.priceMilli.entries)
+      {
+        'fuel_type': FuelEnumCodec.fuelTypeToWire(e.key),
+        'price_milli': e.value,
+        'updated_at': p.updatedAt.toUtc().toIso8601String(),
+        'synced_at': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
+      },
+  ];
 
   static FuelPrices? fromRows(List<Map<String, Object?>> rows) {
     if (rows.isEmpty) return null;

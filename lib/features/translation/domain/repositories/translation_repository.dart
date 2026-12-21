@@ -37,7 +37,12 @@ abstract class TranslationRepository {
 
   /// `translation:subscribed` — `pending -> active`.
   set onSubscribed(
-    void Function(String speakerId, String targetLanguage, int remainingSeconds)? cb,
+    void Function(
+      String speakerId,
+      String targetLanguage,
+      int remainingSeconds,
+    )?
+    cb,
   );
 
   /// `translation:unsubscribed` — confirms `-> off` (informational only).

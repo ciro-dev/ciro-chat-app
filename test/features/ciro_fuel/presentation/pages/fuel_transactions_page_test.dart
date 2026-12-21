@@ -66,16 +66,20 @@ void main() {
         at: DateTime.utc(2026, 5, 9, 8),
       ),
     ),
-    item(withNames: false, t: tx(id: 't3', status: PaymentStatus.pending)),
+    item(
+      withNames: false,
+      t: tx(id: 't3', status: PaymentStatus.pending),
+    ),
   ];
 
-  TransactionHistory history({List<TransactionItem>? shown}) => TransactionHistory(
-    items: shown ?? items,
-    totalCount: items.length,
-    cars: [aCar()],
-    drivers: const [Person(id: 'd1', name: 'Sara')],
-    months: [DateTime.utc(2026, 5)],
-  );
+  TransactionHistory history({List<TransactionItem>? shown}) =>
+      TransactionHistory(
+        items: shown ?? items,
+        totalCount: items.length,
+        cars: [aCar()],
+        drivers: const [Person(id: 'd1', name: 'Sara')],
+        months: [DateTime.utc(2026, 5)],
+      );
 
   for (final locale in kLocales) {
     testWidgets('rows and filters in ${locale.languageCode}', (tester) async {
@@ -106,10 +110,15 @@ void main() {
     });
   }
 
-  testWidgets('a row shows car, driver, station, liters and status', (tester) async {
+  testWidgets('a row shows car, driver, station, liters and status', (
+    tester,
+  ) async {
     await pump(
       tester,
-      FuelTransactionsState(history: history(shown: [items.first]), loaded: true),
+      FuelTransactionsState(
+        history: history(shown: [items.first]),
+        loaded: true,
+      ),
       textScale: 1,
     );
     expect(find.text('Toyota Camry'), findsOneWidget);
@@ -123,7 +132,10 @@ void main() {
   testWidgets('a row with no cached names still renders', (tester) async {
     await pump(
       tester,
-      FuelTransactionsState(history: history(shown: [items.last]), loaded: true),
+      FuelTransactionsState(
+        history: history(shown: [items.last]),
+        loaded: true,
+      ),
       textScale: 1,
     );
     expect(find.text('A car'), findsOneWidget);
@@ -155,13 +167,18 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('filter-status-waiting')));
     verify(
-      () => cubit.toggleStatuses({PaymentStatus.pending, PaymentStatus.processing}),
+      () => cubit.toggleStatuses({
+        PaymentStatus.pending,
+        PaymentStatus.processing,
+      }),
     ).called(1);
     await tester.tap(find.byKey(const ValueKey('clear-all')));
     verify(() => cubit.clearAll()).called(1);
   });
 
-  testWidgets('the car filter lists the cars and "All cars" removes it', (tester) async {
+  testWidgets('the car filter lists the cars and "All cars" removes it', (
+    tester,
+  ) async {
     await pump(
       tester,
       FuelTransactionsState(
@@ -205,7 +222,9 @@ void main() {
     verifyNever(() => cubit.setDriver(any()));
   });
 
-  testWidgets('the month picker lists the months with fuelings', (tester) async {
+  testWidgets('the month picker lists the months with fuelings', (
+    tester,
+  ) async {
     await pump(
       tester,
       FuelTransactionsState(history: history(), loaded: true),
@@ -229,7 +248,9 @@ void main() {
   });
 
   for (final locale in kLocales) {
-    testWidgets('"no match" with Clear all in ${locale.languageCode}', (tester) async {
+    testWidgets('"no match" with Clear all in ${locale.languageCode}', (
+      tester,
+    ) async {
       await pump(
         tester,
         FuelTransactionsState(
@@ -253,7 +274,9 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('offline keeps the rows and says when they were updated', (tester) async {
+  testWidgets('offline keeps the rows and says when they were updated', (
+    tester,
+  ) async {
     await pump(
       tester,
       FuelTransactionsState(

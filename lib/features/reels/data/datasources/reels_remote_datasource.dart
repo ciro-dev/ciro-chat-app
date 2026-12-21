@@ -15,7 +15,9 @@ import '../models/search_user_model.dart';
 /// (`{ success, message, data }`) when present, so this datasource is
 /// correct whether or not a given route is actually passed through it.
 Map<String, dynamic> _unwrap(dynamic responseData) {
-  if (responseData is Map && responseData.containsKey('data') && responseData['data'] is Map) {
+  if (responseData is Map &&
+      responseData.containsKey('data') &&
+      responseData['data'] is Map) {
     return (responseData['data'] as Map).cast<String, dynamic>();
   }
   return (responseData as Map).cast<String, dynamic>();
@@ -30,12 +32,12 @@ abstract class ReelsRemoteDataSource {
   });
   Future<ReelModel> fetchReel(String id);
   Future<({bool liked, int likesCount})> toggleLike(String id);
-  Future<({List<CommentModel> items, String? nextCursor, int commentsCount})> fetchComments(
-    String id, {
-    String? cursor,
-    int limit,
-  });
-  Future<({CommentModel comment, int commentsCount})> postComment(String id, String text);
+  Future<({List<CommentModel> items, String? nextCursor, int commentsCount})>
+  fetchComments(String id, {String? cursor, int limit});
+  Future<({CommentModel comment, int commentsCount})> postComment(
+    String id,
+    String text,
+  );
   Future<int> recordShare(String id);
   Future<CreatorProfileModel> fetchProfile(String userId);
   Future<({bool following, int followersCount})> toggleFollow(String userId);
@@ -45,7 +47,11 @@ abstract class ReelsRemoteDataSource {
   Future<ReelsPageModel> fetchSaved({String? cursor, int limit});
 
   /// v6: a user's public Reposts list. [userId] null → the caller's own.
-  Future<ReelsPageModel> fetchReposted({String? userId, String? cursor, int limit});
+  Future<ReelsPageModel> fetchReposted({
+    String? userId,
+    String? cursor,
+    int limit,
+  });
   Future<ReelsPageModel> searchReels(String query, {String? cursor, int limit});
   Future<({List<SearchUserModel> items, String? nextCursor})> searchUsers(
     String query, {
@@ -69,10 +75,8 @@ abstract class ReelsRemoteDataSource {
 
   /// v5 (FR-084): the caller's followees, most-recently-followed first —
   /// feeds the post-details `@`-mention suggestion overlay.
-  Future<({List<FollowedUserModel> items, String? nextCursor})> getFollowingUsers({
-    String? cursor,
-    int limit,
-  });
+  Future<({List<FollowedUserModel> items, String? nextCursor})>
+  getFollowingUsers({String? cursor, int limit});
 
   /// v6: everyone who reposted [reelId], most-recent-first — the reposters
   /// bottom sheet.
@@ -131,15 +135,15 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   Future<({bool liked, int likesCount})> toggleLike(String id) async {
     final response = await dioClient.dio.post('/api/reels/$id/like');
     final json = _unwrap(response.data);
-    return (liked: json['liked'] as bool? ?? false, likesCount: json['likesCount'] as int? ?? 0);
+    return (
+      liked: json['liked'] as bool? ?? false,
+      likesCount: json['likesCount'] as int? ?? 0,
+    );
   }
 
   @override
-  Future<({List<CommentModel> items, String? nextCursor, int commentsCount})> fetchComments(
-    String id, {
-    String? cursor,
-    int limit = 20,
-  }) async {
+  Future<({List<CommentModel> items, String? nextCursor, int commentsCount})>
+  fetchComments(String id, {String? cursor, int limit = 20}) async {
     final response = await dioClient.dio.get(
       '/api/reels/$id/comments',
       queryParameters: {'limit': limit, if (cursor != null) 'cursor': cursor},
@@ -147,18 +151,28 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
     final json = _unwrap(response.data);
     final rawItems = json['items'] as List<dynamic>? ?? const [];
     return (
-      items: rawItems.map((e) => CommentModel.fromJson((e as Map).cast<String, dynamic>())).toList(),
+      items: rawItems
+          .map((e) => CommentModel.fromJson((e as Map).cast<String, dynamic>()))
+          .toList(),
       nextCursor: json['nextCursor'] as String?,
       commentsCount: json['commentsCount'] as int? ?? 0,
     );
   }
 
   @override
-  Future<({CommentModel comment, int commentsCount})> postComment(String id, String text) async {
-    final response = await dioClient.dio.post('/api/reels/$id/comments', data: {'text': text});
+  Future<({CommentModel comment, int commentsCount})> postComment(
+    String id,
+    String text,
+  ) async {
+    final response = await dioClient.dio.post(
+      '/api/reels/$id/comments',
+      data: {'text': text},
+    );
     final json = _unwrap(response.data);
     return (
-      comment: CommentModel.fromJson((json['comment'] as Map).cast<String, dynamic>()),
+      comment: CommentModel.fromJson(
+        (json['comment'] as Map).cast<String, dynamic>(),
+      ),
       commentsCount: json['commentsCount'] as int? ?? 0,
     );
   }
@@ -177,7 +191,9 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }
 
   @override
-  Future<({bool following, int followersCount})> toggleFollow(String userId) async {
+  Future<({bool following, int followersCount})> toggleFollow(
+    String userId,
+  ) async {
     final response = await dioClient.dio.post('/api/users/$userId/follow');
     final json = _unwrap(response.data);
     return (
@@ -219,7 +235,11 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }
 
   @override
-  Future<ReelsPageModel> fetchReposted({String? userId, String? cursor, int limit = 10}) async {
+  Future<ReelsPageModel> fetchReposted({
+    String? userId,
+    String? cursor,
+    int limit = 10,
+  }) async {
     final response = await dioClient.dio.get(
       '/api/reels/reposted',
       queryParameters: {
@@ -232,10 +252,18 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }
 
   @override
-  Future<ReelsPageModel> searchReels(String query, {String? cursor, int limit = 10}) async {
+  Future<ReelsPageModel> searchReels(
+    String query, {
+    String? cursor,
+    int limit = 10,
+  }) async {
     final response = await dioClient.dio.get(
       '/api/reels/search',
-      queryParameters: {'q': query, 'limit': limit, if (cursor != null) 'cursor': cursor},
+      queryParameters: {
+        'q': query,
+        'limit': limit,
+        if (cursor != null) 'cursor': cursor,
+      },
     );
     return ReelsPageModel.fromJson(_unwrap(response.data));
   }
@@ -248,13 +276,19 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }) async {
     final response = await dioClient.dio.get(
       '/api/users/search',
-      queryParameters: {'q': query, 'limit': limit, if (cursor != null) 'cursor': cursor},
+      queryParameters: {
+        'q': query,
+        'limit': limit,
+        if (cursor != null) 'cursor': cursor,
+      },
     );
     final json = _unwrap(response.data);
     final rawItems = json['items'] as List<dynamic>? ?? const [];
     return (
       items: rawItems
-          .map((e) => SearchUserModel.fromJson((e as Map).cast<String, dynamic>()))
+          .map(
+            (e) => SearchUserModel.fromJson((e as Map).cast<String, dynamic>()),
+          )
           .toList(),
       nextCursor: json['nextCursor'] as String?,
     );
@@ -268,10 +302,17 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }
 
   @override
-  Future<bool> reportReel(String id, String reason, {String? customReason}) async {
+  Future<bool> reportReel(
+    String id,
+    String reason, {
+    String? customReason,
+  }) async {
     final response = await dioClient.dio.post(
       '/api/reels/$id/report',
-      data: {'reason': reason, if (customReason != null) 'customReason': customReason},
+      data: {
+        'reason': reason,
+        if (customReason != null) 'customReason': customReason,
+      },
     );
     final json = _unwrap(response.data);
     return json['alreadyReported'] as bool? ?? false;
@@ -288,7 +329,10 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }
 
   @override
-  Future<ReelsPageModel> fetchFollowing({String? cursor, int limit = 10}) async {
+  Future<ReelsPageModel> fetchFollowing({
+    String? cursor,
+    int limit = 10,
+  }) async {
     final response = await dioClient.dio.get(
       '/api/reels/following',
       queryParameters: {'limit': limit, if (cursor != null) 'cursor': cursor},
@@ -297,10 +341,8 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }
 
   @override
-  Future<({List<FollowedUserModel> items, String? nextCursor})> getFollowingUsers({
-    String? cursor,
-    int limit = 50,
-  }) async {
+  Future<({List<FollowedUserModel> items, String? nextCursor})>
+  getFollowingUsers({String? cursor, int limit = 50}) async {
     final response = await dioClient.dio.get(
       '/api/reels/me/following',
       queryParameters: {'limit': limit, if (cursor != null) 'cursor': cursor},
@@ -309,7 +351,10 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
     final rawItems = json['items'] as List<dynamic>? ?? const [];
     return (
       items: rawItems
-          .map((e) => FollowedUserModel.fromJson((e as Map).cast<String, dynamic>()))
+          .map(
+            (e) =>
+                FollowedUserModel.fromJson((e as Map).cast<String, dynamic>()),
+          )
           .toList(),
       nextCursor: json['nextCursor'] as String?,
     );
@@ -329,7 +374,10 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
     final rawItems = json['items'] as List<dynamic>? ?? const [];
     return (
       items: rawItems
-          .map((e) => FollowedUserModel.fromJson((e as Map).cast<String, dynamic>()))
+          .map(
+            (e) =>
+                FollowedUserModel.fromJson((e as Map).cast<String, dynamic>()),
+          )
           .toList(),
       nextCursor: json['nextCursor'] as String?,
     );
@@ -345,8 +393,10 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
   }) async {
     try {
       final bytes = await File(videoPath).length();
-      debugPrint('[ReelsRemote] uploading video '
-          '${(bytes / 1048576).toStringAsFixed(1)}MB');
+      debugPrint(
+        '[ReelsRemote] uploading video '
+        '${(bytes / 1048576).toStringAsFixed(1)}MB',
+      );
     } catch (_) {}
     final formData = FormData.fromMap({
       'description': description,

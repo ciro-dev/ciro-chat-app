@@ -68,9 +68,7 @@ class _CallsHistoryViewState extends State<_CallsHistoryView> {
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color(0xFF4CAF50),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onPressed: () => context.push(AppRouterName.selectContact),
         child: const Icon(Icons.add_call, color: Colors.white, size: 28),
       ),
@@ -91,19 +89,37 @@ class _CallsHistoryViewState extends State<_CallsHistoryView> {
                     hintStyle: TextStyle(color: Colors.grey[400], fontSize: 13),
                     prefixIcon: Padding(
                       padding: const EdgeInsets.only(left: 10, right: 10),
-                      child: Icon(Icons.search, color: Colors.grey[400], size: 16),
+                      child: Icon(
+                        Icons.search,
+                        color: Colors.grey[400],
+                        size: 16,
+                      ),
                     ),
-                    prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 30),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 30,
+                    ),
                     filled: true,
                     fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.only(top: 10, bottom: 10, left: 10, right: 15),
+                    contentPadding: const EdgeInsets.only(
+                      top: 10,
+                      bottom: 10,
+                      left: 10,
+                      right: 15,
+                    ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide(color: Colors.green.withOpacity(0.3), width: 2),
+                      borderSide: BorderSide(
+                        color: Colors.green.withOpacity(0.3),
+                        width: 2,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
-                      borderSide: const BorderSide(color: Colors.green, width: 2),
+                      borderSide: const BorderSide(
+                        color: Colors.green,
+                        width: 2,
+                      ),
                     ),
                   ),
                 ),
@@ -113,7 +129,11 @@ class _CallsHistoryViewState extends State<_CallsHistoryView> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(
                 'calls_recent'.tr(),
-                style: const TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
             Expanded(
@@ -127,7 +147,10 @@ class _CallsHistoryViewState extends State<_CallsHistoryView> {
                     case CallHistoryLoaded(:final records):
                       if (records.isEmpty) {
                         return Center(
-                          child: Text('calls_empty'.tr(), style: const TextStyle(color: Colors.grey)),
+                          child: Text(
+                            'calls_empty'.tr(),
+                            style: const TextStyle(color: Colors.grey),
+                          ),
                         );
                       }
                       return ListView.builder(

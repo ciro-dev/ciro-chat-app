@@ -45,8 +45,9 @@ void main() {
   setUp(() {
     cars = _Cars();
     tags = _Tags();
-    when(() => tags.availability())
-        .thenAnswer((_) async => TagAvailability.enabled);
+    when(
+      () => tags.availability(),
+    ).thenAnswer((_) async => TagAvailability.enabled);
     when(() => tags.stop()).thenAnswer((_) async {});
     cubit = CarFormCubit(cars, tags);
   });
@@ -103,8 +104,13 @@ void main() {
     await cubit.save();
     expect(cubit.state.saved, saved);
     expect(cubit.state.sending, isFalse);
-    expect(cubit.state.canSave, isFalse, reason: 'a saved form cannot be sent again');
-    final sent = verify(() => cars.addCar(captureAny())).captured.single as CarDraft;
+    expect(
+      cubit.state.canSave,
+      isFalse,
+      reason: 'a saved form cannot be sent again',
+    );
+    final sent =
+        verify(() => cars.addCar(captureAny())).captured.single as CarDraft;
     expect(sent.plateInput, 'abd 1234');
   });
 
@@ -115,21 +121,27 @@ void main() {
 
   test('a duplicate plate keeps the input and shows the error', () async {
     fillValid();
-    when(() => cars.addCar(any()))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.plateTaken)));
+    when(() => cars.addCar(any())).thenAnswer(
+      (_) async => left(const FuelFailure(FuelErrorCode.plateTaken)),
+    );
     await cubit.save();
     expect(cubit.state.error, FuelErrorCode.plateTaken);
     expect(cubit.state.draft.plateInput, 'abd 1234');
     expect(cubit.state.saved, isNull);
-    expect(cubit.state.canSave, isTrue, reason: 'the user can fix the plate and retry');
+    expect(
+      cubit.state.canSave,
+      isTrue,
+      reason: 'the user can fix the plate and retry',
+    );
     cubit.setPlate('abd 1235');
     expect(cubit.state.error, isNull, reason: 'editing clears the old error');
   });
 
   test('offline shows the offline message and keeps everything', () async {
     fillValid();
-    when(() => cars.addCar(any()))
-        .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+    when(
+      () => cars.addCar(any()),
+    ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
     await cubit.save();
     expect(cubit.state.error, FuelErrorCode.offline);
     expect(cubit.state.draft.brand, 'Toyota');
@@ -161,18 +173,29 @@ void main() {
     });
 
     test('a whole tank has no decimals', () {
-      cubit.startEdit(Car(
-        id: 'c', ownerId: 'o', relation: CarRelation.owner, brand: 'a', model: 'b',
-        licensePlate: 'ABD1', vehicleCategory: VehicleCategory.suv,
-        tankCapacityMl: 60000, imageUrl: '/x.jpg', updatedAt: DateTime.utc(2026),
-        fuelType: FuelType.diesel,
-      ));
+      cubit.startEdit(
+        Car(
+          id: 'c',
+          ownerId: 'o',
+          relation: CarRelation.owner,
+          brand: 'a',
+          model: 'b',
+          licensePlate: 'ABD1',
+          vehicleCategory: VehicleCategory.suv,
+          tankCapacityMl: 60000,
+          imageUrl: '/x.jpg',
+          updatedAt: DateTime.utc(2026),
+          fuelType: FuelType.diesel,
+        ),
+      );
       expect(cubit.state.draft.tankCapacityInput, '60');
     });
 
     test('save calls update with the car id', () async {
       cubit.startEdit(saved);
-      when(() => cars.updateCar('c1', any())).thenAnswer((_) async => right(saved));
+      when(
+        () => cars.updateCar('c1', any()),
+      ).thenAnswer((_) async => right(saved));
       await cubit.save();
       verify(() => cars.updateCar('c1', any())).called(1);
       verifyNever(() => cars.addCar(any()));
@@ -182,34 +205,43 @@ void main() {
   group('car tag (FR-069)', () {
     const uid = '04A2B3C4D5E6F7';
 
-    test('the row stays hidden until NFC is checked, and on a phone without NFC', () async {
-      expect(cubit.state.showTag, isFalse);
-      when(() => tags.availability())
-          .thenAnswer((_) async => TagAvailability.unsupported);
-      await cubit.checkTagAvailability();
-      expect(cubit.state.tagStep, CarTagStep.unavailable);
-      expect(cubit.state.showTag, isFalse);
-    });
+    test(
+      'the row stays hidden until NFC is checked, and on a phone without NFC',
+      () async {
+        expect(cubit.state.showTag, isFalse);
+        when(
+          () => tags.availability(),
+        ).thenAnswer((_) async => TagAvailability.unsupported);
+        await cubit.checkTagAvailability();
+        expect(cubit.state.tagStep, CarTagStep.unavailable);
+        expect(cubit.state.showTag, isFalse);
+      },
+    );
 
     test('NFC off shows the row as off; enabled is ready to scan', () async {
-      when(() => tags.availability())
-          .thenAnswer((_) async => TagAvailability.disabled);
+      when(
+        () => tags.availability(),
+      ).thenAnswer((_) async => TagAvailability.disabled);
       await cubit.checkTagAvailability();
       expect(cubit.state.tagStep, CarTagStep.off);
       expect(cubit.state.showTag, isTrue);
-      when(() => tags.availability())
-          .thenAnswer((_) async => TagAvailability.enabled);
+      when(
+        () => tags.availability(),
+      ).thenAnswer((_) async => TagAvailability.enabled);
       await cubit.checkTagAvailability();
       expect(cubit.state.tagStep, CarTagStep.idle);
     });
 
-    test('a scan keeps the UID in the draft and shows only its last 4 characters', () async {
-      when(() => tags.readTagId()).thenAnswer((_) async => uid);
-      await cubit.scanTag();
-      expect(cubit.state.draft.tagId, uid);
-      expect(cubit.state.tagSuffixShown, 'E6F7');
-      expect(cubit.state.tagStep, CarTagStep.idle);
-    });
+    test(
+      'a scan keeps the UID in the draft and shows only its last 4 characters',
+      () async {
+        when(() => tags.readTagId()).thenAnswer((_) async => uid);
+        await cubit.scanTag();
+        expect(cubit.state.draft.tagId, uid);
+        expect(cubit.state.tagSuffixShown, 'E6F7');
+        expect(cubit.state.tagStep, CarTagStep.idle);
+      },
+    );
 
     test('scanning blocks Save until the read ends', () async {
       fillValid();
@@ -224,31 +256,38 @@ void main() {
       expect(cubit.state.canSave, isTrue);
     });
 
-    test('no tag read says so; a cancel goes back to ready without a message', () async {
-      when(() => tags.readTagId()).thenAnswer((_) async => null);
-      await cubit.scanTag();
-      expect(cubit.state.tagStep, CarTagStep.notRead);
-      expect(cubit.state.draft.tagId, isNull);
+    test(
+      'no tag read says so; a cancel goes back to ready without a message',
+      () async {
+        when(() => tags.readTagId()).thenAnswer((_) async => null);
+        await cubit.scanTag();
+        expect(cubit.state.tagStep, CarTagStep.notRead);
+        expect(cubit.state.draft.tagId, isNull);
 
-      final read = Completer<String?>();
-      when(() => tags.readTagId()).thenAnswer((_) => read.future);
-      when(() => tags.stop()).thenAnswer((_) async {
-        if (!read.isCompleted) read.complete(null);
-      });
-      final scan = cubit.scanTag();
-      await Future<void>.delayed(Duration.zero);
-      await cubit.cancelScan();
-      await scan;
-      expect(cubit.state.tagStep, CarTagStep.idle);
-    });
+        final read = Completer<String?>();
+        when(() => tags.readTagId()).thenAnswer((_) => read.future);
+        when(() => tags.stop()).thenAnswer((_) async {
+          if (!read.isCompleted) read.complete(null);
+        });
+        final scan = cubit.scanTag();
+        await Future<void>.delayed(Duration.zero);
+        await cubit.cancelScan();
+        await scan;
+        expect(cubit.state.tagStep, CarTagStep.idle);
+      },
+    );
 
-    test('a scan with NFC turned off asks for NFC and does not open a session', () async {
-      when(() => tags.availability())
-          .thenAnswer((_) async => TagAvailability.disabled);
-      await cubit.scanTag();
-      expect(cubit.state.tagStep, CarTagStep.off);
-      verifyNever(() => tags.readTagId());
-    });
+    test(
+      'a scan with NFC turned off asks for NFC and does not open a session',
+      () async {
+        when(
+          () => tags.availability(),
+        ).thenAnswer((_) async => TagAvailability.disabled);
+        await cubit.scanTag();
+        expect(cubit.state.tagStep, CarTagStep.off);
+        verifyNever(() => tags.readTagId());
+      },
+    );
 
     test('save sends the scanned tag; Remove drops it', () async {
       fillValid();
@@ -273,55 +312,76 @@ void main() {
       expect(sent.tagId, isNull);
     });
 
-    test('a tag on another car drops only the tag and keeps the rest', () async {
-      fillValid();
-      when(() => tags.readTagId()).thenAnswer((_) async => uid);
-      await cubit.scanTag();
-      when(() => cars.addCar(any())).thenAnswer(
-        (_) async => left(const FuelFailure(FuelErrorCode.tagTaken)),
-      );
-      await cubit.save();
-      expect(cubit.state.error, FuelErrorCode.tagTaken);
-      expect(cubit.state.draft.tagId, isNull);
-      expect(cubit.state.draft.plateInput, 'abd 1234');
-      expect(cubit.state.canSave, isTrue);
+    test(
+      'a tag on another car drops only the tag and keeps the rest',
+      () async {
+        fillValid();
+        when(() => tags.readTagId()).thenAnswer((_) async => uid);
+        await cubit.scanTag();
+        when(() => cars.addCar(any())).thenAnswer(
+          (_) async => left(const FuelFailure(FuelErrorCode.tagTaken)),
+        );
+        await cubit.save();
+        expect(cubit.state.error, FuelErrorCode.tagTaken);
+        expect(cubit.state.draft.tagId, isNull);
+        expect(cubit.state.draft.plateInput, 'abd 1234');
+        expect(cubit.state.canSave, isTrue);
 
-      when(() => tags.readTagId()).thenAnswer((_) async => '04FFFFFFFFFF01');
-      await cubit.scanTag();
-      expect(cubit.state.error, isNull, reason: 'a new tag answers the error');
-    });
+        when(() => tags.readTagId()).thenAnswer((_) async => '04FFFFFFFFFF01');
+        await cubit.scanTag();
+        expect(
+          cubit.state.error,
+          isNull,
+          reason: 'a new tag answers the error',
+        );
+      },
+    );
 
     test('offline keeps the scanned tag', () async {
       fillValid();
       when(() => tags.readTagId()).thenAnswer((_) async => uid);
       await cubit.scanTag();
-      when(() => cars.addCar(any())).thenAnswer(
-        (_) async => left(const FuelFailure(FuelErrorCode.offline)),
-      );
+      when(
+        () => cars.addCar(any()),
+      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
       await cubit.save();
       expect(cubit.state.error, FuelErrorCode.offline);
       expect(cubit.state.draft.tagId, uid);
     });
 
-    test('an edited car shows its paired tag until a new one is scanned', () async {
-      await cubit.checkTagAvailability();
-      cubit.startEdit(
-        Car(
-          id: 'c1', ownerId: 'o1', relation: CarRelation.owner, brand: 'Toyota',
-          model: 'Camry', licensePlate: 'ABD1234',
-          vehicleCategory: VehicleCategory.sedan, fuelType: FuelType.gasoline95,
-          tankCapacityMl: 60000, hasTag: true, tagSuffix: '9A1B',
-          updatedAt: DateTime.utc(2026),
-        ),
-      );
-      expect(cubit.state.tagStep, CarTagStep.idle, reason: 'kept by startEdit');
-      expect(cubit.state.keepsPairedTag, isTrue);
-      expect(cubit.state.tagSuffixShown, '9A1B');
-      when(() => tags.readTagId()).thenAnswer((_) async => uid);
-      await cubit.scanTag();
-      expect(cubit.state.keepsPairedTag, isFalse);
-      expect(cubit.state.tagSuffixShown, 'E6F7');
-    });
+    test(
+      'an edited car shows its paired tag until a new one is scanned',
+      () async {
+        await cubit.checkTagAvailability();
+        cubit.startEdit(
+          Car(
+            id: 'c1',
+            ownerId: 'o1',
+            relation: CarRelation.owner,
+            brand: 'Toyota',
+            model: 'Camry',
+            licensePlate: 'ABD1234',
+            vehicleCategory: VehicleCategory.sedan,
+            fuelType: FuelType.gasoline95,
+            tankCapacityMl: 60000,
+            hasTag: true,
+            tagSuffix: '9A1B',
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+        expect(
+          cubit.state.tagStep,
+          CarTagStep.idle,
+          reason: 'kept by startEdit',
+        );
+        expect(cubit.state.keepsPairedTag, isTrue);
+        expect(cubit.state.tagSuffixShown, '9A1B');
+        when(() => tags.readTagId()).thenAnswer((_) async => uid);
+        await cubit.scanTag();
+        expect(cubit.state.keepsPairedTag, isFalse);
+        expect(cubit.state.tagSuffixShown, 'E6F7');
+      },
+    );
 
     test('closing the form ends any NFC session', () async {
       await cubit.close();

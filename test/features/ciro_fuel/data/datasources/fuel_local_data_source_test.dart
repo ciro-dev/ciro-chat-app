@@ -16,7 +16,11 @@ void main() {
     tmp = await Directory.systemTemp.createTemp('fuel_local_test');
     cacheCleared = 0;
     ds = FuelLocalDataSource.withOpener(
-      () => openDatabase(inMemoryDatabasePath, version: 1, onCreate: (db, _) => FuelLocalDataSource.createSchema(db)),
+      () => openDatabase(
+        inMemoryDatabasePath,
+        version: 1,
+        onCreate: (db, _) => FuelLocalDataSource.createSchema(db),
+      ),
       clearEvidenceCache: () async => cacheCleared++,
       tempDir: () async => tmp,
     );
@@ -27,41 +31,53 @@ void main() {
   });
 
   Map<String, Object?> carRow(String id) => {
-        'id': id,
-        'relation': 'owner',
-        'owner_id': 'o1',
-        'brand': 'Toyota',
-        'model': 'Camry',
-        'license_plate': 'ABC1234',
-        'vehicle_category': 'sedan',
-        'lifetime_km': 1,
-        'is_active': 1,
-        'has_tag': 1,
-        'driver_ids': '[]',
-        'updated_at': '2026-12-01T00:00:00.000Z',
-        'synced_at': 1,
-      };
+    'id': id,
+    'relation': 'owner',
+    'owner_id': 'o1',
+    'brand': 'Toyota',
+    'model': 'Camry',
+    'license_plate': 'ABC1234',
+    'vehicle_category': 'sedan',
+    'lifetime_km': 1,
+    'is_active': 1,
+    'has_tag': 1,
+    'driver_ids': '[]',
+    'updated_at': '2026-12-01T00:00:00.000Z',
+    'synced_at': 1,
+  };
 
   Map<String, Object?> sessionRow(String id) => {
-        'id': id,
-        'car_json': '{}',
-        'station_json': '{}',
-        'status': 'nfc-scanned',
-        'server_updated_at': '2026-12-01T00:00:00.000Z',
-        'started_by_owner': 0,
-        'saved_at': 1,
-      };
+    'id': id,
+    'car_json': '{}',
+    'station_json': '{}',
+    'status': 'nfc-scanned',
+    'server_updated_at': '2026-12-01T00:00:00.000Z',
+    'started_by_owner': 0,
+    'saved_at': 1,
+  };
 
   test('v1 creates every table and index', () async {
     await ds.read(FuelTable.cars);
-    final db = await openDatabase(inMemoryDatabasePath, version: 1, onCreate: (db, _) => FuelLocalDataSource.createSchema(db));
-    final names = (await db.rawQuery("SELECT name FROM sqlite_master WHERE type IN ('table','index')"))
-        .map((r) => r['name'])
-        .toSet();
+    final db = await openDatabase(
+      inMemoryDatabasePath,
+      version: 1,
+      onCreate: (db, _) => FuelLocalDataSource.createSchema(db),
+    );
+    final names = (await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type IN ('table','index')",
+    )).map((r) => r['name']).toSet();
     for (final t in [
-      'fuel_cars', 'fuel_prices', 'fuel_stations', 'fuel_transactions', 'fuel_invitations',
-      'fuel_people', 'fuel_active_session', 'fuel_sync_meta',
-      'idx_fuel_cars_relation', 'idx_fuel_tx_owner_created', 'idx_fuel_tx_verification',
+      'fuel_cars',
+      'fuel_prices',
+      'fuel_stations',
+      'fuel_transactions',
+      'fuel_invitations',
+      'fuel_people',
+      'fuel_active_session',
+      'fuel_sync_meta',
+      'idx_fuel_cars_relation',
+      'idx_fuel_tx_owner_created',
+      'idx_fuel_tx_verification',
     ]) {
       expect(names, contains(t));
     }
@@ -107,22 +123,27 @@ void main() {
   });
 
   group('clearAll', () {
-    test('empties every table, the evidence folder and the evidence cache', () async {
-      await ds.upsert(FuelTable.cars, [carRow('c1')]);
-      await ds.saveActiveSession(sessionRow('s1'));
-      await ds.markSynced('cars');
-      final folder = Directory('${tmp.path}/${FuelLocalDataSource.evidenceFolder}')..createSync();
-      File('${folder.path}/a.jpg').writeAsBytesSync([1, 2, 3]);
+    test(
+      'empties every table, the evidence folder and the evidence cache',
+      () async {
+        await ds.upsert(FuelTable.cars, [carRow('c1')]);
+        await ds.saveActiveSession(sessionRow('s1'));
+        await ds.markSynced('cars');
+        final folder = Directory(
+          '${tmp.path}/${FuelLocalDataSource.evidenceFolder}',
+        )..createSync();
+        File('${folder.path}/a.jpg').writeAsBytesSync([1, 2, 3]);
 
-      await ds.clearAll();
+        await ds.clearAll();
 
-      for (final t in FuelTable.values) {
-        expect(await ds.read(t), isEmpty, reason: t.name);
-      }
-      expect(await ds.lastSyncedAt('cars'), isNull);
-      expect(folder.existsSync(), isFalse);
-      expect(cacheCleared, 1);
-    });
+        for (final t in FuelTable.values) {
+          expect(await ds.read(t), isEmpty, reason: t.name);
+        }
+        expect(await ds.lastSyncedAt('cars'), isNull);
+        expect(folder.existsSync(), isFalse);
+        expect(cacheCleared, 1);
+      },
+    );
 
     test('emits each table once and keeps the stream open', () async {
       final seen = <FuelTable>[];
@@ -135,7 +156,9 @@ void main() {
       seen.clear();
       await ds.upsert(FuelTable.cars, [carRow('c9')]);
       await Future<void>.delayed(Duration.zero);
-      expect(seen, [FuelTable.cars], reason: 'the stream still delivers after clearAll');
+      expect(seen, [
+        FuelTable.cars,
+      ], reason: 'the stream still delivers after clearAll');
       await sub.cancel();
     });
   });
@@ -153,7 +176,9 @@ void main() {
     test('upgrading from v2 adds the table', () async {
       // Its own file: the shared in-memory database already has v3.
       final db = await openDatabase('${tmp.path}/v2.db');
-      await db.execute('CREATE TABLE fuel_active_session (id TEXT PRIMARY KEY)');
+      await db.execute(
+        'CREATE TABLE fuel_active_session (id TEXT PRIMARY KEY)',
+      );
       await FuelLocalDataSource.upgradeSchema(db, 2, 3);
       await db.insert('fuel_prefs', {'key': 'k', 'value': 'v'});
       expect(await db.query('fuel_prefs'), hasLength(1));
@@ -167,7 +192,11 @@ void main() {
       'CREATE TABLE fuel_cars (id TEXT PRIMARY KEY, has_tag INTEGER NOT NULL)',
     );
     await FuelLocalDataSource.upgradeSchema(db, 3, 4);
-    await db.insert('fuel_cars', {'id': 'c1', 'has_tag': 1, 'tag_suffix': 'E6F7'});
+    await db.insert('fuel_cars', {
+      'id': 'c1',
+      'has_tag': 1,
+      'tag_suffix': 'E6F7',
+    });
     expect((await db.query('fuel_cars')).single['tag_suffix'], 'E6F7');
     await db.close();
   });
@@ -178,5 +207,44 @@ void main() {
     final cols = await db.rawQuery('PRAGMA table_info(fuel_cars)');
     expect(cols.map((c) => c['name']), contains('tag_suffix'));
     await db.close();
+  });
+
+  group('schema 5: fuel_active_session.before_reading_json (R40)', () {
+    test('the version is 5', () {
+      expect(FuelLocalDataSource.schemaVersion, 5);
+    });
+
+    test('upgrading from v4 keeps the row and adds the column', () async {
+      final db = await openDatabase('${tmp.path}/v4s.db');
+      await db.execute(
+        'CREATE TABLE fuel_active_session (id TEXT PRIMARY KEY, '
+        'car_json TEXT NOT NULL, tank_level_before_ml INTEGER)',
+      );
+      await db.insert('fuel_active_session', {
+        'id': 'v1',
+        'car_json': '{}',
+        'tank_level_before_ml': 15000,
+      });
+      await FuelLocalDataSource.upgradeSchema(db, 4, 5);
+      final row = (await db.query('fuel_active_session')).single;
+      expect(row['id'], 'v1');
+      expect(row['tank_level_before_ml'], 15000);
+      expect(row.containsKey('before_reading_json'), isTrue);
+      expect(row['before_reading_json'], isNull);
+      await db.close();
+    });
+
+    test('a new database has it, and clearAll empties it', () async {
+      await ds.saveActiveSession({
+        ...sessionRow('v1'),
+        'before_reading_json': '{"odometerKm":152340,"qrRead":false}',
+      });
+      expect(
+        (await ds.readActiveSession())!['before_reading_json'],
+        contains('152340'),
+      );
+      await ds.clearAll();
+      expect(await ds.readActiveSession(), isNull);
+    });
   });
 }

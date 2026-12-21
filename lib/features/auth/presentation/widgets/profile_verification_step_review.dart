@@ -32,7 +32,11 @@ class ProfileVerificationStepReview extends StatelessWidget {
               ),
             ),
             SizedBox(width: 4.resW),
-            Icon(Icons.edit_outlined, size: 18.resW, color: AppColors.textSecondary),
+            Icon(
+              Icons.edit_outlined,
+              size: 18.resW,
+              color: AppColors.textSecondary,
+            ),
           ],
         ),
       ],
@@ -58,13 +62,15 @@ class ProfileVerificationStepReview extends StatelessWidget {
           SizedBox(width: 8.resW),
           Expanded(
             flex: 3,
-            child: valueWidget ?? Text(
-              value,
-              style: AppTypography.body2.copyWith(
-                color: Colors.black87,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            child:
+                valueWidget ??
+                Text(
+                  value,
+                  style: AppTypography.body2.copyWith(
+                    color: Colors.black87,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
           ),
         ],
       ),
@@ -81,7 +87,11 @@ class ProfileVerificationStepReview extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, color: const Color(0xFF4CAF50), size: 16.resW),
+          Icon(
+            Icons.check_circle_outline,
+            color: const Color(0xFF4CAF50),
+            size: 16.resW,
+          ),
           SizedBox(width: 6.resW),
           Text(
             text,
@@ -123,7 +133,7 @@ class ProfileVerificationStepReview extends StatelessWidget {
           ),
         ),
         SizedBox(height: 32.resH),
-        
+
         // Card 1: Business Information (Invoice)
         Container(
           padding: EdgeInsets.all(16.resW),
@@ -147,17 +157,30 @@ class ProfileVerificationStepReview extends StatelessWidget {
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Center(
-                      child: Icon(Icons.bar_chart, color: const Color(0xFF00796B), size: 40.resW),
+                      child: Icon(
+                        Icons.bar_chart,
+                        color: const Color(0xFF00796B),
+                        size: 40.resW,
+                      ),
                     ),
                   ),
                   SizedBox(width: 16.resW),
                   Expanded(
                     child: Column(
                       children: [
-                        _buildKeyValueRow('Business Name', 'Al Noor Trading Company'),
-                        _buildKeyValueRow('Commercial Registration No.', '1010234567'),
+                        _buildKeyValueRow(
+                          'Business Name',
+                          'Al Noor Trading Company',
+                        ),
+                        _buildKeyValueRow(
+                          'Commercial Registration No.',
+                          '1010234567',
+                        ),
                         _buildKeyValueRow('Tax Number', '300123456700003'),
-                        _buildKeyValueRow('Business Address', 'Riyadh, Al Olaya, Kingdom of Saudi Arabia'),
+                        _buildKeyValueRow(
+                          'Business Address',
+                          'Riyadh, Al Olaya, Kingdom of Saudi Arabia',
+                        ),
                       ],
                     ),
                   ),
@@ -166,9 +189,9 @@ class ProfileVerificationStepReview extends StatelessWidget {
             ],
           ),
         ),
-        
+
         SizedBox(height: 16.resH),
-        
+
         // Card 2: Identity Verification
         Container(
           padding: EdgeInsets.all(16.resW),
@@ -191,7 +214,9 @@ class ProfileVerificationStepReview extends StatelessWidget {
                       color: const Color(0xFFE0E0E0),
                       borderRadius: BorderRadius.circular(8.resW),
                       image: const DecorationImage(
-                        image: AssetImage('assets/fef62f309a322c6bc2c6cc8d7cd250914c058627.jpg'),
+                        image: AssetImage(
+                          'assets/fef62f309a322c6bc2c6cc8d7cd250914c058627.jpg',
+                        ),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -201,8 +226,16 @@ class ProfileVerificationStepReview extends StatelessWidget {
                     child: Column(
                       children: [
                         _buildKeyValueRow('ID Number', '1234567890'),
-                        _buildKeyValueRow('Status', '', valueWidget: _buildBadge('Verified')),
-                        _buildKeyValueRow('Face Match', '', valueWidget: _buildBadge('Matched')),
+                        _buildKeyValueRow(
+                          'Status',
+                          '',
+                          valueWidget: _buildBadge('Verified'),
+                        ),
+                        _buildKeyValueRow(
+                          'Face Match',
+                          '',
+                          valueWidget: _buildBadge('Matched'),
+                        ),
                       ],
                     ),
                   ),
@@ -211,9 +244,9 @@ class ProfileVerificationStepReview extends StatelessWidget {
             ],
           ),
         ),
-        
+
         SizedBox(height: 16.resH),
-        
+
         // Card 3: Business Information (Bank)
         Container(
           padding: EdgeInsets.all(16.resW),
@@ -227,14 +260,17 @@ class ProfileVerificationStepReview extends StatelessWidget {
               _buildCardHeader('Business Information'),
               SizedBox(height: 16.resH),
               _buildKeyValueRow('Bank Name', 'Al Rajhi Bank'),
-              _buildKeyValueRow('Account Holder Name', 'Al Noor Trading Company'),
+              _buildKeyValueRow(
+                'Account Holder Name',
+                'Al Noor Trading Company',
+              ),
               _buildKeyValueRow('IBAN', 'SA12 **** **** **** 1234'),
             ],
           ),
         ),
-        
+
         SizedBox(height: 16.resH),
-        
+
         // Warning Banner
         Container(
           padding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 12.resH),
@@ -258,9 +294,9 @@ class ProfileVerificationStepReview extends StatelessWidget {
             ],
           ),
         ),
-        
+
         SizedBox(height: 32.resH),
-        
+
         PrimaryButton(
           onPressed: () {
             // Activate account and go to success screen

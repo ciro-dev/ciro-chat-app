@@ -29,9 +29,7 @@ class CallInformationScreen extends StatelessWidget {
         ),
         title: Text(
           'calls_info_title'.tr(),
-          style: AppTypography.headline3.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppTypography.headline3.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
       body: SafeArea(
@@ -86,44 +84,53 @@ class CallInformationScreen extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.resW, vertical: 16.resH),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.resW,
+                      vertical: 16.resH,
+                    ),
                     child: Text(
-                      'calls_info_today'.tr(), // Hardcoded Today section header per spec
+                      'calls_info_today'
+                          .tr(), // Hardcoded Today section header per spec
                       style: AppTypography.subtitle2.copyWith(
                         color: AppColors.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  ...callDetails.map((detail) => ListTile(
-                        leading: Icon(
-                          Icons.call,
-                          color: AppColors.primary,
-                          size: 28.resW,
-                        ),
-                        title: Text(
-                          detail.direction == CallDirection.outgoing 
-                              ? 'calls_info_outgoing'.tr() 
-                              : 'calls_info_incoming'.tr(),
-                          style: AppTypography.body1.copyWith(
-                            fontWeight: FontWeight.w600,
+                  ...callDetails
+                      .map(
+                        (detail) => ListTile(
+                          leading: Icon(
+                            Icons.call,
+                            color: AppColors.primary,
+                            size: 28.resW,
+                          ),
+                          title: Text(
+                            detail.direction == CallDirection.outgoing
+                                ? 'calls_info_outgoing'.tr()
+                                : 'calls_info_incoming'.tr(),
+                            style: AppTypography.body1.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            detail.time,
+                            style: AppTypography.body2,
+                          ),
+                          trailing: Text(
+                            detail.status == 'Not answer'
+                                ? 'calls_info_not_answer'.tr()
+                                : detail.status == 'Answered'
+                                ? 'calls_info_answered'.tr()
+                                : detail
+                                      .status, // pass through mock strings like "2 min"
+                            style: AppTypography.body2.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
-                        subtitle: Text(
-                          detail.time,
-                          style: AppTypography.body2,
-                        ),
-                        trailing: Text(
-                          detail.status == 'Not answer'
-                              ? 'calls_info_not_answer'.tr()
-                              : detail.status == 'Answered'
-                                  ? 'calls_info_answered'.tr()
-                                  : detail.status, // pass through mock strings like "2 min"
-                          style: AppTypography.body2.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      )).toList(),
+                      )
+                      .toList(),
                 ],
               ),
             ),

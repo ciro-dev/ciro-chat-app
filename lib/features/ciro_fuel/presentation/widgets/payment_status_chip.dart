@@ -37,8 +37,10 @@ String paymentStatusLabel(PaymentStatus status) =>
   ),
 };
 
-/// The status pill of the real UI ("Paid automatically" on the receipt).
-/// [inline] drops the background, for list rows.
+/// The prototype's status pill on the receipt (PU-082): "Paid automatically"
+/// with a check once completed; every other status keeps its own label and
+/// colors. [inline] drops the background and keeps the plain labels, for
+/// list rows.
 class PaymentStatusChip extends StatelessWidget {
   const PaymentStatusChip(this.status, {super.key, this.inline = false});
 
@@ -48,34 +50,56 @@ class PaymentStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, background, icon) = _look(status);
-    final content = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: inline ? 18 : 20, color: color),
-        SizedBox(width: inline ? 4 : 8),
-        Flexible(
-          child: Text(
-            paymentStatusLabel(status),
-            style: TextStyle(
-              color: color,
-              fontSize: inline ? 14 : 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
     if (inline) {
-      return KeyedSubtree(key: ValueKey('payment-${status.name}'), child: content);
+      return KeyedSubtree(
+        key: ValueKey('payment-${status.name}'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                paymentStatusLabel(status),
+                style: TextStyle(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
+    final label = status == PaymentStatus.completed
+        ? 'fuel.result.paid_auto'.tr()
+        : paymentStatusLabel(status);
     return Container(
       key: ValueKey('payment-${status.name}'),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(FuelRadius.pill),
       ),
-      child: content,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: FuelFont.family,
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Icon(icon, size: 16, color: color),
+        ],
+      ),
     );
   }
 }

@@ -46,7 +46,8 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
   final _locationUpdateController =
       StreamController<List<LocationUpdateModel>>.broadcast();
   final _locationHiddenController = StreamController<String>.broadcast();
-  final _exploreStatusAddedController = StreamController<MapUserModel>.broadcast();
+  final _exploreStatusAddedController =
+      StreamController<MapUserModel>.broadcast();
 
   void _handleUserStatus(String userId, bool isOnline) {
     _userStatusController.add((userId: userId, isOnline: isOnline));
@@ -67,7 +68,8 @@ class MapRemoteDataSourceImpl implements MapRemoteDataSource {
   }
 
   @override
-  Stream<PresenceUpdate> get onUserStatusChanged => _userStatusController.stream;
+  Stream<PresenceUpdate> get onUserStatusChanged =>
+      _userStatusController.stream;
 
   @override
   Stream<List<LocationUpdateModel>> get onLocationUpdate =>

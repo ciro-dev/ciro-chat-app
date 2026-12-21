@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Nested maps are `Map<dynamic, dynamic>`, as socket payloads and decoded
 /// JSON arrive, to keep proving the IV-A parsing rule for the new models.
-Map<dynamic, dynamic> summaryFixture({int rev = 7, int balance = 15000}) => <dynamic, dynamic>{
+Map<dynamic, dynamic> summaryFixture({int rev = 7, int balance = 15000}) =>
+    <dynamic, dynamic>{
       'childId': 'c1',
       'childName': 'Sara',
       'rev': rev,
@@ -44,12 +45,18 @@ void main() {
       expect(model.summary.cardStatus, CardStatus.paused);
     });
 
-    test('a response without a summary is rejected instead of cached half-empty', () {
-      expect(
-        () => MoneyMoveResultModel.fromJson(<String, dynamic>{'entryId': 'e1', 'parentBalanceHalalas': 1}),
-        throwsFormatException,
-      );
-    });
+    test(
+      'a response without a summary is rejected instead of cached half-empty',
+      () {
+        expect(
+          () => MoneyMoveResultModel.fromJson(<String, dynamic>{
+            'entryId': 'e1',
+            'parentBalanceHalalas': 1,
+          }),
+          throwsFormatException,
+        );
+      },
+    );
 
     test('money stays integer halalas even when the JSON carries a double', () {
       final model = MoneyMoveResultModel.fromJson(<String, dynamic>{
@@ -91,8 +98,12 @@ void main() {
       expect(card.status, CardStatus.paused);
       expect(card.last4, '4242');
       expect(
-        CardInfoModel.fromJson(<String, dynamic>{'cardId': 'k', 'last4': '1', 'status': 'weird', 'provider': 'x'})
-            .status,
+        CardInfoModel.fromJson(<String, dynamic>{
+          'cardId': 'k',
+          'last4': '1',
+          'status': 'weird',
+          'provider': 'x',
+        }).status,
         CardStatus.inactive,
       );
     });
@@ -111,44 +122,60 @@ void main() {
       expect(model.summary?.balance, const Money(15000));
     });
 
-    test('a declined purchase keeps its reason; an unknown reason maps to service unavailable', () {
-      expect(
-        SimulatedPurchaseModel.fromJson(<String, dynamic>{
-          'transactionId': 't2',
-          'outcome': 'declined',
-          'declineReason': 'OVER_DAILY_LIMIT',
-        }).declineReason,
-        DeclineReason.overDailyLimit,
-      );
-      expect(
-        SimulatedPurchaseModel.fromJson(<String, dynamic>{
-          'transactionId': 't3',
-          'outcome': 'declined',
-          'declineReason': 'SOMETHING_NEW',
-        }).declineReason,
-        DeclineReason.serviceUnavailable,
-      );
-    });
+    test(
+      'a declined purchase keeps its reason; an unknown reason maps to service unavailable',
+      () {
+        expect(
+          SimulatedPurchaseModel.fromJson(<String, dynamic>{
+            'transactionId': 't2',
+            'outcome': 'declined',
+            'declineReason': 'OVER_DAILY_LIMIT',
+          }).declineReason,
+          DeclineReason.overDailyLimit,
+        );
+        expect(
+          SimulatedPurchaseModel.fromJson(<String, dynamic>{
+            'transactionId': 't3',
+            'outcome': 'declined',
+            'declineReason': 'SOMETHING_NEW',
+          }).declineReason,
+          DeclineReason.serviceUnavailable,
+        );
+      },
+    );
 
     test('a refund records who was credited', () {
       expect(
-        SimulatedRefundModel.fromJson(<String, dynamic>{'transactionId': 'r1', 'creditedTo': 'former_parent'})
-            .creditedTo,
+        SimulatedRefundModel.fromJson(<String, dynamic>{
+          'transactionId': 'r1',
+          'creditedTo': 'former_parent',
+        }).creditedTo,
         RefundRecipient.formerParent,
       );
       expect(
-        SimulatedRefundModel.fromJson(<String, dynamic>{'transactionId': 'r2', 'creditedTo': 'child'}).creditedTo,
+        SimulatedRefundModel.fromJson(<String, dynamic>{
+          'transactionId': 'r2',
+          'creditedTo': 'child',
+        }).creditedTo,
         RefundRecipient.child,
       );
     });
 
     test('a parent top-up and a job run', () {
-      final top = ParentTopUpModel.fromJson(<String, dynamic>{'entryId': 'e', 'balanceHalalas': 12000});
+      final top = ParentTopUpModel.fromJson(<String, dynamic>{
+        'entryId': 'e',
+        'balanceHalalas': 12000,
+      });
       expect(top.balance, const Money(12000));
-      final run = JobRunModel.fromJson('payouts', <String, dynamic>{'processed': 3});
+      final run = JobRunModel.fromJson('payouts', <String, dynamic>{
+        'processed': 3,
+      });
       expect(run.job, 'payouts');
       expect(run.processed, 3);
-      expect(JobRunModel.fromJson('reminders', <String, dynamic>{}).processed, 0);
+      expect(
+        JobRunModel.fromJson('reminders', <String, dynamic>{}).processed,
+        0,
+      );
     });
   });
 }

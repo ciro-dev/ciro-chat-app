@@ -37,7 +37,9 @@ class LinkCode extends Equatable {
     if (raw == null) return null;
     final uri = Uri.tryParse(raw.trim());
     if (uri == null) return null;
-    if (uri.scheme != 'cirochat' || uri.host != 'family' || uri.path != '/link') {
+    if (uri.scheme != 'cirochat' ||
+        uri.host != 'family' ||
+        uri.path != '/link') {
       return null;
     }
     final code = uri.queryParameters['c'];
@@ -46,7 +48,8 @@ class LinkCode extends Equatable {
     return code;
   }
 
-  LinkCode copyWith({LinkCodeState? state, FamilyMember? claimedBy}) => LinkCode(
+  LinkCode copyWith({LinkCodeState? state, FamilyMember? claimedBy}) =>
+      LinkCode(
         code: code,
         qrPayload: qrPayload,
         expiresAt: expiresAt,

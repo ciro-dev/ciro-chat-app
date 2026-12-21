@@ -9,7 +9,16 @@ import '../../domain/entities/link_code.dart';
 import '../../domain/repositories/family_repository.dart';
 import '../widgets/allowance_error_text.dart';
 
-enum LinkToParentStatus { scanning, invalidQr, previewing, preview, claiming, waiting, linked, failure }
+enum LinkToParentStatus {
+  scanning,
+  invalidQr,
+  previewing,
+  preview,
+  claiming,
+  waiting,
+  linked,
+  failure,
+}
 
 class LinkToParentState extends Equatable {
   final LinkToParentStatus status;
@@ -42,12 +51,15 @@ class LinkToParentCubit extends Cubit<LinkToParentState> {
 
   void _onFamilyState(FamilyState family) {
     if (isClosed) return;
-    if (state.status == LinkToParentStatus.waiting && family.role == FamilyRole.child) {
-      emit(LinkToParentState(
-        status: LinkToParentStatus.linked,
-        code: state.code,
-        preview: state.preview,
-      ));
+    if (state.status == LinkToParentStatus.waiting &&
+        family.role == FamilyRole.child) {
+      emit(
+        LinkToParentState(
+          status: LinkToParentStatus.linked,
+          code: state.code,
+          preview: state.preview,
+        ),
+      );
     }
   }
 
@@ -62,37 +74,51 @@ class LinkToParentCubit extends Cubit<LinkToParentState> {
     final result = await _repository.previewLinkCode(code);
     if (isClosed) return;
     result.fold(
-      (failure) => emit(LinkToParentState(
-        status: LinkToParentStatus.failure,
-        code: code,
-        errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
-      )),
-      (preview) => emit(LinkToParentState(
-        status: LinkToParentStatus.preview,
-        code: code,
-        preview: preview,
-      )),
+      (failure) => emit(
+        LinkToParentState(
+          status: LinkToParentStatus.failure,
+          code: code,
+          errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
+        ),
+      ),
+      (preview) => emit(
+        LinkToParentState(
+          status: LinkToParentStatus.preview,
+          code: code,
+          preview: preview,
+        ),
+      ),
     );
   }
 
   Future<void> confirm() async {
     final code = state.code;
     if (state.status != LinkToParentStatus.preview || code == null) return;
-    emit(LinkToParentState(status: LinkToParentStatus.claiming, code: code, preview: state.preview));
+    emit(
+      LinkToParentState(
+        status: LinkToParentStatus.claiming,
+        code: code,
+        preview: state.preview,
+      ),
+    );
     final result = await _repository.claimLinkCode(code);
     if (isClosed) return;
     result.fold(
-      (failure) => emit(LinkToParentState(
-        status: LinkToParentStatus.failure,
-        code: code,
-        preview: state.preview,
-        errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
-      )),
-      (_) => emit(LinkToParentState(
-        status: LinkToParentStatus.waiting,
-        code: code,
-        preview: state.preview,
-      )),
+      (failure) => emit(
+        LinkToParentState(
+          status: LinkToParentStatus.failure,
+          code: code,
+          preview: state.preview,
+          errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
+        ),
+      ),
+      (_) => emit(
+        LinkToParentState(
+          status: LinkToParentStatus.waiting,
+          code: code,
+          preview: state.preview,
+        ),
+      ),
     );
   }
 

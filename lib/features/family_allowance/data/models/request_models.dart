@@ -7,8 +7,11 @@ import 'json_read.dart';
 class RequestPageModel extends RequestPage {
   const RequestPageModel({required super.items, super.nextCursor});
 
-  factory RequestPageModel.fromJson(Map<String, dynamic> json) => RequestPageModel(
-        items: readMapList(json['items']).map(AllowanceRequestModel.fromJson).toList(growable: false),
+  factory RequestPageModel.fromJson(Map<String, dynamic> json) =>
+      RequestPageModel(
+        items: readMapList(
+          json['items'],
+        ).map(AllowanceRequestModel.fromJson).toList(growable: false),
         nextCursor: readStringOrNull(json['nextCursor']),
       );
 }
@@ -21,7 +24,9 @@ class ApproveResultModel extends ApproveResult {
     final request = readMap(json['request']);
     final summary = readMap(json['summary']);
     if (request == null || summary == null) {
-      throw const FormatException('approve response is missing request or summary');
+      throw const FormatException(
+        'approve response is missing request or summary',
+      );
     }
     return ApproveResultModel(
       request: AllowanceRequestModel.fromJson(request),
@@ -32,7 +37,10 @@ class ApproveResultModel extends ApproveResult {
 
 /// Reads the request carried in a 409 body: `data.pending` for
 /// `REQUEST_ALREADY_PENDING`, `data.request` for `REQUEST_ALREADY_RESOLVED`.
-AllowanceRequest? requestFromFailureData(Map<String, dynamic>? data, String key) {
+AllowanceRequest? requestFromFailureData(
+  Map<String, dynamic>? data,
+  String key,
+) {
   final raw = readMap(data?[key]);
   return raw == null ? null : AllowanceRequestModel.fromJson(raw);
 }

@@ -37,18 +37,18 @@ class ReelShareSheet extends StatelessWidget {
 
   Future<void> _sendToChat(BuildContext context, ChatSession room) async {
     await context.read<ChatCubit>().sendReelShare(
-          room,
-          reelId: reel.id,
-          thumbnailUrl: reel.thumbnailUrl,
-          creatorName: reel.creator.name,
-          deepLink: reel.deepLinkUrl,
-        );
+      room,
+      reelId: reel.id,
+      thumbnailUrl: reel.thumbnailUrl,
+      creatorName: reel.creator.name,
+      deepLink: reel.deepLinkUrl,
+    );
     _onShared();
     if (context.mounted) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('reels.share_sent'.tr())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('reels.share_sent'.tr())));
     }
   }
 
@@ -57,9 +57,9 @@ class ReelShareSheet extends StatelessWidget {
     _onShared();
     if (context.mounted) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('reels.share_link_copied'.tr())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('reels.share_link_copied'.tr())));
     }
   }
 
@@ -76,7 +76,10 @@ class ReelShareSheet extends StatelessWidget {
     // isn't stacked on top of ours.
     Navigator.of(context).pop();
     await SharePlus.instance.share(
-      ShareParams(uri: Uri.parse(reel.deepLinkUrl), sharePositionOrigin: origin),
+      ShareParams(
+        uri: Uri.parse(reel.deepLinkUrl),
+        sharePositionOrigin: origin,
+      ),
     );
   }
 
@@ -98,7 +101,9 @@ class ReelShareSheet extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'reels.share_recent_chats'.tr(),
-                style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -113,7 +118,9 @@ class ReelShareSheet extends StatelessWidget {
                       return Center(
                         child: Text(
                           'reels.share_no_chats'.tr(),
-                          style: AppTypography.body2.copyWith(color: AppColors.textSecondary),
+                          style: AppTypography.body2.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       );
                     }
@@ -136,9 +143,14 @@ class ReelShareSheet extends StatelessWidget {
                                     backgroundColor: AppColors.surfaceVariant,
                                     backgroundImage: room.avatarUrl.isEmpty
                                         ? null
-                                        : CachedNetworkImageProvider(room.avatarUrl),
+                                        : CachedNetworkImageProvider(
+                                            room.avatarUrl,
+                                          ),
                                     child: room.avatarUrl.isEmpty
-                                        ? const Icon(Icons.person, color: AppColors.textSecondary)
+                                        ? const Icon(
+                                            Icons.person,
+                                            color: AppColors.textSecondary,
+                                          )
                                         : null,
                                   ),
                                   const SizedBox(height: 4),
@@ -186,7 +198,11 @@ class ReelShareSheet extends StatelessWidget {
 }
 
 class _ShareAction extends StatelessWidget {
-  const _ShareAction({required this.icon, required this.label, required this.onTap});
+  const _ShareAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -207,7 +223,12 @@ class _ShareAction extends StatelessWidget {
               child: Icon(icon, color: AppColors.primary),
             ),
             const SizedBox(height: 4),
-            Text(label, style: AppTypography.caption.copyWith(color: AppColors.textPrimary)),
+            Text(
+              label,
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textPrimary,
+              ),
+            ),
           ],
         ),
       ),

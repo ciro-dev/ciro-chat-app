@@ -10,9 +10,9 @@ class WalletProfileInfoCard extends StatelessWidget {
 
   void _copyToClipboard(BuildContext context, String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label copied')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$label copied')));
   }
 
   @override
@@ -27,11 +27,13 @@ class WalletProfileInfoCard extends StatelessWidget {
         children: [
           _buildRow(
             context,
-            label: 'Ciro ID', // This should use .tr() in a real app, assuming context provides it
+            label:
+                'Ciro ID', // This should use .tr() in a real app, assuming context provides it
             value: user.ciroId,
             trailingWidget: IconButton(
               icon: const Icon(Icons.copy, color: AppColors.primary, size: 20),
-              onPressed: () => _copyToClipboard(context, user.ciroId, 'Ciro ID'),
+              onPressed: () =>
+                  _copyToClipboard(context, user.ciroId, 'Ciro ID'),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
@@ -40,7 +42,9 @@ class WalletProfileInfoCard extends StatelessWidget {
           _buildRow(
             context,
             label: 'Status',
-            value: user.status == WalletUserStatus.verified ? 'Verified' : 'Pending',
+            value: user.status == WalletUserStatus.verified
+                ? 'Verified'
+                : 'Pending',
             valueColor: user.status == WalletUserStatus.verified
                 ? AppColors.primary
                 : const Color(0xFFF57C00),
@@ -49,7 +53,11 @@ class WalletProfileInfoCard extends StatelessWidget {
                 : null,
           ),
           const Divider(height: 24, thickness: 1, color: Color(0xFFF0F0F0)),
-          _buildRow(context, label: 'Registration Date', value: user.registrationDate),
+          _buildRow(
+            context,
+            label: 'Registration Date',
+            value: user.registrationDate,
+          ),
           const Divider(height: 24, thickness: 1, color: Color(0xFFF0F0F0)),
           _buildRow(context, label: 'Last Seen', value: user.lastSeen),
           const Divider(height: 24, thickness: 1, color: Color(0xFFF0F0F0)),
@@ -65,11 +73,8 @@ class WalletProfileInfoCard extends StatelessWidget {
                 width: 32,
                 height: 20,
                 fit: BoxFit.fill,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 32,
-                  height: 20,
-                  color: Colors.grey[300],
-                ),
+                errorBuilder: (context, error, stackTrace) =>
+                    Container(width: 32, height: 20, color: Colors.grey[300]),
               ),
             ),
           ),
@@ -80,7 +85,8 @@ class WalletProfileInfoCard extends StatelessWidget {
             value: user.associatedBank,
             trailingWidget: IconButton(
               icon: const Icon(Icons.copy, color: AppColors.primary, size: 20),
-              onPressed: () => _copyToClipboard(context, user.associatedBank, 'Bank Name'),
+              onPressed: () =>
+                  _copyToClipboard(context, user.associatedBank, 'Bank Name'),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),

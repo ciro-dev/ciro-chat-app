@@ -18,5 +18,12 @@ class ReelComment extends Equatable {
   final DateTime createdAt;
 
   @override
-  List<Object?> get props => [id, authorId, authorName, authorAvatarUrl, text, createdAt];
+  List<Object?> get props => [
+    id,
+    authorId,
+    authorName,
+    authorAvatarUrl,
+    text,
+    createdAt,
+  ];
 }

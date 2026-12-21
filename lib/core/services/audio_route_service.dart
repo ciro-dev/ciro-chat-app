@@ -11,7 +11,11 @@ class AudioOutputDeviceInfo {
   final String id;
   final String label;
   final AudioOutputRoute route;
-  const AudioOutputDeviceInfo({required this.id, required this.label, required this.route});
+  const AudioOutputDeviceInfo({
+    required this.id,
+    required this.label,
+    required this.route,
+  });
 }
 
 class AudioRouteState {
@@ -29,12 +33,11 @@ class AudioRouteState {
     AudioOutputRoute? activeRoute,
     List<AudioOutputDeviceInfo>? availableRoutes,
     String? bluetoothName,
-  }) =>
-      AudioRouteState(
-        activeRoute: activeRoute ?? this.activeRoute,
-        availableRoutes: availableRoutes ?? this.availableRoutes,
-        bluetoothName: bluetoothName ?? this.bluetoothName,
-      );
+  }) => AudioRouteState(
+    activeRoute: activeRoute ?? this.activeRoute,
+    availableRoutes: availableRoutes ?? this.availableRoutes,
+    bluetoothName: bluetoothName ?? this.bluetoothName,
+  );
 }
 
 abstract class AudioRouteService {
@@ -90,7 +93,9 @@ class AudioRouteServiceImpl implements AudioRouteService {
     if (_hasBluetooth()) {
       await selectRoute(AudioOutputRoute.bluetooth);
     } else {
-      await selectRoute(isVideo ? AudioOutputRoute.speaker : AudioOutputRoute.earpiece);
+      await selectRoute(
+        isVideo ? AudioOutputRoute.speaker : AudioOutputRoute.earpiece,
+      );
     }
   }
 
@@ -130,13 +135,25 @@ class AudioRouteServiceImpl implements AudioRouteService {
     try {
       final outputs = await Hardware.instance.audioOutputs();
       final routes = <AudioOutputDeviceInfo>[
-        const AudioOutputDeviceInfo(id: 'earpiece', label: 'Earpiece', route: AudioOutputRoute.earpiece),
-        const AudioOutputDeviceInfo(id: 'speaker', label: 'Speakerphone', route: AudioOutputRoute.speaker),
+        const AudioOutputDeviceInfo(
+          id: 'earpiece',
+          label: 'Earpiece',
+          route: AudioOutputRoute.earpiece,
+        ),
+        const AudioOutputDeviceInfo(
+          id: 'speaker',
+          label: 'Speakerphone',
+          route: AudioOutputRoute.speaker,
+        ),
       ];
       AudioOutputDeviceInfo? bt;
       for (final d in outputs) {
         if (_isBluetoothLabel(d.label)) {
-          bt = AudioOutputDeviceInfo(id: d.deviceId, label: d.label, route: AudioOutputRoute.bluetooth);
+          bt = AudioOutputDeviceInfo(
+            id: d.deviceId,
+            label: d.label,
+            route: AudioOutputRoute.bluetooth,
+          );
           routes.add(bt);
           break;
         }
@@ -145,28 +162,37 @@ class AudioRouteServiceImpl implements AudioRouteService {
       // If the active route disappeared (e.g. BT unplugged), fall back (FR-VoIP-09).
       var active = _state.activeRoute;
       if (active == AudioOutputRoute.bluetooth && bt == null) {
-        active = _isVideoCall ? AudioOutputRoute.speaker : AudioOutputRoute.earpiece;
+        active = _isVideoCall
+            ? AudioOutputRoute.speaker
+            : AudioOutputRoute.earpiece;
         await Hardware.instance.setSpeakerphoneOn(_isVideoCall);
       }
 
-      _emit(AudioRouteState(
-        activeRoute: active,
-        availableRoutes: routes,
-        bluetoothName: bt?.label,
-      ));
+      _emit(
+        AudioRouteState(
+          activeRoute: active,
+          availableRoutes: routes,
+          bluetoothName: bt?.label,
+        ),
+      );
     } catch (e) {
       debugPrint('[AudioRouteService] refreshDevices failed: $e');
     }
   }
 
-  bool _hasBluetooth() => _state.availableRoutes.any((r) => r.route == AudioOutputRoute.bluetooth);
+  bool _hasBluetooth() =>
+      _state.availableRoutes.any((r) => r.route == AudioOutputRoute.bluetooth);
 
-  AudioOutputDeviceInfo? _bluetoothDevice() =>
-      _state.availableRoutes.where((r) => r.route == AudioOutputRoute.bluetooth).firstOrNull;
+  AudioOutputDeviceInfo? _bluetoothDevice() => _state.availableRoutes
+      .where((r) => r.route == AudioOutputRoute.bluetooth)
+      .firstOrNull;
 
   bool _isBluetoothLabel(String label) {
     final l = label.toLowerCase();
-    return l.contains('bluetooth') || l.contains('headset') || l.contains('airpods') || l.contains('bt');
+    return l.contains('bluetooth') ||
+        l.contains('headset') ||
+        l.contains('airpods') ||
+        l.contains('bt');
   }
 
   void _emit(AudioRouteState state) {

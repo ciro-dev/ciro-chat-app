@@ -63,16 +63,21 @@ class StatusModel extends StatusEntity {
       ),
       clientStatusId: json['clientStatusId'] as String? ?? '',
       authorId: json['authorId'] as String? ?? '',
-      audience: (json['audience'] as List<dynamic>?)
+      audience:
+          (json['audience'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const [],
       syncStatus: json['syncStatus'] as String? ?? 'synced',
-      viewers: (json['viewers'] as List<dynamic>?)
-              ?.map((e) => StatusViewerModel.fromJson(e as Map<String, dynamic>))
+      viewers:
+          (json['viewers'] as List<dynamic>?)
+              ?.map(
+                (e) => StatusViewerModel.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           const [],
-      reactions: (json['reactions'] as List<dynamic>?)
+      reactions:
+          (json['reactions'] as List<dynamic>?)
               ?.map(
                 (e) => StatusReactionModel.fromJson(e as Map<String, dynamic>),
               )
@@ -105,19 +110,23 @@ class StatusModel extends StatusEntity {
       'audience': audience,
       'syncStatus': syncStatus,
       'viewers': viewers
-          .map((v) => StatusViewerModel(
-                userId: v.userId,
-                name: v.name,
-                avatarUrl: v.avatarUrl,
-                viewedAt: v.viewedAt,
-              ).toJson())
+          .map(
+            (v) => StatusViewerModel(
+              userId: v.userId,
+              name: v.name,
+              avatarUrl: v.avatarUrl,
+              viewedAt: v.viewedAt,
+            ).toJson(),
+          )
           .toList(),
       'reactions': reactions
-          .map((r) => StatusReactionModel(
-                userId: r.userId,
-                reaction: r.reaction,
-                createdAt: r.createdAt,
-              ).toJson())
+          .map(
+            (r) => StatusReactionModel(
+              userId: r.userId,
+              reaction: r.reaction,
+              createdAt: r.createdAt,
+            ).toJson(),
+          )
           .toList(),
     };
   }
@@ -150,8 +159,8 @@ class StatusModel extends StatusEntity {
       syncStatus: map['sync_status'] as String? ?? 'synced',
       audience: map['audience_json'] != null
           ? (jsonDecode(map['audience_json'] as String) as List<dynamic>)
-              .map((e) => e as String)
-              .toList()
+                .map((e) => e as String)
+                .toList()
           : const [],
     );
   }

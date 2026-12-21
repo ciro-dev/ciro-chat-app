@@ -48,7 +48,10 @@ RawFrame bgra(int w, int h) {
 
 bool _containsExif(Uint8List b) {
   for (var i = 0; i + 5 < b.length; i++) {
-    if (b[i] == 0x45 && b[i + 1] == 0x78 && b[i + 2] == 0x69 && b[i + 3] == 0x66) {
+    if (b[i] == 0x45 &&
+        b[i + 1] == 0x78 &&
+        b[i + 2] == 0x69 &&
+        b[i + 3] == 0x66) {
       return true;
     }
   }
@@ -157,15 +160,17 @@ void main() {
     );
   });
 
-  test('a small file: a dashboard crop stays well under the 20 MB limit',
-      () async {
-    final file = await encoder.encode(
-      nv21(1280, 720),
-      rotationDegrees: 90,
-      baseDir: tmp,
-      sessionId: 's',
-      step: 'pump',
-    );
-    expect(file.lengthSync(), lessThan(400 * 1024));
-  });
+  test(
+    'a small file: a dashboard crop stays well under the 20 MB limit',
+    () async {
+      final file = await encoder.encode(
+        nv21(1280, 720),
+        rotationDegrees: 90,
+        baseDir: tmp,
+        sessionId: 's',
+        step: 'pump',
+      );
+      expect(file.lengthSync(), lessThan(400 * 1024));
+    },
+  );
 }

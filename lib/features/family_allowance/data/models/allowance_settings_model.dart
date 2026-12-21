@@ -34,10 +34,12 @@ class AllowanceSettingsModel extends AllowanceSettings {
       payoutDay: readInt(json['payoutDay'], 1).clamp(1, 31),
       dailyLimit: readMoney(json['dailyLimitHalalas']),
       perPurchaseMax: readMoney(json['perPurchaseMaxHalalas']),
-      blockedCategories: _categories(json['blockedCategories'])
-          .where((c) => !c.isAlwaysBlocked)
-          .toList(growable: false),
-      alwaysBlockedCategories: always.isEmpty ? SpendingCategory.alwaysBlocked : always,
+      blockedCategories: _categories(
+        json['blockedCategories'],
+      ).where((c) => !c.isAlwaysBlocked).toList(growable: false),
+      alwaysBlockedCategories: always.isEmpty
+          ? SpendingCategory.alwaysBlocked
+          : always,
       purchaseNotifications: readBool(json['purchaseNotifications'], true),
       nextPayoutDate: readStringOrNull(json['nextPayoutDate']),
       updatedAt: readDate(json['updatedAt']),
@@ -62,28 +64,30 @@ class AllowanceSettingsModel extends AllowanceSettings {
 
   /// Body of `PUT /allowance/children/{childId}/settings` (all fields required).
   Map<String, dynamic> toRequestJson() => {
-        'monthlyAmountHalalas': monthlyAmount.halalas,
-        'payoutDay': payoutDay,
-        'dailyLimitHalalas': dailyLimit.halalas,
-        'perPurchaseMaxHalalas': perPurchaseMax.halalas,
-        'blockedCategories': blockedCategories.map((c) => c.wireName).toList(),
-        'purchaseNotifications': purchaseNotifications,
-      };
+    'monthlyAmountHalalas': monthlyAmount.halalas,
+    'payoutDay': payoutDay,
+    'dailyLimitHalalas': dailyLimit.halalas,
+    'perPurchaseMaxHalalas': perPurchaseMax.halalas,
+    'blockedCategories': blockedCategories.map((c) => c.wireName).toList(),
+    'purchaseNotifications': purchaseNotifications,
+  };
 
   Map<String, dynamic> toJson() => {
-        'childId': childId,
-        ...toRequestJson(),
-        'alwaysBlockedCategories': alwaysBlockedCategories.map((c) => c.wireName).toList(),
-        'nextPayoutDate': nextPayoutDate,
-        'currency': 'SAR',
-        'updatedAt': writeDate(updatedAt),
-      };
+    'childId': childId,
+    ...toRequestJson(),
+    'alwaysBlockedCategories': alwaysBlockedCategories
+        .map((c) => c.wireName)
+        .toList(),
+    'nextPayoutDate': nextPayoutDate,
+    'currency': 'SAR',
+    'updatedAt': writeDate(updatedAt),
+  };
 
   Map<String, Object?> toDbMap({DateTime? syncedAt}) => {
-        'child_user_id': childId,
-        'settings_json': jsonEncode(toJson()),
-        'synced_at': toMillis(syncedAt),
-      };
+    'child_user_id': childId,
+    'settings_json': jsonEncode(toJson()),
+    'synced_at': toMillis(syncedAt),
+  };
 
   static AllowanceSettingsModel? fromDbMap(Map<String, Object?> row) {
     final json = decodeJsonMap(row['settings_json']);

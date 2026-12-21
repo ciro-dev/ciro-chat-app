@@ -18,11 +18,11 @@ void main() {
     final extra = Directory('../ciro-app-backend-local/src/common');
     final common = extra.existsSync()
         ? extra
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.ts'))
-            .map((f) => f.readAsStringSync())
-            .join('\n')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.ts'))
+              .map((f) => f.readAsStringSync())
+              .join('\n')
         : '';
     final all = '$source\n$common';
     final missing = FuelErrorMessages.all

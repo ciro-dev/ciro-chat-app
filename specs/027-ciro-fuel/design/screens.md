@@ -759,3 +759,94 @@ Fuel screens use `FuelColors` and the Cairo font (`presentation/widgets/fuel_sty
 Switch style: a pill-shaped two-option control on a white card with the `#E5EAEF` border; the picked option is filled with the primary green and white text, the other is secondary text. It sits between the top bar and the first card, full width, 44 px high.
 
 Screens the real UI does not draw (rejection, payment failed, expired, can't read, car form and detail, invitations, history, detail, prices, stations, top-up, and the loading, empty, offline and error states) use the same tokens and shared widgets.
+
+## 9. Prototype UI (2026-12-17)
+
+**Source**: the design team's prototype at `/Users/zeyadmostafa/Downloads/Project/app/lib/` (37 files, 8 screens, Arabic, sample data). Requirements: [spec.md, Prototype UI](../spec.md#prototype-ui-2026-12-17) (PU-001 to PU-101). Decisions: research R33–R46. Rule: **take the look, the wording and the screen order; keep the behavior**. Where this section and §8 differ, this section wins (it replaces R-4, R-9, R-10 and R-15).
+
+### 9.1 Tokens
+
+`FuelColors` keeps its names; the values change (R34).
+
+| Token | §8.1 value | Prototype value | Use |
+|---|---|---|---|
+| `primary` | `#0E6B52` | `#116A51` | Buttons, links, icons, active states |
+| `primaryDark` | `#0E5A47` | `#0A4E3C` | Pressed, vehicle card gradient end |
+| `primaryLight` | `#E2F3EC` | `#E3F1EC` | Status pill, icon boxes, chips |
+| `detect` | `#2EB875` | `#22C55E` | Locked camera chip, detection labels |
+| `background` | `#F3F6F9` | `#F6F8F8` | Page background, bottom bars |
+| `surface` | `#FFFFFF` | `#FFFFFF` | Cards, header buttons |
+| `textPrimary` | `#18212B` | `#1E293B` | Titles, values |
+| `textSecondary` | `#7B8794` | `#9E9E9E` | Subtitles, labels |
+| `divider` | `#E9EEF2` | `#F5F5F5` | Lines inside cards |
+| `border` | `#E1E7EC` | `#EEEEEE` | Card and outlined button borders |
+| Vehicle card gradient (`hero`) | `#0C4A3C → #16654F → #3A9F86` | `#1E8465 → #116A51 → #0A4E3C`, shadow `#116A51` 28 % | Start screen vehicle card |
+| Wallet gradient (`wallet`) | 5-stop green to teal | `#0A4A4B → #0B3C47 → #072B36` + painted glows `#28B463` 55 %, `#229954` 45 %, slashes white 4 % | Home wallet card |
+| Camera pill | `#0A1411` 60 % | black 45 %, border white 12 % | Instruction pills |
+| Camera button | white 14 % | white 18 %, border white 22 %, frosted (R36) | Close, flash, tips, zoom |
+| Camera chip | — | black 55 %, border white 15 %; locked: `detect` | Status chips |
+| Receipt bank card | — | `#004CB7`, shadow 28 % | Receipt only (PU-081) |
+| Error, warning, info | §8.1 | unchanged (the prototype draws no error states) | |
+
+| Size | Value |
+|---|---|
+| Radius: card / vehicle card / wallet and sheet / primary button / review buttons / header button / pill | 22 / 26 / 28 / 18 / 16 / 14 / 50 |
+| Height: primary button / review primary / review secondary / header button / camera round button | 56 / 54 / 52 / 44 / 46 |
+| Page padding | 18 horizontal, 14 vertical; bottom bar 18, 8, 18, 18 |
+| Type (Cairo) | page title 18 w700 (receipt 18 w800) · step subtitle 12.5 w500 `textSecondary` · "Ask for" title 22 w800 · section title 18 w700 · body 13.5 w500, line height 1.6 · primary button 16.5–17 w700 · row label 13 w500 · row value 14 w700 · chip 12 w600 |
+
+### 9.2 Screens → files
+
+| # | Prototype | Fuel files | Change |
+|---|---|---|---|
+| P1 | Home top bar + wallet card | `fuel_home_page.dart` (`_TopBar`), `fuel_wallet_card.dart`, `fuel_logo.dart` | Logo image, avatar ring, painted wallet card, masking of all three figures (PU-090–PU-093) |
+| P2 | New fueling | `fuel_start_page.dart`, `vehicle_hero_card.dart` | Vehicle card before the tag (PU-013), four-step card, station reminder, **Start** opens the tag prompt |
+| P3, P6, P7 | Cameras | `capture_screen.dart`, `camera_header.dart`, `scan_field_chips.dart`, `guide_box_overlay.dart`, `read_tips_sheet.dart` | Prototype chrome around the automatic ring, zoom, Ciro code chip, tips sheet (PU-020–PU-024) |
+| P4 | Step 1 review | `locked_values_panel.dart` (before), `gauge_picker.dart`, `check_row.dart`, new `value_marks_overlay.dart` | Photo on top with labels, sheet with rows and the gauge pick (PU-030–PU-032) |
+| P5 | Fueling | `fuel_to_ask_view.dart`, `fuel_to_ask_cubit.dart` | Badge, summary card with the estimate, auto-pay banner (PU-040, PU-041) |
+| — | Pump review (not drawn) | `locked_values_panel.dart` (pump) | Prototype review look, warnings, **Next** sends (PU-052) |
+| P8 | Step 4 review | new `step_four_review.dart`, used by `dashboard_capture_view.dart` in after mode | Tabs, carousel, data cards, Confirm and Retake (PU-050, PU-051, PU-053) |
+| P9 | Transaction completed | `fuel_result_view.dart`, new `receipt_bank_card.dart`, `payment_status_chip.dart` | Static bank card, pill, rows (PU-080–PU-083) |
+| All | — | `fuel_style.dart`, `fuel_page_text.dart`, `flow_header.dart` | Tokens, theme, header (PU-001, PU-006, PU-007) |
+
+### 9.3 Assets (R35)
+
+`assets/icons/fuel/`: `qr`, `green_fuel`, `fuel`, `pin`, `green_pin`, `road`, `drop`, `shield`, `wallet`, `plus`, `exchange`, `home`, `info`, `close`, `flash_on`, `flash_off`, `credit`, `car`, `indicator`, `wifi`, `car_side` (from the prototype's sedan SVG), and, for the receipt card only, `bank_icon`, `blue_bank_icon`, `mada` (all `.svg`); `fuel_nozzle.png`; `ciro_fuel_logo.png`. Not used: `car.png` and `Toyota Camry.png` (a real car model), `driver.png` (a real person).
+
+### 9.4 Copy
+
+Arabic is the prototype's text unless marked *new*; English is written to match. `{n}` is a step number, `{x}` a value.
+
+| Screen | Arabic | English |
+|---|---|---|
+| Header pattern | الخطوة {n} من 4 | Step {n} of 4 |
+| Start | عملية تعبئة جديدة · 4 خطوات • أقل من 3 دقائق | New fueling · 4 steps · under 3 minutes |
+| Start | المركبة المخصصة لك | Your assigned car |
+| Start | *new* المس ملصق السيارة للتعرّف عليها | Tap the car tag to identify the car |
+| Start | خطوات العملية | Process steps |
+| Start, step 1 | صوّر العداد وكود Ciro — لقطة واحدة للعداد والملصق المثبّت بجانبه | Photograph the odometer and Ciro code — one shot of the odometer and the sticker beside it |
+| Start, step 2 | التعبئة وتصوير المضخة — صوّر شاشة المضخة بعد انتهاء التعبئة | Fuel and photograph the pump — photograph the pump display when fueling ends |
+| Start, step 3 | *new* صوّر العداد بعد التعبئة — صوّر العداد مرة أخرى بعد انتهاء التعبئة | Photograph the odometer after fueling — photograph the odometer again when fueling ends |
+| Start, step 4 | الدفع تلقائياً — *new* يُدفع المبلغ للمحطة تلقائياً | Payment, automatically — the station is paid automatically |
+| Start | تأكد أنك داخل محطة الوقود قبل البدء · ابدأ العملية | Make sure you're inside the fuel station before you start · Start |
+| Camera 1 | صوّر العداد وكود Ciro · وجّه الكاميرا نحو العداد وملصق Ciro معاً | Photograph the odometer and Ciro code · Point the camera at the odometer and the Ciro code together |
+| Chips | كود Ciro · العداد · *new* المدى · المبلغ · اللترات · سعر اللتر | Ciro code · Odometer · Range · Amount · Liters · Price per liter |
+| Cameras | *new* ثبّت الهاتف، القراءة تلقائية | Hold steady, reading automatically |
+| Tips | تعليمات تصوير العداد وكود Ciro, تعليمات تصوير شاشة المضخة, تعليمات تصوير العداد بعد التعبئة, three tips each as drawn · فهمت | How to photograph the odometer and Ciro code / the pump display / the odometer after fueling · Got it |
+| Review 1 | مراجعة البيانات · تم التحقق من البيانات · صورة حيّة من الكاميرا • {x} | Review data · Data verified · Live camera photo · {x} |
+| Review 1 rows | المركبة · عداد الكيلومترات · *new* المدى · مؤشر الوقود · الموقع · مطابقة · *new* تمت قراءة كود Ciro | Vehicle · Odometer · Range · Fuel gauge · Location · Matches · Ciro code read |
+| Review 1 | التالي: ابدأ التعبئة · إعادة التصوير | Next: start fueling · Retake |
+| Fueling | التعبئة · اطلب تعبئة {x} · بعد انتهاء التعبئة، صوّر شاشة المضخة بحيث يظهر المبلغ وعدد اللترات بوضوح. | Fueling · Ask for {x} · When fueling ends, photograph the pump display so the amount and liters are clear. |
+| Fueling card | الكمية المتوقعة · حوالي {x} لتر · سعر اللتر · المبلغ التقريبي · حوالي {x} ر.س | Expected quantity · about {x} L · Price per liter · Approximate amount · about {x} SAR |
+| Fueling | الدفع يتم تلقائياً بعد تصوير المضخة. · صوّر شاشة المضخة | Payment is made automatically after you photograph the pump. · Photograph the pump display |
+| Camera 2 | تصوير شاشة المضخة · اجعل شاشة المضخة كاملة داخل الإطار | Photograph the pump display · Keep the whole pump display inside the frame |
+| Pump review | *new* مراجعة المضخة · تم تحليل الصورة · *new* مطابق للسعر المعتمد · *new* التالي: صوّر العداد | Pump review · Image analyzed · Matches the published price · Next: photograph the odometer |
+| Camera 3 | صوّر العداد · وجّه الكاميرا نحو العداد | Photograph the odometer · Point the camera at the odometer |
+| Step 4 | مراجعة الصورة · العداد قبل التعبئة · شاشة المضخة · العداد بعد التعبئة | Review photos · Odometer before · Pump display · Odometer after |
+| Step 4 | تأكد من البيانات · إذا كانت هناك بيانات غير صحيحة، أعد التصوير. · تأكيد البيانات | Check the data · If any data is wrong, retake the photo. · Confirm data |
+| Step 4 rows | مؤشر الوقود قبل · ملصق Ciro · تم التحقق بنجاح · *new* اللترات المضافة · حالة التوثيق · *new* جميع الصور موثّقة | Fuel gauge before · Ciro code · Verified · Liters added · Documentation · All photos documented |
+| Receipt | تمت العملية · اليوم، {x} · تم الدفع تلقائياً · تم الدفع للمحطة · العودة للرئيسية | Transaction completed · Today, {x} · Paid automatically · Paid to the station · Back to home |
+| Receipt rows | عدد اللترات · سعر اللتر · مصدر المبلغ: بطاقة المالك · قيمة التفويض · المبلغ المدفوع | Liters · Price per liter · Source: Owner's card · Authorization amount · Amount paid |
+| Home | *new* محفظة Ciro · شحن الرصيد · مصروف هذا الشهر · لترات هذا الشهر | Ciro wallet · Top up · This month's spending · This month's liters |
+
+Not used, because they break a requirement: "أقل من ربع خزان • تحتاج حوالي 50 لتر" (PU-031), "اضغط زر التصوير عندما تظهر الأرقام بوضوح" (PU-022), "يحوّل المالك المبلغ لبطاقتك" (the driver's card isn't paid), "مؤشر الوقود بعد: ممتلئ (F)" (PU-051), "تم الخصم من: بطاقتك •••• 4417" (PU-081), "محفظة الوقود" (R-10), "جميع الصور متطابقة" (nothing compares the photos with each other).

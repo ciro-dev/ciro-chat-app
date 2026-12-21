@@ -64,14 +64,17 @@ class MapCubit extends Cubit<MapState> {
 
   Future<void> _init() async {
     final prefs = await SharedPreferences.getInstance();
-    emit(state.copyWith(isGhostMode: prefs.getBool(_kGhostModePrefsKey) ?? false));
+    emit(
+      state.copyWith(isGhostMode: prefs.getBool(_kGhostModePrefsKey) ?? false),
+    );
     _currentUserId = await _authLocalDataSource.getUserId() ?? '';
 
     _presenceSub = _repository.presenceUpdates.listen(_onPresenceUpdate);
     _locationSub = _repository.locationUpdates.listen(_onLocationUpdate);
     _hiddenSub = _repository.locationHidden.listen(_onLocationHidden);
-    _exploreAddedSub =
-        _repository.exploreStatusAdded.listen(_onExploreStatusAdded);
+    _exploreAddedSub = _repository.exploreStatusAdded.listen(
+      _onExploreStatusAdded,
+    );
     _ttlTimer = Timer.periodic(_kTtlSweepInterval, (_) => _sweepStale());
 
     unawaited(_loadContactNames());
@@ -91,7 +94,9 @@ class MapCubit extends Cubit<MapState> {
       _phoneToName = const {};
     }
     if (isClosed || _phoneToName.isEmpty) return;
-    final relabeled = state.allUsers.map((u) => u.copyWith(name: _resolveDisplayName(u))).toList();
+    final relabeled = state.allUsers
+        .map((u) => u.copyWith(name: _resolveDisplayName(u)))
+        .toList();
     emit(state.copyWith(allUsers: relabeled));
     unawaited(_deriveMarkers());
   }
@@ -103,26 +108,26 @@ class MapCubit extends Cubit<MapState> {
     final phone = user.phoneNumber;
     if (phone == null || phone.isEmpty) return user.name;
     final contactName = _phoneToName[phone];
-    return (contactName != null && contactName.isNotEmpty) ? contactName : user.name;
+    return (contactName != null && contactName.isNotEmpty)
+        ? contactName
+        : user.name;
   }
 
   Future<void> _hydrateGhostMode() async {
     final result = await _repository.getGhostMode();
-    result.fold(
-      (_) {},
-      (isGhost) async {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(_kGhostModePrefsKey, isGhost);
-        if (!isClosed) emit(state.copyWith(isGhostMode: isGhost));
-      },
-    );
+    result.fold((_) {}, (isGhost) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kGhostModePrefsKey, isGhost);
+      if (!isClosed) emit(state.copyWith(isGhostMode: isGhost));
+    });
   }
 
   // ── Loading (US1) ─────────────────────────────────────────────────────────
 
   Future<void> loadFollowing() async {
     emit(state.copyWith(status: MapViewStatus.loading, clearFailure: true));
-    final result = state.filter.distance == MapDistanceFilter.nearby &&
+    final result =
+        state.filter.distance == MapDistanceFilter.nearby &&
             state.selfLocation != null
         ? await _repository.getNearbyUsers(
             longitude: state.selfLocation!.longitude,
@@ -132,7 +137,8 @@ class MapCubit extends Cubit<MapState> {
         : await _repository.getVisibleUsers();
 
     result.fold(
-      (failure) => emit(state.copyWith(status: MapViewStatus.error, failure: failure)),
+      (failure) =>
+          emit(state.copyWith(status: MapViewStatus.error, failure: failure)),
       (users) => _applyUsers(users),
     );
   }
@@ -141,7 +147,8 @@ class MapCubit extends Cubit<MapState> {
     emit(state.copyWith(status: MapViewStatus.loading, clearFailure: true));
     final result = await _repository.getExploreUsers();
     result.fold(
-      (failure) => emit(state.copyWith(status: MapViewStatus.error, failure: failure)),
+      (failure) =>
+          emit(state.copyWith(status: MapViewStatus.error, failure: failure)),
       (users) => _applyUsers(users),
     );
   }
@@ -156,10 +163,13 @@ class MapCubit extends Cubit<MapState> {
     }
   }
 
-  Future<void> retry() => state.selectedTab == MapTab.explore ? loadExplore() : loadFollowing();
+  Future<void> retry() =>
+      state.selectedTab == MapTab.explore ? loadExplore() : loadFollowing();
 
   void _applyUsers(List<MapUser> users) {
-    final resolved = users.map((u) => u.copyWith(name: _resolveDisplayName(u))).toList();
+    final resolved = users
+        .map((u) => u.copyWith(name: _resolveDisplayName(u)))
+        .toList();
     emit(state.copyWith(allUsers: resolved));
     unawaited(_deriveMarkers());
   }
@@ -203,14 +213,16 @@ class MapCubit extends Cubit<MapState> {
         // New authorized contact starting to share — add it. The socket
         // payload has no name/avatar/phone (FR-006a batching keeps it
         // minimal), so this starts blank and gets backfilled below.
-        users.add(MapUser(
-          id: update.userId,
-          name: '',
-          isOnline: update.isOnline,
-          latitude: update.latitude,
-          longitude: update.longitude,
-          lastUpdatedAt: update.lastUpdatedAt,
-        ));
+        users.add(
+          MapUser(
+            id: update.userId,
+            name: '',
+            isOnline: update.isOnline,
+            latitude: update.latitude,
+            longitude: update.longitude,
+            lastUpdatedAt: update.lastUpdatedAt,
+          ),
+        );
         changed = true;
         hasNewUser = true;
         continue;
@@ -316,11 +328,13 @@ class MapCubit extends Cubit<MapState> {
   }
 
   void setGroupFilter(String? groupId) {
-    emit(state.copyWith(
-      filter: groupId == null
-          ? state.filter.copyWith(clearGroupId: true)
-          : state.filter.copyWith(groupId: groupId),
-    ));
+    emit(
+      state.copyWith(
+        filter: groupId == null
+            ? state.filter.copyWith(clearGroupId: true)
+            : state.filter.copyWith(groupId: groupId),
+      ),
+    );
     unawaited(_deriveMarkers());
   }
 
@@ -350,9 +364,11 @@ class MapCubit extends Cubit<MapState> {
 
     final position = await _locationService.getCurrentPosition();
     if (position != null) {
-      emit(state.copyWith(
-        selfLocation: LatLng(position.latitude, position.longitude),
-      ));
+      emit(
+        state.copyWith(
+          selfLocation: LatLng(position.latitude, position.longitude),
+        ),
+      );
       unawaited(_deriveMarkers());
     }
 
@@ -403,10 +419,12 @@ class MapCubit extends Cubit<MapState> {
     }
     final position = await _locationService.getCurrentPosition();
     if (position != null) {
-      emit(state.copyWith(
-        permissionGranted: true,
-        selfLocation: LatLng(position.latitude, position.longitude),
-      ));
+      emit(
+        state.copyWith(
+          permissionGranted: true,
+          selfLocation: LatLng(position.latitude, position.longitude),
+        ),
+      );
       unawaited(_deriveMarkers());
     }
   }
@@ -440,7 +458,8 @@ class MapCubit extends Cubit<MapState> {
     final result = await _repository.setGhostMode(enabling);
     result.fold((failure) {
       // Revert optimistic flip on failure (Constitution VII: friendly state, no crash).
-      if (!isClosed) emit(state.copyWith(isGhostMode: !enabling, failure: failure));
+      if (!isClosed)
+        emit(state.copyWith(isGhostMode: !enabling, failure: failure));
       prefs.setBool(_kGhostModePrefsKey, !enabling);
     }, (_) {});
   }
@@ -452,8 +471,9 @@ class MapCubit extends Cubit<MapState> {
   }
 
   void toggleMapType() {
-    final newType =
-        state.mapType == MapType.normal ? MapType.satellite : MapType.normal;
+    final newType = state.mapType == MapType.normal
+        ? MapType.satellite
+        : MapType.normal;
     emit(state.copyWith(mapType: newType));
   }
 
@@ -495,19 +515,21 @@ class MapCubit extends Cubit<MapState> {
       markers.add(_buildMarker(self, icon));
     }
     if (!isClosed) {
-      emit(state.copyWith(
-        googleMarkers: markers,
-        status: visible.isEmpty ? MapViewStatus.empty : MapViewStatus.loaded,
-      ));
+      emit(
+        state.copyWith(
+          googleMarkers: markers,
+          status: visible.isEmpty ? MapViewStatus.empty : MapViewStatus.loaded,
+        ),
+      );
     }
   }
 
   Marker _buildMarker(MapUser user, BitmapDescriptor icon) => Marker(
-        markerId: MarkerId(user.id),
-        position: LatLng(user.latitude, user.longitude),
-        icon: icon,
-        onTap: () => selectUser(user),
-      );
+    markerId: MarkerId(user.id),
+    position: LatLng(user.latitude, user.longitude),
+    icon: icon,
+    onTap: () => selectUser(user),
+  );
 
   /// Patches a single marker's icon once the off-thread composite finishes
   /// (FR-027), instead of re-deriving the whole marker set and risking

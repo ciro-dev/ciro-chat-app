@@ -59,20 +59,20 @@ class SimulatorResult extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        kind,
-        label,
-        amount,
-        approved,
-        declineReason,
-        creditedTo,
-        job,
-        processed,
-        errorCode,
-        balance,
-        spentToday,
-        availableToday,
-      ];
+    id,
+    kind,
+    label,
+    amount,
+    approved,
+    declineReason,
+    creditedTo,
+    job,
+    processed,
+    errorCode,
+    balance,
+    spentToday,
+    availableToday,
+  ];
 }
 
 /// An approved simulated purchase that can still be refunded.
@@ -89,7 +89,8 @@ class SimulatedPurchaseRecord extends Equatable {
     required this.remaining,
   });
 
-  SimulatedPurchaseRecord withRemaining(Money remaining) => SimulatedPurchaseRecord(
+  SimulatedPurchaseRecord withRemaining(Money remaining) =>
+      SimulatedPurchaseRecord(
         transactionId: transactionId,
         merchantName: merchantName,
         amount: amount,
@@ -126,7 +127,9 @@ class AllowanceSimulatorState extends Equatable {
   List<SimulatedPurchaseRecord> get refundable =>
       purchases.where((p) => p.remaining.isPositive).toList(growable: false);
 
-  bool get canTarget => role == FamilyRole.child || (role == FamilyRole.parent && selectedChildId != null);
+  bool get canTarget =>
+      role == FamilyRole.child ||
+      (role == FamilyRole.parent && selectedChildId != null);
 
   AllowanceSimulatorState copyWith({
     FamilyRole? role,
@@ -137,19 +140,26 @@ class AllowanceSimulatorState extends Equatable {
     List<SimulatedPurchaseRecord>? purchases,
     String? errorCode,
     bool clearError = false,
-  }) =>
-      AllowanceSimulatorState(
-        role: role ?? this.role,
-        children: children ?? this.children,
-        selectedChildId: selectedChildId ?? this.selectedChildId,
-        busy: busy ?? this.busy,
-        results: results ?? this.results,
-        purchases: purchases ?? this.purchases,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-      );
+  }) => AllowanceSimulatorState(
+    role: role ?? this.role,
+    children: children ?? this.children,
+    selectedChildId: selectedChildId ?? this.selectedChildId,
+    busy: busy ?? this.busy,
+    results: results ?? this.results,
+    purchases: purchases ?? this.purchases,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+  );
 
   @override
-  List<Object?> get props => [role, children, selectedChildId, busy, results, purchases, errorCode];
+  List<Object?> get props => [
+    role,
+    children,
+    selectedChildId,
+    busy,
+    results,
+    purchases,
+    errorCode,
+  ];
 }
 
 /// The hidden simulator (FR-060–062): single and simultaneous purchases,
@@ -159,7 +169,7 @@ class AllowanceSimulatorState extends Equatable {
 @injectable
 class AllowanceSimulatorCubit extends Cubit<AllowanceSimulatorState> {
   AllowanceSimulatorCubit(this._repository, this._familyRepository, this._keys)
-      : super(const AllowanceSimulatorState());
+    : super(const AllowanceSimulatorState());
 
   final AllowanceDevRepository _repository;
   final FamilyRepository _familyRepository;
@@ -173,16 +183,20 @@ class AllowanceSimulatorCubit extends Cubit<AllowanceSimulatorState> {
   Future<void> start() async {
     final family = await _familyRepository.getCachedFamilyState();
     if (isClosed) return;
-    emit(state.copyWith(
-      role: family.role,
-      children: family.children,
-      selectedChildId: family.role == FamilyRole.parent && family.children.isNotEmpty
-          ? family.children.first.childId
-          : null,
-    ));
+    emit(
+      state.copyWith(
+        role: family.role,
+        children: family.children,
+        selectedChildId:
+            family.role == FamilyRole.parent && family.children.isNotEmpty
+            ? family.children.first.childId
+            : null,
+      ),
+    );
   }
 
-  void selectChild(String childId) => emit(state.copyWith(selectedChildId: childId, clearError: true));
+  void selectChild(String childId) =>
+      emit(state.copyWith(selectedChildId: childId, clearError: true));
 
   // ── Purchases ───────────────────────────────────────────────────────────
 
@@ -190,8 +204,12 @@ class AllowanceSimulatorCubit extends Cubit<AllowanceSimulatorState> {
     required String merchantName,
     required SpendingCategory category,
     required Money amount,
-  }) =>
-      purchaseSimultaneous(count: 1, merchantName: merchantName, category: category, amount: amount);
+  }) => purchaseSimultaneous(
+    count: 1,
+    merchantName: merchantName,
+    category: category,
+    amount: amount,
+  );
 
   /// Fires [count] independent purchase requests at the same moment. There is
   /// no batch endpoint, so the server sees real concurrency (FR-062): every
@@ -222,26 +240,30 @@ class AllowanceSimulatorCubit extends Cubit<AllowanceSimulatorState> {
     final added = <SimulatedPurchaseRecord>[];
     for (final outcome in outcomes) {
       outcome.fold(
-        (failure) => results.add(SimulatorResult(
-          id: _nextId++,
-          kind: SimulatorResultKind.purchase,
-          label: merchantName,
-          amount: amount,
-          errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
-        )),
-        (purchase) {
-          final summary = purchase.summary;
-          results.add(SimulatorResult(
+        (failure) => results.add(
+          SimulatorResult(
             id: _nextId++,
             kind: SimulatorResultKind.purchase,
             label: merchantName,
             amount: amount,
-            approved: purchase.approved,
-            declineReason: purchase.declineReason,
-            balance: summary?.balance,
-            spentToday: summary?.spentToday,
-            availableToday: summary?.availableToday,
-          ));
+            errorCode: allowanceErrorCodeOf(failure) ?? 'generic',
+          ),
+        ),
+        (purchase) {
+          final summary = purchase.summary;
+          results.add(
+            SimulatorResult(
+              id: _nextId++,
+              kind: SimulatorResultKind.purchase,
+              label: merchantName,
+              amount: amount,
+              approved: purchase.approved,
+              declineReason: purchase.declineReason,
+              balance: summary?.balance,
+              spentToday: summary?.spentToday,
+              availableToday: summary?.availableToday,
+            ),
+          );
           if (purchase.approved && purchase.transactionId.isNotEmpty) {
             added.insert(
               0,
@@ -261,9 +283,14 @@ class AllowanceSimulatorCubit extends Cubit<AllowanceSimulatorState> {
 
   // ── Refunds ─────────────────────────────────────────────────────────────
 
-  Future<void> refund({required String originalTransactionId, required Money amount}) async {
+  Future<void> refund({
+    required String originalTransactionId,
+    required Money amount,
+  }) async {
     if (!_validTarget()) return;
-    final index = state.purchases.indexWhere((p) => p.transactionId == originalTransactionId);
+    final index = state.purchases.indexWhere(
+      (p) => p.transactionId == originalTransactionId,
+    );
     final original = index < 0 ? null : state.purchases[index];
     if (original == null || !amount.isPositive || amount > original.remaining) {
       emit(state.copyWith(errorCode: 'amount'));
@@ -312,7 +339,10 @@ class AllowanceSimulatorCubit extends Cubit<AllowanceSimulatorState> {
   Future<void> parentTopUp(Money amount) async {
     if (!_validAmount(amount)) return;
     _begin();
-    final outcome = await _repository.simulateParentTopUp(amount: amount, idempotencyKey: _keys.next());
+    final outcome = await _repository.simulateParentTopUp(
+      amount: amount,
+      idempotencyKey: _keys.next(),
+    );
     if (isClosed) return;
     final result = outcome.fold(
       (failure) => SimulatorResult(
@@ -386,13 +416,17 @@ class AllowanceSimulatorCubit extends Cubit<AllowanceSimulatorState> {
     if (refunded != null) {
       purchases = [
         for (final p in purchases)
-          p.transactionId == refunded.$1 ? p.withRemaining(p.remaining - refunded.$2) : p,
+          p.transactionId == refunded.$1
+              ? p.withRemaining(p.remaining - refunded.$2)
+              : p,
       ];
     }
-    emit(state.copyWith(
-      busy: _inFlight > 0,
-      results: [...results, ...state.results],
-      purchases: purchases,
-    ));
+    emit(
+      state.copyWith(
+        busy: _inFlight > 0,
+        results: [...results, ...state.results],
+        purchases: purchases,
+      ),
+    );
   }
 }

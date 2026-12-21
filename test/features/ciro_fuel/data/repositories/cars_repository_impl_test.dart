@@ -359,15 +359,18 @@ void main() {
       expect((sent! as Map)['nfcId'], '04A2B3C4D5E6F7');
     });
 
-    test('no scanned tag sends no nfcId, so an edit keeps the paired one', () async {
-      Object? sent;
-      h.adapter.routes['PUT /cars/c1'] = (o) {
-        sent = o.data;
-        return Reply.ok(car());
-      };
-      await repo.updateCar('c1', draft());
-      expect((sent! as Map).containsKey('nfcId'), isFalse);
-    });
+    test(
+      'no scanned tag sends no nfcId, so an edit keeps the paired one',
+      () async {
+        Object? sent;
+        h.adapter.routes['PUT /cars/c1'] = (o) {
+          sent = o.data;
+          return Reply.ok(car());
+        };
+        await repo.updateCar('c1', draft());
+        expect((sent! as Map).containsKey('nfcId'), isFalse);
+      },
+    );
 
     test('the owner keeps the last 4 characters of the tag, cached', () async {
       h.adapter.on('GET /cars/c1', Reply.ok(car()));
@@ -388,33 +391,48 @@ void main() {
       expect(cached?.tagSuffix, isNull);
     });
 
-    test('unpair calls DELETE /cars/:id/tag and caches the car without a tag', () async {
-      h.adapter.on('GET /cars/c1', Reply.ok(car()));
-      await repo.refreshCar('c1');
-      h.adapter.on('DELETE /cars/c1/tag', Reply.ok({...car(), 'nfcId': null}));
-      final after = carOf(await repo.unpairTag('c1'));
-      expect(after.hasTag, isFalse);
-      expect(after.tagSuffix, isNull);
-      final cached = await repo.watchCar('c1').first;
-      expect(cached?.hasTag, isFalse);
-    });
+    test(
+      'unpair calls DELETE /cars/:id/tag and caches the car without a tag',
+      () async {
+        h.adapter.on('GET /cars/c1', Reply.ok(car()));
+        await repo.refreshCar('c1');
+        h.adapter.on(
+          'DELETE /cars/c1/tag',
+          Reply.ok({...car(), 'nfcId': null}),
+        );
+        final after = carOf(await repo.unpairTag('c1'));
+        expect(after.hasTag, isFalse);
+        expect(after.tagSuffix, isNull);
+        final cached = await repo.watchCar('c1').first;
+        expect(cached?.hasTag, isFalse);
+      },
+    );
 
-    test('409 FUEL_DEVICE_TAKEN → tagTaken; the message alone works too', () async {
-      h.adapter.on(
-        'POST /cars',
-        Reply.error(
-          409,
-          'This NFC tag is already assigned to a car',
-          code: 'FUEL_DEVICE_TAKEN',
-        ),
-      );
-      expect(failureOf(await repo.addCar(draft())).code, FuelErrorCode.tagTaken);
-      h.adapter.on(
-        'POST /cars',
-        Reply.error(409, 'This NFC tag is already assigned to a car'),
-      );
-      expect(failureOf(await repo.addCar(draft())).code, FuelErrorCode.tagTaken);
-    });
+    test(
+      '409 FUEL_DEVICE_TAKEN → tagTaken; the message alone works too',
+      () async {
+        h.adapter.on(
+          'POST /cars',
+          Reply.error(
+            409,
+            'This NFC tag is already assigned to a car',
+            code: 'FUEL_DEVICE_TAKEN',
+          ),
+        );
+        expect(
+          failureOf(await repo.addCar(draft())).code,
+          FuelErrorCode.tagTaken,
+        );
+        h.adapter.on(
+          'POST /cars',
+          Reply.error(409, 'This NFC tag is already assigned to a car'),
+        );
+        expect(
+          failureOf(await repo.addCar(draft())).code,
+          FuelErrorCode.tagTaken,
+        );
+      },
+    );
 
     test('unpair offline keeps the tag', () async {
       h.adapter.on('GET /cars/c1', Reply.ok(car()));
@@ -424,12 +442,22 @@ void main() {
       expect((await repo.watchCar('c1').first)?.hasTag, isTrue);
     });
 
-    test('a co-owner or driver gets 403 FUEL_NOT_CAR_OWNER → forbidden', () async {
-      h.adapter.on(
-        'DELETE /cars/c1/tag',
-        Reply.error(403, 'Only the main owner can change this car', code: 'FUEL_NOT_CAR_OWNER'),
-      );
-      expect(failureOf(await repo.unpairTag('c1')).code, FuelErrorCode.forbidden);
-    });
+    test(
+      'a co-owner or driver gets 403 FUEL_NOT_CAR_OWNER → forbidden',
+      () async {
+        h.adapter.on(
+          'DELETE /cars/c1/tag',
+          Reply.error(
+            403,
+            'Only the main owner can change this car',
+            code: 'FUEL_NOT_CAR_OWNER',
+          ),
+        );
+        expect(
+          failureOf(await repo.unpairTag('c1')).code,
+          FuelErrorCode.forbidden,
+        );
+      },
+    );
   });
 }

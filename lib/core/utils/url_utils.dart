@@ -10,7 +10,9 @@ class UrlUtils {
     final baseUrl = AppConstants.apiBaseUrl;
 
     // Ensure baseUrl doesn't end with slash if url starts with one, or vice versa
-    final cleanedBaseUrl = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+    final cleanedBaseUrl = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
     final cleanedUrl = url.startsWith('/') ? url : '/$url';
 
     return '$cleanedBaseUrl$cleanedUrl';

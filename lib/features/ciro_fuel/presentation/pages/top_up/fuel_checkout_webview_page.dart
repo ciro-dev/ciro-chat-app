@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-
-import '../../widgets/fuel_page_text.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../widgets/fuel_assets.dart';
+import '../../widgets/fuel_page_text.dart';
 import '../../widgets/fuel_style.dart';
 
 /// The EdfaPay checkout in a webview (R22). It shows the page's host and a
@@ -28,7 +29,8 @@ class FuelCheckoutWebViewPage extends StatefulWidget {
       uri.scheme != 'http' && uri.scheme != 'https' && uri.scheme != 'about';
 
   @override
-  State<FuelCheckoutWebViewPage> createState() => _FuelCheckoutWebViewPageState();
+  State<FuelCheckoutWebViewPage> createState() =>
+      _FuelCheckoutWebViewPageState();
 }
 
 class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
@@ -84,7 +86,15 @@ class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
         appBar: FuelAppBar(
           leading: IconButton(
             key: const ValueKey('webview-close'),
-            icon: const Icon(Icons.close),
+            icon: SvgPicture.asset(
+              FuelAssets.close,
+              width: 18,
+              height: 18,
+              colorFilter: const ColorFilter.mode(
+                FuelColors.textPrimary,
+                BlendMode.srcIn,
+              ),
+            ),
             onPressed: () => _close(false),
           ),
           title: Row(

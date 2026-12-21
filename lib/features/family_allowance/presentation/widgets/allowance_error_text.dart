@@ -54,7 +54,11 @@ class AllowanceErrorText extends StatelessWidget {
   final String? code;
   final TextAlign textAlign;
 
-  const AllowanceErrorText(this.code, {super.key, this.textAlign = TextAlign.start});
+  const AllowanceErrorText(
+    this.code, {
+    super.key,
+    this.textAlign = TextAlign.start,
+  });
 
   @override
   Widget build(BuildContext context) {

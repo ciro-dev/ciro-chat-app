@@ -150,8 +150,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
       final reusing = widget.externalRoom != null;
       if (reusing) {
         _room = widget.externalRoom;
-        _isMicMuted =
-            !(_room!.localParticipant?.isMicrophoneEnabled() ?? true);
+        _isMicMuted = !(_room!.localParticipant?.isMicrophoneEnabled() ?? true);
       } else {
         await getIt<CallAudioSessionService>().configureForCall();
         _room = Room(roomOptions: CallAudioConfig.roomOptions());
@@ -299,269 +298,312 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
               onTap: _toggleControls,
               behavior: HitTestBehavior.opaque,
               child: Stack(
-            children: [
-              // Top Bar
-              Positioned(
-                top: 16.resH,
-                left: 16.resW,
-                right: 16.resW,
-                child: IgnorePointer(
-                  ignoring: !_controlsVisible,
-                  child: AnimatedOpacity(
-                    opacity: _controlsVisible ? 1 : 0,
-                    duration: const Duration(milliseconds: 220),
-                    child: Container(
-                  height: 72.resH,
-                  padding: EdgeInsets.symmetric(horizontal: 12.resW),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(40.resR),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Left: Checkmark
-                      GestureDetector(
-                        onTap: () async {
-                          if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).pop();
-                          }
-                        },
+                children: [
+                  // Top Bar
+                  Positioned(
+                    top: 16.resH,
+                    left: 16.resW,
+                    right: 16.resW,
+                    child: IgnorePointer(
+                      ignoring: !_controlsVisible,
+                      child: AnimatedOpacity(
+                        opacity: _controlsVisible ? 1 : 0,
+                        duration: const Duration(milliseconds: 220),
                         child: Container(
-                          width: 44.resR,
-                          height: 44.resR,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE5395A), // Solid dark red
-                            shape: BoxShape.circle,
+                          height: 72.resH,
+                          padding: EdgeInsets.symmetric(horizontal: 12.resW),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(40.resR),
                           ),
-                          child: Icon(
-                            Icons.check,
-                            color: Colors.white,
-                            size: 26.resR,
-                          ),
-                        ),
-                      ),
-                      
-                      // Right: Info and Avatar
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              // Left: Checkmark
+                              GestureDetector(
+                                onTap: () async {
+                                  if (Navigator.of(context).canPop()) {
+                                    Navigator.of(context).pop();
+                                  }
+                                },
+                                child: Container(
+                                  width: 44.resR,
+                                  height: 44.resR,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE5395A), // Solid dark red
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.check,
+                                    color: Colors.white,
+                                    size: 26.resR,
+                                  ),
+                                ),
+                              ),
+
+                              // Right: Info and Avatar
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    widget.contactName,
-                                    style: AppTypography.subtitle1.copyWith(
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            widget.contactName,
+                                            style: AppTypography.subtitle1
+                                                .copyWith(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 18.resSp,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        _elapsedLabel,
+                                        style: AppTypography.caption.copyWith(
+                                          color: Colors.white70,
+                                          fontSize: 13.resSp,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(width: 12.resW),
+                                  CircleAvatar(
+                                    radius: 20.resR,
+                                    backgroundColor: Colors.transparent,
+                                    child: Text(
+                                      widget.contactName.isNotEmpty
+                                          ? widget.contactName[0].toUpperCase()
+                                          : '?',
+                                      style: AppTypography.subtitle2.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 14.resSp,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 4.resW),
+                                  // Minimize the call into the floating window.
+                                  GestureDetector(
+                                    onTap: _minimizeCall,
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Icon(
+                                      Icons.keyboard_arrow_down,
                                       color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 18.resSp,
+                                      size: 24.resR,
                                     ),
                                   ),
                                 ],
                               ),
-                              Text(
-                                _elapsedLabel,
-                                style: AppTypography.caption.copyWith(
-                                  color: Colors.white70,
-                                  fontSize: 13.resSp,
-                                ),
-                              ),
                             ],
                           ),
-                          SizedBox(width: 12.resW),
-                          CircleAvatar(
-                            radius: 20.resR,
-                            backgroundColor: Colors.transparent,
-                            child: Text(
-                              widget.contactName.isNotEmpty ? widget.contactName[0].toUpperCase() : '?',
-                              style: AppTypography.subtitle2.copyWith(
-                                color: Colors.white,
-                                fontSize: 14.resSp,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 4.resW),
-                          // Minimize the call into the floating window.
-                          GestureDetector(
-                            onTap: _minimizeCall,
-                            behavior: HitTestBehavior.opaque,
-                            child: Icon(
-                              Icons.keyboard_arrow_down,
-                              color: Colors.white,
-                              size: 24.resR,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                    ),
-                  ),
-                ),
-              ),
-
-
-              // Large Center Avatar
-              Center(
-                child: Container(
-                  width: 280.resR,
-                  height: 280.resR,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.black.withOpacity(0.12),
-                  ),
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.antiAlias,
-                  child: CircleAvatar(
-                    radius: 110.resR,
-                    backgroundColor: Colors.transparent,
-                    child: Text(
-                      widget.contactName.isNotEmpty ? widget.contactName[0].toUpperCase() : '?',
-                      style: AppTypography.headline1.copyWith(
-                        color: Colors.white,
-                        fontSize: 64.resSp,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
 
-              // Bottom White Circle
-              Positioned(
-                bottom: 150.resH,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    width: 80.resR,
-                    height: 80.resR,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 4.5.resR),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Bottom Control Bar
-              Positioned(
-                bottom: 24.resH,
-                left: 16.resW,
-                right: 16.resW,
-                child: IgnorePointer(
-                  ignoring: !_controlsVisible,
-                  child: AnimatedOpacity(
-                    opacity: _controlsVisible ? 1 : 0,
-                    duration: const Duration(milliseconds: 220),
-                    child: ClipRRect(
-                  borderRadius: BorderRadius.circular(40.resR),
-                  child: BackdropFilter(
-                    filter: ui.ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
+                  // Large Center Avatar
+                  Center(
                     child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 12.resH, horizontal: 16.resW),
+                      width: 280.resR,
+                      height: 280.resR,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.15),
+                        shape: BoxShape.circle,
+                        color: Colors.black.withOpacity(0.12),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildIconBtn(
-                            icon: _isMicMuted ? Icons.mic_off : Icons.mic,
-                            isActive: _isMicMuted,
-                            onTap: () async {
-                              try {
-                                final targetMuted = !_isMicMuted;
-                                await _room!.localParticipant?.setMicrophoneEnabled(!targetMuted);
-                                if (!mounted) return;
-                                context.read<CallCubit>().reportLocalMute(targetMuted);
-                                setState(() => _isMicMuted = targetMuted);
-                              } catch (e) {
-                                debugPrint('Failed to toggle mic: $e');
-                              }
-                            },
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.antiAlias,
+                      child: CircleAvatar(
+                        radius: 110.resR,
+                        backgroundColor: Colors.transparent,
+                        child: Text(
+                          widget.contactName.isNotEmpty
+                              ? widget.contactName[0].toUpperCase()
+                              : '?',
+                          style: AppTypography.headline1.copyWith(
+                            color: Colors.white,
+                            fontSize: 64.resSp,
                           ),
-                          _buildIconBtn(
-                            icon: _routeState.activeRoute == AudioOutputRoute.speaker ? Icons.volume_up : Icons.volume_down,
-                            isActive: _routeState.activeRoute == AudioOutputRoute.speaker,
-                            onTap: () => AudioRoutePickerSheet.show(context),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Bottom White Circle
+                  Positioned(
+                    bottom: 150.resH,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        width: 80.resR,
+                        height: 80.resR,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white,
+                            width: 4.5.resR,
                           ),
-                          _buildIconBtn(
-                            // Turning on the camera upgrades the call to the
-                            // video UI (voice screen renders no video).
-                            icon: Icons.videocam,
-                            isActive: _isUpgrading,
-                            onTap: _upgradeToVideo,
-                          ),
-                          // End call button
-                          GestureDetector(
-                            onTap: () async {
-                              await context.read<CallCubit>().endCall();
-                              await _room?.disconnect();
-                              if (context.mounted) context.go(AppRouterName.home);
-                            },
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Bottom Control Bar
+                  Positioned(
+                    bottom: 24.resH,
+                    left: 16.resW,
+                    right: 16.resW,
+                    child: IgnorePointer(
+                      ignoring: !_controlsVisible,
+                      child: AnimatedOpacity(
+                        opacity: _controlsVisible ? 1 : 0,
+                        duration: const Duration(milliseconds: 220),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(40.resR),
+                          child: BackdropFilter(
+                            filter: ui.ImageFilter.blur(
+                              sigmaX: 15.0,
+                              sigmaY: 15.0,
+                            ),
                             child: Container(
-                              width: 52.resR,
-                              height: 52.resR,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
+                              padding: EdgeInsets.symmetric(
+                                vertical: 12.resH,
+                                horizontal: 16.resW,
                               ),
-                              child: Icon(Icons.call_end, color: const Color(0xFFE33451), size: 26.resR),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.15),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  _buildIconBtn(
+                                    icon: _isMicMuted
+                                        ? Icons.mic_off
+                                        : Icons.mic,
+                                    isActive: _isMicMuted,
+                                    onTap: () async {
+                                      try {
+                                        final targetMuted = !_isMicMuted;
+                                        await _room!.localParticipant
+                                            ?.setMicrophoneEnabled(
+                                              !targetMuted,
+                                            );
+                                        if (!mounted) return;
+                                        context
+                                            .read<CallCubit>()
+                                            .reportLocalMute(targetMuted);
+                                        setState(
+                                          () => _isMicMuted = targetMuted,
+                                        );
+                                      } catch (e) {
+                                        debugPrint('Failed to toggle mic: $e');
+                                      }
+                                    },
+                                  ),
+                                  _buildIconBtn(
+                                    icon:
+                                        _routeState.activeRoute ==
+                                            AudioOutputRoute.speaker
+                                        ? Icons.volume_up
+                                        : Icons.volume_down,
+                                    isActive:
+                                        _routeState.activeRoute ==
+                                        AudioOutputRoute.speaker,
+                                    onTap: () =>
+                                        AudioRoutePickerSheet.show(context),
+                                  ),
+                                  _buildIconBtn(
+                                    // Turning on the camera upgrades the call to the
+                                    // video UI (voice screen renders no video).
+                                    icon: Icons.videocam,
+                                    isActive: _isUpgrading,
+                                    onTap: _upgradeToVideo,
+                                  ),
+                                  // End call button
+                                  GestureDetector(
+                                    onTap: () async {
+                                      await context.read<CallCubit>().endCall();
+                                      await _room?.disconnect();
+                                      if (context.mounted)
+                                        context.go(AppRouterName.home);
+                                    },
+                                    child: Container(
+                                      width: 52.resR,
+                                      height: 52.resR,
+                                      decoration: const BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.call_end,
+                                        color: const Color(0xFFE33451),
+                                        size: 26.resR,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                    ),
-                  ),
-                ),
-              ),
 
-              // PIP Avatar — draggable, snaps to the nearest corner on release.
-              // Placed last so it stays on top of everything.
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                left: _pipOffset.dx,
-                top: _pipOffset.dy,
-                child: GestureDetector(
-                  onPanUpdate: (details) {
-                    setState(() {
-                      double newX = _pipOffset.dx + details.delta.dx;
-                      double newY = _pipOffset.dy + details.delta.dy;
-                      // clamp to the Stack bounds
-                      newX = newX.clamp(0.0, constraints.maxWidth - _pipW.resR);
-                      newY = newY.clamp(0.0, constraints.maxHeight - _pipH.resR);
-                      _pipOffset = Offset(newX, newY);
-                    });
-                  },
-                  onPanEnd: (_) => _snapPipToCorner(constraints),
-                  child: Container(
-                    width: _pipW.resR,
-                    height: _pipH.resR,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF35C8D),
-                      borderRadius: BorderRadius.circular(24.resR),
-                    ),
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.antiAlias,
-                    child: CircleAvatar(
-                      radius: 35.resR,
-                      backgroundColor: Colors.black12,
-                      child: Text(
-                        'Me',
-                        style: AppTypography.headline2.copyWith(color: Colors.white),
+                  // PIP Avatar — draggable, snaps to the nearest corner on release.
+                  // Placed last so it stays on top of everything.
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    left: _pipOffset.dx,
+                    top: _pipOffset.dy,
+                    child: GestureDetector(
+                      onPanUpdate: (details) {
+                        setState(() {
+                          double newX = _pipOffset.dx + details.delta.dx;
+                          double newY = _pipOffset.dy + details.delta.dy;
+                          // clamp to the Stack bounds
+                          newX = newX.clamp(
+                            0.0,
+                            constraints.maxWidth - _pipW.resR,
+                          );
+                          newY = newY.clamp(
+                            0.0,
+                            constraints.maxHeight - _pipH.resR,
+                          );
+                          _pipOffset = Offset(newX, newY);
+                        });
+                      },
+                      onPanEnd: (_) => _snapPipToCorner(constraints),
+                      child: Container(
+                        width: _pipW.resR,
+                        height: _pipH.resR,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF35C8D),
+                          borderRadius: BorderRadius.circular(24.resR),
+                        ),
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.antiAlias,
+                        child: CircleAvatar(
+                          radius: 35.resR,
+                          backgroundColor: Colors.black12,
+                          child: Text(
+                            'Me',
+                            style: AppTypography.headline2.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ],
+                ],
               ),
             ),
           ),
@@ -570,14 +612,20 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
     );
   }
 
-  Widget _buildIconBtn({required IconData icon, required VoidCallback onTap, bool isActive = false}) {
+  Widget _buildIconBtn({
+    required IconData icon,
+    required VoidCallback onTap,
+    bool isActive = false,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 52.resR,
         height: 52.resR,
         decoration: BoxDecoration(
-          color: isActive ? Colors.white.withOpacity(0.4) : Colors.white.withOpacity(0.2),
+          color: isActive
+              ? Colors.white.withOpacity(0.4)
+              : Colors.white.withOpacity(0.2),
           shape: BoxShape.circle,
         ),
         child: Icon(icon, color: Colors.white, size: 24.resR),

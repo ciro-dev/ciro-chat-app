@@ -85,7 +85,8 @@ class IdentityVerificationScreen extends StatelessWidget {
 
             const SizedBox(height: 40),
             ElevatedButton(
-              onPressed: () => context.push(AppRouterName.identityVerificationStepper),
+              onPressed: () =>
+                  context.push(AppRouterName.identityVerificationStepper),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF4CA440),
                 foregroundColor: Colors.white,

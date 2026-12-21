@@ -41,11 +41,7 @@ class InviteLinkScreen extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: const Center(
-                child: Icon(
-                  Icons.link,
-                  color: Colors.black54,
-                  size: 50,
-                ),
+                child: Icon(Icons.link, color: Colors.black54, size: 50),
               ),
             ),
             const SizedBox(height: 24),
@@ -81,7 +77,10 @@ class InviteLinkScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF5F5F5),
                       borderRadius: BorderRadius.circular(8),
@@ -92,10 +91,7 @@ class InviteLinkScreen extends StatelessWidget {
                           child: Text(
                             'https://ciro.chat/invite/69d1906b-7eer...',
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.grey,
-                              fontSize: 14,
-                            ),
+                            style: TextStyle(color: Colors.grey, fontSize: 14),
                           ),
                         ),
                       ],
@@ -117,7 +113,10 @@ class InviteLinkScreen extends StatelessWidget {
                     ),
                     child: Text(
                       'invite_link_copy_btn'.tr(),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

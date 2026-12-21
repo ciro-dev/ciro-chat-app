@@ -44,6 +44,14 @@ abstract interface class FuelSessionRepository {
 
   Future<Either<FuelFailure, FuelSession>> complete(String id);
 
+  /// Marks the session for the owner's review because [step] locked on a
+  /// suspected photo (FR-091, R47). Online only; calling it again is safe.
+  /// The session comes back with its `ownerReview` set.
+  Future<Either<FuelFailure, FuelSession>> requestOwnerReview(
+    String id,
+    CaptureStep step,
+  );
+
   /// Gives the open session up on this phone: the remembered session is
   /// forgotten and the result is the session marked canceled. The server has
   /// no cancel route (API.md §9): the session expires there after 30 idle

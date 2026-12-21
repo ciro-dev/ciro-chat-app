@@ -42,7 +42,8 @@ class CarModel {
       brand: readString(json['brand']),
       model: readString(json['model']),
       licensePlate: readString(json['licensePlate']),
-      vehicleCategory: FuelEnumCodec.vehicleCategory(json['vehicleCategory']) ??
+      vehicleCategory:
+          FuelEnumCodec.vehicleCategory(json['vehicleCategory']) ??
           VehicleCategory.sedan,
       fuelType: FuelEnumCodec.fuelType(json['fuelType']),
       tankCapacityMl: tank == null ? null : FuelUnits.mlFromLiters(tank),
@@ -58,35 +59,41 @@ class CarModel {
       tagSuffix: relation == CarRelation.owner ? tagSuffix(nfcId) : null,
       driverIds: driverIds,
       ownershipCategory: category,
-      updatedAt: readDate(json['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      updatedAt:
+          readDate(json['updatedAt']) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     );
   }
 
   static Map<String, Object?> toRow(Car car, {DateTime? syncedAt}) => {
-        'id': car.id,
-        'relation': car.relation.name,
-        'owner_id': car.ownerId,
-        'owner_name': car.owner?.name,
-        'owner_avatar_url': car.owner?.avatarUrl,
-        'brand': car.brand,
-        'model': car.model,
-        'license_plate': car.licensePlate,
-        'vehicle_category': FuelEnumCodec.vehicleCategoryToWire(car.vehicleCategory),
-        'fuel_type': car.fuelType == null ? null : FuelEnumCodec.fuelTypeToWire(car.fuelType!),
-        'tank_capacity_ml': car.tankCapacityMl,
-        'lifetime_km': car.lifetimeKm,
-        'image_url': car.imageUrl,
-        'is_active': car.isActive ? 1 : 0,
-        'has_tag': car.hasTag ? 1 : 0,
-        'tag_suffix':
-            car.relation == CarRelation.owner ? car.tagSuffix : null,
-        'driver_ids': jsonEncode(car.driverIds),
-        'ownership_category':
-            car.ownershipCategory == null ? null : FuelEnumCodec.ownershipToWire(car.ownershipCategory!),
-        'ownership_id': car.ownershipRecordId,
-        'updated_at': car.updatedAt.toUtc().toIso8601String(),
-        'synced_at': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
-      };
+    'id': car.id,
+    'relation': car.relation.name,
+    'owner_id': car.ownerId,
+    'owner_name': car.owner?.name,
+    'owner_avatar_url': car.owner?.avatarUrl,
+    'brand': car.brand,
+    'model': car.model,
+    'license_plate': car.licensePlate,
+    'vehicle_category': FuelEnumCodec.vehicleCategoryToWire(
+      car.vehicleCategory,
+    ),
+    'fuel_type': car.fuelType == null
+        ? null
+        : FuelEnumCodec.fuelTypeToWire(car.fuelType!),
+    'tank_capacity_ml': car.tankCapacityMl,
+    'lifetime_km': car.lifetimeKm,
+    'image_url': car.imageUrl,
+    'is_active': car.isActive ? 1 : 0,
+    'has_tag': car.hasTag ? 1 : 0,
+    'tag_suffix': car.relation == CarRelation.owner ? car.tagSuffix : null,
+    'driver_ids': jsonEncode(car.driverIds),
+    'ownership_category': car.ownershipCategory == null
+        ? null
+        : FuelEnumCodec.ownershipToWire(car.ownershipCategory!),
+    'ownership_id': car.ownershipRecordId,
+    'updated_at': car.updatedAt.toUtc().toIso8601String(),
+    'synced_at': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
+  };
 
   static Car fromRow(Map<String, Object?> row) {
     final ownerName = row['owner_name'] as String?;
@@ -95,21 +102,27 @@ class CarModel {
     return Car(
       id: row['id']! as String,
       ownerId: ownerId,
-      relation: row['relation'] == 'driver' ? CarRelation.driver : CarRelation.owner,
+      relation: row['relation'] == 'driver'
+          ? CarRelation.driver
+          : CarRelation.owner,
       owner: ownerName == null && ownerAvatar == null
           ? null
           : Person(id: ownerId, name: ownerName, avatarUrl: ownerAvatar),
       brand: row['brand']! as String,
       model: row['model']! as String,
       licensePlate: row['license_plate']! as String,
-      vehicleCategory: FuelEnumCodec.vehicleCategory(row['vehicle_category']) ?? VehicleCategory.sedan,
+      vehicleCategory:
+          FuelEnumCodec.vehicleCategory(row['vehicle_category']) ??
+          VehicleCategory.sedan,
       fuelType: FuelEnumCodec.fuelType(row['fuel_type']),
       tankCapacityMl: row['tank_capacity_ml'] as int?,
       lifetimeKm: row['lifetime_km']! as int,
       imageUrl: row['image_url'] as String?,
       isActive: row['is_active'] == 1,
       hasTag: row['has_tag'] == 1,
-      tagSuffix: row['relation'] == 'driver' ? null : row['tag_suffix'] as String?,
+      tagSuffix: row['relation'] == 'driver'
+          ? null
+          : row['tag_suffix'] as String?,
       driverIds: readStringList(jsonDecode(row['driver_ids']! as String)),
       ownershipCategory: FuelEnumCodec.ownership(row['ownership_category']),
       ownershipRecordId: row['ownership_id'] as String?,

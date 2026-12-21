@@ -16,14 +16,14 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 class MockFamilyRemote extends Mock implements FamilyRemoteDataSource {}
 
 ChildListItemModel child(String id) => ChildListItemModel(
-      childId: id,
-      name: 'Kid $id',
-      rev: 1,
-      balance: const Money(4550),
-      spentToday: Money.zero,
-      cardStatus: CardStatus.active,
-      hasPendingRequest: false,
-    );
+  childId: id,
+  name: 'Kid $id',
+  rev: 1,
+  balance: const Money(4550),
+  spentToday: Money.zero,
+  cardStatus: CardStatus.active,
+  hasPendingRequest: false,
+);
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -47,39 +47,72 @@ void main() {
 
   tearDown(() => local.dispose());
 
-  test('unlinkChild returns the balance that went back, removes the child from the cache and refreshes the role', () async {
-    await local.replaceFamily(FamilyStateModel(role: FamilyRole.parent, children: [child('c1')]));
-    when(() => remote.unlinkChild('c1')).thenAnswer((_) async => const Money(4550));
-    when(() => remote.getMe()).thenAnswer((_) async => FamilyStateModel(role: FamilyRole.none, syncedAt: DateTime.utc(2026)));
+  test(
+    'unlinkChild returns the balance that went back, removes the child from the cache and refreshes the role',
+    () async {
+      await local.replaceFamily(
+        FamilyStateModel(role: FamilyRole.parent, children: [child('c1')]),
+      );
+      when(
+        () => remote.unlinkChild('c1'),
+      ).thenAnswer((_) async => const Money(4550));
+      when(() => remote.getMe()).thenAnswer(
+        (_) async => FamilyStateModel(
+          role: FamilyRole.none,
+          syncedAt: DateTime.utc(2026),
+        ),
+      );
 
-    final result = await repository.unlinkChild('c1');
+      final result = await repository.unlinkChild('c1');
 
-    expect(result.getOrElse((_) => Money.zero), const Money(4550));
-    expect(await local.getChildren(), isEmpty);
-    expect((await local.getFamilyState()).role, FamilyRole.none);
-  });
+      expect(result.getOrElse((_) => Money.zero), const Money(4550));
+      expect(await local.getChildren(), isEmpty);
+      expect((await local.getFamilyState()).role, FamilyRole.none);
+    },
+  );
 
-  test('offline is online-only: nothing is removed locally and nothing is queued', () async {
-    await local.replaceFamily(FamilyStateModel(role: FamilyRole.parent, children: [child('c1')]));
-    when(() => remote.unlinkChild('c1'))
-        .thenThrow(AllowanceApiException(ServerFailure('x', code: 'OFFLINE')));
+  test(
+    'offline is online-only: nothing is removed locally and nothing is queued',
+    () async {
+      await local.replaceFamily(
+        FamilyStateModel(role: FamilyRole.parent, children: [child('c1')]),
+      );
+      when(
+        () => remote.unlinkChild('c1'),
+      ).thenThrow(AllowanceApiException(ServerFailure('x', code: 'OFFLINE')));
 
-    final result = await repository.unlinkChild('c1');
+      final result = await repository.unlinkChild('c1');
 
-    expect(result.fold((f) => (f as ServerFailure).code, (_) => null), 'OFFLINE');
-    expect((await local.getChildren()).map((c) => c.childId), ['c1']);
-    verify(() => remote.unlinkChild('c1')).called(1);
-    verifyNever(() => remote.getMe());
-  });
+      expect(
+        result.fold((f) => (f as ServerFailure).code, (_) => null),
+        'OFFLINE',
+      );
+      expect((await local.getChildren()).map((c) => c.childId), ['c1']);
+      verify(() => remote.unlinkChild('c1')).called(1);
+      verifyNever(() => remote.getMe());
+    },
+  );
 
-  test('a parent who keeps other children stays a parent after one unlink', () async {
-    await local.replaceFamily(FamilyStateModel(role: FamilyRole.parent, children: [child('c1'), child('c2')]));
-    when(() => remote.unlinkChild('c1')).thenAnswer((_) async => Money.zero);
-    when(() => remote.getMe()).thenAnswer(
-      (_) async => FamilyStateModel(role: FamilyRole.parent, children: [child('c2')], syncedAt: DateTime.utc(2026)),
-    );
-    await repository.unlinkChild('c1');
-    expect((await local.getFamilyState()).role, FamilyRole.parent);
-    expect((await local.getChildren()).map((c) => c.childId), ['c2']);
-  });
+  test(
+    'a parent who keeps other children stays a parent after one unlink',
+    () async {
+      await local.replaceFamily(
+        FamilyStateModel(
+          role: FamilyRole.parent,
+          children: [child('c1'), child('c2')],
+        ),
+      );
+      when(() => remote.unlinkChild('c1')).thenAnswer((_) async => Money.zero);
+      when(() => remote.getMe()).thenAnswer(
+        (_) async => FamilyStateModel(
+          role: FamilyRole.parent,
+          children: [child('c2')],
+          syncedAt: DateTime.utc(2026),
+        ),
+      );
+      await repository.unlinkChild('c1');
+      expect((await local.getFamilyState()).role, FamilyRole.parent);
+      expect((await local.getChildren()).map((c) => c.childId), ['c2']);
+    },
+  );
 }

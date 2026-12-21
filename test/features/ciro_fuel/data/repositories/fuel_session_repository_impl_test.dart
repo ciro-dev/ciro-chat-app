@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_data_source.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/repositories/fuel_session_repository_impl.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
@@ -105,7 +107,10 @@ void main() {
         // API.md §9.2: the 404 message when no station is within 10 m.
         h.adapter.on(
           'POST /payment-verification',
-          Reply.error(404, 'No active station within 10 meters of this location'),
+          Reply.error(
+            404,
+            'No active station within 10 meters of this location',
+          ),
         );
         expect(
           codeOf(await repo.start(tagId: 'X', lat: 0, lng: 0)),
@@ -421,27 +426,27 @@ void main() {
       },
     );
 
-    test('the payment lookup is skipped until the session is accepted', () async {
-      await start();
-      h.adapter.on(
-        'GET /payment-verification/v1',
-        Reply.ok(sessionJson(status: 'dashboard-after-fueling')),
-      );
-      await repo.refreshSession('v1');
-      expect(
-        h.adapter.calls,
-        isNot(contains('GET /ciro-fuel-transactions/me/driven')),
-      );
-    });
+    test(
+      'the payment lookup is skipped until the session is accepted',
+      () async {
+        await start();
+        h.adapter.on(
+          'GET /payment-verification/v1',
+          Reply.ok(sessionJson(status: 'dashboard-after-fueling')),
+        );
+        await repo.refreshSession('v1');
+        expect(
+          h.adapter.calls,
+          isNot(contains('GET /ciro-fuel-transactions/me/driven')),
+        );
+      },
+    );
 
     test('a failed payment lookup leaves the session usable', () async {
       await start();
       h.adapter
         ..on('GET /payment-verification/v1', Reply.ok(accepted('pending')))
-        ..on(
-          'GET /ciro-fuel-transactions/me/driven',
-          Reply.error(500, 'boom'),
-        );
+        ..on('GET /ciro-fuel-transactions/me/driven', Reply.error(500, 'boom'));
       expect((await repo.refreshSession('v1')).isRight(), isTrue);
       final cached = (await repo.cachedActive())!;
       expect(cached.session.status, SessionStatus.accepted);
@@ -644,4 +649,157 @@ void main() {
       expect(s.car, isNull);
     },
   );
+
+  group('the step 1 reading and the start id (R38, R40)', () {
+    EvidencePhoto photo(String name) => EvidencePhoto(
+      filePath: h.evidenceFile(name).path,
+      ocrRaw: '',
+      capturedAt: DateTime(2026),
+    );
+
+    const read = DashboardReading(
+      odometerKm: 152340,
+      dteKm: 80,
+      qrValue: 'ciro-fuel:car:04a23b1c',
+      ciroCodeMatches: true,
+    );
+
+    test('start() and cachedActive() carry the start id, in memory', () async {
+      final s = await start();
+      expect(s.startId, '04A23B1C');
+      expect((await repo.cachedActive())!.startId, '04A23B1C');
+      // A restart: a new repository on the same cache knows no start id.
+      final again = FuelSessionRepositoryImpl(
+        h.session,
+        h.stations,
+        h.cars,
+        h.local,
+        h.transactions,
+      );
+      expect((await again.cachedActive())!.startId, isNull);
+    });
+
+    test('a 200 on dashboard-before keeps the reading and the match', () async {
+      await start();
+      h.adapter.on(
+        'POST /payment-verification/v1/dashboard-before',
+        Reply.ok(sessionJson(status: 'dashboard-before-fueling')),
+      );
+      await repo.sendDashboardBefore('v1', read, photo('b1'));
+      final row = (await h.local.readActiveSession())!;
+      expect(jsonDecode(row['before_reading_json']! as String), {
+        'odometerKm': 152340,
+        'dteKm': 80,
+        'qrRead': true,
+        'ciroCodeMatches': true,
+      });
+      final before = (await repo.cachedActive())!.session.readings.before!;
+      expect(before.odometerKm, 152340);
+      expect(before.dteKm, 80);
+      expect(before.ciroCodeMatches, isTrue);
+      expect(before.ciroCodeRead, isTrue);
+      expect(before.qrValue, isNull, reason: 'the code is never stored (G-38)');
+    });
+
+    test('the start id and the code never reach the row', () async {
+      await start();
+      h.adapter.on(
+        'POST /payment-verification/v1/dashboard-before',
+        Reply.ok(sessionJson(status: 'dashboard-before-fueling')),
+      );
+      await repo.sendDashboardBefore('v1', read, photo('b2'));
+      await repo.saveTankLevelBefore('v1', 15000);
+      final row = (await h.local.readActiveSession())!;
+      for (final v in row.values.whereType<String>()) {
+        expect(v.toUpperCase(), isNot(contains('04A23B1C')));
+      }
+    });
+
+    test('later steps keep the saved reading', () async {
+      await start();
+      h.adapter
+        ..on(
+          'POST /payment-verification/v1/dashboard-before',
+          Reply.ok(sessionJson(status: 'dashboard-before-fueling')),
+        )
+        ..on(
+          'GET /payment-verification/v1',
+          Reply.ok(sessionJson(status: 'dashboard-before-fueling')),
+        );
+      await repo.sendDashboardBefore('v1', read, photo('b3'));
+      await repo.refreshSession('v1');
+      expect(
+        (await repo.cachedActive())!.session.readings.before?.odometerKm,
+        152340,
+      );
+    });
+
+    test('a 4xx on dashboard-before saves nothing', () async {
+      await start();
+      h.adapter.on(
+        'POST /payment-verification/v1/dashboard-before',
+        Reply.error(409, 'Payment verification step is out of order'),
+      );
+      await repo.sendDashboardBefore('v1', read, photo('b4'));
+      expect(
+        (await h.local.readActiveSession())!['before_reading_json'],
+        isNull,
+      );
+      expect((await repo.cachedActive())!.session.readings.before, isNull);
+    });
+  });
+
+  group('owner review (FR-091, API.md §9.3)', () {
+    const route = 'POST /payment-verification/v1/manual-review';
+    final review = {
+      'manualReview': {
+        'requestedAt': '2026-05-01T08:01:00.000Z',
+        'reason': 'ciro:photo-suspected:pump',
+      },
+    };
+
+    test(
+      'sends the reason for the step and caches the marked session',
+      () async {
+        await start();
+        Object? body;
+        h.adapter.routes[route] = (o) {
+          body = o.data;
+          return Reply.ok(sessionJson(extra: review));
+        };
+        final r = await repo.requestOwnerReview('v1', CaptureStep.pump);
+        expect(body, {'reason': 'ciro:photo-suspected:pump'});
+        final session = r.getOrElse((_) => throw StateError('$r'));
+        expect(session.markedForReview, isTrue);
+        expect(session.ownerReview!.reason, 'ciro:photo-suspected:pump');
+        final cached = (await repo.cachedActive())!.session;
+        expect(cached.markedForReview, isTrue);
+      },
+    );
+
+    test('offline → offline, nothing cached changes', () async {
+      await start();
+      h.adapter.on(route, Reply.offline());
+      final r = await repo.requestOwnerReview(
+        'v1',
+        CaptureStep.dashboardBefore,
+      );
+      expect(codeOf(r), FuelErrorCode.offline);
+      expect((await repo.cachedActive())!.session.markedForReview, isFalse);
+    });
+
+    test('409 session changed → stepOutOfOrder, so the host reloads', () async {
+      await start();
+      h.adapter.on(
+        route,
+        Reply.error(
+          409,
+          'Payment verification changed; retry',
+          code: 'FUEL_SESSION_CHANGED',
+        ),
+      );
+      final r = await repo.requestOwnerReview('v1', CaptureStep.dashboardAfter);
+      expect(codeOf(r), FuelErrorCode.stepOutOfOrder);
+    });
+  });
 }

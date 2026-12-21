@@ -23,12 +23,11 @@ class LocationResult {
     required double latitude,
     required double longitude,
     required String address,
-  }) =>
-      LocationResult._(
-        latitude: latitude,
-        longitude: longitude,
-        address: address,
-      );
+  }) => LocationResult._(
+    latitude: latitude,
+    longitude: longitude,
+    address: address,
+  );
 
   factory LocationResult.failure(String message) =>
       LocationResult._(errorMessage: message);

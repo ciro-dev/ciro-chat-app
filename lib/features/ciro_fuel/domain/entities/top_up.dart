@@ -21,5 +21,11 @@ class TopUpCheckout extends Equatable {
   final Uri? redirectUrl;
 
   @override
-  List<Object?> get props => [paymentId, orderId, amountHalalas, status, redirectUrl];
+  List<Object?> get props => [
+    paymentId,
+    orderId,
+    amountHalalas,
+    status,
+    redirectUrl,
+  ];
 }

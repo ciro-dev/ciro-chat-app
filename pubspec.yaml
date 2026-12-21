@@ -108,6 +108,8 @@ flutter:
   assets:
     - assets/icons/
     - assets/icons/reels/
+    # Ciro Fuel prototype icons and images (specs/027-ciro-fuel/design/screens.md §9.3).
+    - assets/icons/fuel/
     - assets/logo.png
     - assets/AppLogo.png
     - assets/right_check.png

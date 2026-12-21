@@ -20,19 +20,22 @@ void main() {
 
   Future<void> pump() => Future<void>.delayed(Duration.zero);
 
-  test('the pending list is the invitations still waiting for an answer', () async {
-    await cubit.open();
-    drivers.received.add([
-      invitation(),
-      invitation(id: 'i2', status: InvitationStatus.accepted),
-      invitation(id: 'i3', status: InvitationStatus.rejected),
-    ]);
-    await pump();
-    expect(cubit.state.loaded, isTrue);
-    expect(cubit.state.pending.map((i) => i.id), ['i1']);
-    expect(cubit.state.answered.map((i) => i.id), ['i2', 'i3']);
-    expect(drivers.calls, contains('refresh'));
-  });
+  test(
+    'the pending list is the invitations still waiting for an answer',
+    () async {
+      await cubit.open();
+      drivers.received.add([
+        invitation(),
+        invitation(id: 'i2', status: InvitationStatus.accepted),
+        invitation(id: 'i3', status: InvitationStatus.rejected),
+      ]);
+      await pump();
+      expect(cubit.state.loaded, isTrue);
+      expect(cubit.state.pending.map((i) => i.id), ['i1']);
+      expect(cubit.state.answered.map((i) => i.id), ['i2', 'i3']);
+      expect(drivers.calls, contains('refresh'));
+    },
+  );
 
   test('accept goes to the repository and frees the busy flag', () async {
     await cubit.open();

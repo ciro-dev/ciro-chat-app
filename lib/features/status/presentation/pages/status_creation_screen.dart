@@ -38,7 +38,8 @@ class StatusCreationScreen extends StatefulWidget {
 class _StatusCreationScreenState extends State<StatusCreationScreen> {
   late final StatusCreationCubit _cubit;
   bool _showColorPalette = false;
-  final GlobalKey<VoiceStatusEditorState> _voiceEditorKey = GlobalKey<VoiceStatusEditorState>();
+  final GlobalKey<VoiceStatusEditorState> _voiceEditorKey =
+      GlobalKey<VoiceStatusEditorState>();
 
   final List<String> _fontFamilies = [
     '', // Default
@@ -112,9 +113,9 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
             context.read<StatusCubit>().loadRecentStatuses();
             context.pop();
           } else if (state is StatusCreationError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
           }
         },
         builder: (context, state) {
@@ -146,161 +147,202 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
               resizeToAvoidBottomInset: false,
               body: SafeArea(
                 child: Stack(
-                children: [
-                  // Editor Content
-                  Positioned.fill(
-                    child: _buildEditor(draft),
-                  ),
+                  children: [
+                    // Editor Content
+                    Positioned.fill(child: _buildEditor(draft)),
 
-                  // Top Toolbar
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: StatusToolbar(
-                      activeMode: draft.contentType,
-                      isColorPaletteOpen: _showColorPalette,
-                      onClose: () {
-                        if (_showColorPalette) {
-                          setState(() {
-                            _showColorPalette = false;
-                          });
-                        } else {
-                          _cubit.reset();
-                          context.pop();
-                        }
-                      },
-                      onPaletteTap: () {
-                        setState(() {
-                          _showColorPalette = !_showColorPalette;
-                        });
-                      },
-                      onFontTap: _cycleFont,
-                      currentPrivacy: draft.privacy,
-                      onPrivacyChanged: _cubit.updatePrivacy,
-                      onSelectContacts: () {
-                        // TODO: Implement contact selection
-                      },
-                    ),
-                  ),
-
-                  // Music Indicator
-                  if (draft.musicTrackId != null)
+                    // Top Toolbar
                     Positioned(
-                      top: 100,
-                      left: AppConstants.spacingMd,
-                      right: AppConstants.spacingMd,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd, vertical: AppConstants.spacingSm),
-                          decoration: BoxDecoration(
-                            color: Colors.black54,
-                            borderRadius: BorderRadius.circular(AppConstants.radiusPill),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.music_note, color: Colors.white, size: 16),
-                              const SizedBox(width: AppConstants.spacingSm),
-                              Text('status.music_attached'.tr(), style: const TextStyle(color: Colors.white)),
-                              const SizedBox(width: AppConstants.spacingSm),
-                              GestureDetector(
-                                onTap: () => _cubit.attachMusicTrack(''), // clear music
-                                child: const Icon(Icons.close, color: Colors.white70, size: 16),
-                              ),
-                            ],
-                          ),
-                        ),
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: StatusToolbar(
+                        activeMode: draft.contentType,
+                        isColorPaletteOpen: _showColorPalette,
+                        onClose: () {
+                          if (_showColorPalette) {
+                            setState(() {
+                              _showColorPalette = false;
+                            });
+                          } else {
+                            _cubit.reset();
+                            context.pop();
+                          }
+                        },
+                        onPaletteTap: () {
+                          setState(() {
+                            _showColorPalette = !_showColorPalette;
+                          });
+                        },
+                        onFontTap: _cycleFont,
+                        currentPrivacy: draft.privacy,
+                        onPrivacyChanged: _cubit.updatePrivacy,
+                        onSelectContacts: () {
+                          // TODO: Implement contact selection
+                        },
                       ),
                     ),
 
-                  // Bottom Controls
-                  Positioned(
-                    bottom: AppConstants.spacingMd,
-                    left: 0,
-                    right: 0,
-                    child: _showColorPalette
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd),
-                            child: ColorPalettePicker(
-                              selectedColor: bgColor,
-                              onColorSelected: (c) {
-                                _cubit.updateBackgroundColor(_toHex(c));
-                              },
+                    // Music Indicator
+                    if (draft.musicTrackId != null)
+                      Positioned(
+                        top: 100,
+                        left: AppConstants.spacingMd,
+                        right: AppConstants.spacingMd,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppConstants.spacingMd,
+                              vertical: AppConstants.spacingSm,
                             ),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: AppConstants.spacingMd,
-                                    right: AppConstants.spacingSm,
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(
+                                AppConstants.radiusPill,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.music_note,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: AppConstants.spacingSm),
+                                Text(
+                                  'status.music_attached'.tr(),
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                                const SizedBox(width: AppConstants.spacingSm),
+                                GestureDetector(
+                                  onTap: () => _cubit.attachMusicTrack(
+                                    '',
+                                  ), // clear music
+                                  child: const Icon(
+                                    Icons.close,
+                                    color: Colors.white70,
+                                    size: 16,
                                   ),
-                                  child: ModeSwitcherBar(
-                                    activeMode: draft.contentType,
-                                    onModeChanged: (mode) {
-                                      _cubit.switchMode(mode);
-                                      setState(() => _showColorPalette = false);
-                                      if (mode == StatusContentType.image || mode == StatusContentType.video) {
-                                        _pickMedia(mode);
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    // Bottom Controls
+                    Positioned(
+                      bottom: AppConstants.spacingMd,
+                      left: 0,
+                      right: 0,
+                      child: _showColorPalette
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppConstants.spacingMd,
+                              ),
+                              child: ColorPalettePicker(
+                                selectedColor: bgColor,
+                                onColorSelected: (c) {
+                                  _cubit.updateBackgroundColor(_toHex(c));
+                                },
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: AppConstants.spacingMd,
+                                      right: AppConstants.spacingSm,
+                                    ),
+                                    child: ModeSwitcherBar(
+                                      activeMode: draft.contentType,
+                                      onModeChanged: (mode) {
+                                        _cubit.switchMode(mode);
+                                        setState(
+                                          () => _showColorPalette = false,
+                                        );
+                                        if (mode == StatusContentType.image ||
+                                            mode == StatusContentType.video) {
+                                          _pickMedia(mode);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    right: AppConstants.spacingMd,
+                                  ),
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      if (draft.contentType ==
+                                          StatusContentType.voice) {
+                                        final isRecording = _cubit.isRecording;
+                                        final hasRecorded =
+                                            draft.mediaUrl != null &&
+                                            draft.mediaUrl!.isNotEmpty;
+                                        if (isRecording) {
+                                          _voiceEditorKey.currentState
+                                              ?.stopRecording();
+                                        } else if (hasRecorded) {
+                                          if (!isUploading)
+                                            _cubit.submitStatus();
+                                        } else {
+                                          _voiceEditorKey.currentState
+                                              ?.startRecording();
+                                        }
+                                      } else {
+                                        if (!isUploading) _cubit.submitStatus();
                                       }
                                     },
-                                  ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(right: AppConstants.spacingMd),
-                                child: GestureDetector(
-                                  onTap: () {
-                                    if (draft.contentType == StatusContentType.voice) {
-                                      final isRecording = _cubit.isRecording;
-                                      final hasRecorded = draft.mediaUrl != null && draft.mediaUrl!.isNotEmpty;
-                                      if (isRecording) {
-                                        _voiceEditorKey.currentState?.stopRecording();
-                                      } else if (hasRecorded) {
-                                        if (!isUploading) _cubit.submitStatus();
-                                      } else {
-                                        _voiceEditorKey.currentState?.startRecording();
-                                      }
-                                    } else {
-                                      if (!isUploading) _cubit.submitStatus();
-                                    }
-                                  },
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: _cubit.isRecording ? Colors.red : AppColors.primary,
-                                      shape: BoxShape.circle,
+                                    child: Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: _cubit.isRecording
+                                            ? Colors.red
+                                            : AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: isUploading
+                                          ? const Padding(
+                                              padding: EdgeInsets.all(12.0),
+                                              child: CircularProgressIndicator(
+                                                color: Colors.white,
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : Icon(
+                                              draft.contentType ==
+                                                      StatusContentType.voice
+                                                  ? (_cubit.isRecording
+                                                        ? Icons.stop
+                                                        : ((draft.mediaUrl !=
+                                                                      null &&
+                                                                  draft
+                                                                      .mediaUrl!
+                                                                      .isNotEmpty)
+                                                              ? Icons.send
+                                                              : Icons.mic))
+                                                  : Icons.send,
+                                              color: Colors.white,
+                                              size: 20,
+                                            ),
                                     ),
-                                    child: isUploading
-                                        ? const Padding(
-                                            padding: EdgeInsets.all(12.0),
-                                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                          )
-                                        : Icon(
-                                            draft.contentType == StatusContentType.voice
-                                                ? (_cubit.isRecording
-                                                    ? Icons.stop
-                                                    : ((draft.mediaUrl != null && draft.mediaUrl!.isNotEmpty) ? Icons.send : Icons.mic))
-                                                : Icons.send,
-                                            color: Colors.white,
-                                            size: 20,
-                                          ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ],
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
       ),
     );
   }
@@ -315,12 +357,24 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
         );
       case StatusContentType.image:
         return draft.mediaUrl != null
-            ? Center(child: Image.file(File(draft.mediaUrl!), fit: BoxFit.contain))
-            : Center(child: Text('status.image'.tr(), style: const TextStyle(color: Colors.white)));
+            ? Center(
+                child: Image.file(File(draft.mediaUrl!), fit: BoxFit.contain),
+              )
+            : Center(
+                child: Text(
+                  'status.image'.tr(),
+                  style: const TextStyle(color: Colors.white),
+                ),
+              );
       case StatusContentType.video:
         return draft.mediaUrl != null
             ? VideoStatusPreview(filePath: draft.mediaUrl!)
-            : Center(child: Text('status.video'.tr(), style: const TextStyle(color: Colors.white)));
+            : Center(
+                child: Text(
+                  'status.video'.tr(),
+                  style: const TextStyle(color: Colors.white),
+                ),
+              );
       case StatusContentType.voice:
         return VoiceStatusEditor(key: _voiceEditorKey);
     }

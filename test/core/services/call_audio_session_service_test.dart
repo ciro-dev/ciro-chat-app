@@ -25,8 +25,9 @@ void main() {
     setActiveCalls = [];
 
     when(() => session.configure(any())).thenAnswer((_) async {});
-    when(() => session.interruptionEventStream)
-        .thenAnswer((_) => interruptions.stream);
+    when(
+      () => session.interruptionEventStream,
+    ).thenAnswer((_) => interruptions.stream);
     when(() => session.setActive(any())).thenAnswer((invocation) async {
       setActiveCalls.add(invocation.positionalArguments.first as bool);
       return true;
@@ -43,19 +44,25 @@ void main() {
         '(FR-Audio-01, SC-003)', () async {
       await service.configureForCall();
 
-      final config = verify(() => session.configure(captureAny()))
-          .captured
-          .single as AudioSessionConfiguration;
+      final config =
+          verify(() => session.configure(captureAny())).captured.single
+              as AudioSessionConfiguration;
 
       // iOS: voiceChat mode (FR-Audio-01)
       expect(config.avAudioSessionMode, AVAudioSessionMode.voiceChat);
-      expect(config.avAudioSessionCategory,
-          AVAudioSessionCategory.playAndRecord);
+      expect(
+        config.avAudioSessionCategory,
+        AVAudioSessionCategory.playAndRecord,
+      );
       // Android: voiceCommunication usage (FR-Audio-01)
-      expect(config.androidAudioAttributes?.usage,
-          AndroidAudioUsage.voiceCommunication);
-      expect(config.androidAudioAttributes?.contentType,
-          AndroidAudioContentType.speech);
+      expect(
+        config.androidAudioAttributes?.usage,
+        AndroidAudioUsage.voiceCommunication,
+      );
+      expect(
+        config.androidAudioAttributes?.contentType,
+        AndroidAudioContentType.speech,
+      );
 
       expect(setActiveCalls, contains(true));
     });
@@ -67,16 +74,20 @@ void main() {
       await expectLater(service.configureForCall(), completes);
     });
 
-    test('re-asserts the session when an interruption ends (FR-Audio-06)',
-        () async {
-      await service.configureForCall();
-      setActiveCalls.clear();
+    test(
+      're-asserts the session when an interruption ends (FR-Audio-06)',
+      () async {
+        await service.configureForCall();
+        setActiveCalls.clear();
 
-      interruptions.add(AudioInterruptionEvent(false, AudioInterruptionType.pause));
-      await Future<void>.delayed(Duration.zero);
+        interruptions.add(
+          AudioInterruptionEvent(false, AudioInterruptionType.pause),
+        );
+        await Future<void>.delayed(Duration.zero);
 
-      expect(setActiveCalls, contains(true));
-    });
+        expect(setActiveCalls, contains(true));
+      },
+    );
   });
 
   group('deactivate', () {
@@ -89,7 +100,9 @@ void main() {
 
       // Any event after deactivate must NOT trigger further re-activation.
       setActiveCalls.clear();
-      interruptions.add(AudioInterruptionEvent(false, AudioInterruptionType.pause));
+      interruptions.add(
+        AudioInterruptionEvent(false, AudioInterruptionType.pause),
+      );
       await Future<void>.delayed(Duration.zero);
       expect(setActiveCalls, isEmpty);
     });

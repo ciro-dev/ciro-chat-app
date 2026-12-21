@@ -1,6 +1,1 @@
-enum StatusContentType {
-  text,
-  image,
-  video,
-  voice,
-}
+enum StatusContentType { text, image, video, voice }

@@ -50,10 +50,7 @@ class WalletBarcodeActionCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 description,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF8A8A8A),
-                ),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF8A8A8A)),
               ),
             ],
           ),

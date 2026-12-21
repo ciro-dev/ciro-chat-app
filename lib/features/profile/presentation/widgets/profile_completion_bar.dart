@@ -31,10 +31,7 @@ class ProfileCompletionBar extends StatelessWidget {
               ),
               Text(
                 '$percentage%',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.grey[700],
-                ),
+                style: TextStyle(fontSize: 15, color: Colors.grey[700]),
               ),
             ],
           ),
@@ -44,17 +41,16 @@ class ProfileCompletionBar extends StatelessWidget {
             child: LinearProgressIndicator(
               value: percentage / 100,
               backgroundColor: Colors.grey[100],
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50)),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFF4CAF50),
+              ),
               minHeight: 8,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             'profile_complete_your_profile'.tr(),
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey[400],
-            ),
+            style: TextStyle(fontSize: 13, color: Colors.grey[400]),
           ),
         ],
       ),

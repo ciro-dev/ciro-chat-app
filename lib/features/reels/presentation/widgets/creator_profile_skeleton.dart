@@ -33,7 +33,12 @@ class CreatorProfileSkeleton extends StatelessWidget {
                   SizedBox(height: 8),
                   SkeletonBox(width: 90, height: 12, color: _base),
                   SizedBox(height: 16),
-                  SkeletonBox(width: 120, height: 36, borderRadius: 18, color: _base),
+                  SkeletonBox(
+                    width: 120,
+                    height: 36,
+                    borderRadius: 18,
+                    color: _base,
+                  ),
                   SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,

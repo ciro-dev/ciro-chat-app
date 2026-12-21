@@ -44,7 +44,8 @@ class CommentsState extends Equatable {
 /// sheet open).
 @injectable
 class CommentsCubit extends Cubit<CommentsState> {
-  CommentsCubit(this._repository, this._interactionCubit) : super(const CommentsState());
+  CommentsCubit(this._repository, this._interactionCubit)
+    : super(const CommentsState());
 
   final ReelsRepository _repository;
   final ReelsInteractionCubit _interactionCubit;
@@ -58,7 +59,9 @@ class CommentsCubit extends Cubit<CommentsState> {
     result.fold(
       (failure) => emit(state.copyWith(status: CommentsStatus.error)),
       (page) {
-        emit(state.copyWith(status: CommentsStatus.ready, comments: page.items));
+        emit(
+          state.copyWith(status: CommentsStatus.ready, comments: page.items),
+        );
         _interactionCubit.setCommentCount(reelId, page.commentsCount);
       },
     );

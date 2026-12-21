@@ -23,10 +23,7 @@ class MapTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          _GlassIconButton(
-            icon: Icons.search,
-            onTap: () {},
-          ),
+          _GlassIconButton(icon: Icons.search, onTap: () {}),
           const SizedBox(width: 8),
           Expanded(
             child: Center(
@@ -37,15 +34,9 @@ class MapTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _GlassIconButton(
-            icon: Icons.person_add_outlined,
-            onTap: onInvite,
-          ),
+          _GlassIconButton(icon: Icons.person_add_outlined, onTap: onInvite),
           const SizedBox(width: 8),
-          _GlassIconButton(
-            icon: Icons.add_box_outlined,
-            onTap: onCreateGroup,
-          ),
+          _GlassIconButton(icon: Icons.add_box_outlined, onTap: onCreateGroup),
         ],
       ),
     );

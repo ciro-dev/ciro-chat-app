@@ -73,7 +73,12 @@ class UploadCubit extends Cubit<UploadState> {
       description: description,
       onSendProgress: (sent, total) {
         if (isClosed || total <= 0) return;
-        emit(state.copyWith(status: UploadStatus.uploading, progress: sent / total));
+        emit(
+          state.copyWith(
+            status: UploadStatus.uploading,
+            progress: sent / total,
+          ),
+        );
       },
       cancelToken: _cancelToken,
     );
@@ -81,10 +86,17 @@ class UploadCubit extends Cubit<UploadState> {
 
     result.fold(
       (failure) => emit(
-        state.copyWith(status: UploadStatus.failure, errorMessage: failure.message),
+        state.copyWith(
+          status: UploadStatus.failure,
+          errorMessage: failure.message,
+        ),
       ),
       (reel) => emit(
-        state.copyWith(status: UploadStatus.success, uploadedReel: reel, progress: 1),
+        state.copyWith(
+          status: UploadStatus.success,
+          uploadedReel: reel,
+          progress: 1,
+        ),
       ),
     );
   }

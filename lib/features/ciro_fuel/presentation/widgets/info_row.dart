@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'fuel_style.dart';
 
-/// A label at the start and its value at the end, as in the real UI's
-/// fueling and receipt cards. [highlight] makes the value bold green (the
+/// A label at the start and its value at the end, as in the prototype's
+/// fueling summary and receipt cards (`refueling_summary_card.dart`,
+/// `receipt_details_card.dart`). [highlight] makes the value bold green (the
 /// amount charged).
 class InfoRow extends StatelessWidget {
   const InfoRow({
@@ -22,12 +23,13 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final valueStyle = TextStyle(
-      fontSize: highlight ? 18 : 16,
-      fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
+      fontFamily: FuelFont.family,
+      fontSize: highlight ? 17 : 14.5,
+      fontWeight: highlight ? FontWeight.w800 : FontWeight.w700,
       color: highlight ? FuelColors.primary : FuelColors.textPrimary,
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -36,7 +38,9 @@ class InfoRow extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 15,
+                fontFamily: FuelFont.family,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
                 color: FuelColors.textSecondary,
               ),
             ),

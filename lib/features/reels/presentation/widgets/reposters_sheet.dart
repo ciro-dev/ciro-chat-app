@@ -61,8 +61,10 @@ class _RepostersSheetState extends State<_RepostersSheet> {
   Future<void> _loadMore() async {
     if (_loadingMore || _nextCursor == null) return;
     setState(() => _loadingMore = true);
-    final result = await getIt<ReelsRepository>()
-        .fetchReposters(widget.reelId, cursor: _nextCursor);
+    final result = await getIt<ReelsRepository>().fetchReposters(
+      widget.reelId,
+      cursor: _nextCursor,
+    );
     if (!mounted) return;
     result.fold(
       (_) => setState(() => _loadingMore = false),
@@ -102,7 +104,9 @@ class _RepostersSheetState extends State<_RepostersSheet> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   'reels.reposters_sheet_title'.tr(),
-                  style: AppTypography.body1.copyWith(fontWeight: FontWeight.w700),
+                  style: AppTypography.body1.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const Divider(height: 1),
@@ -136,7 +140,9 @@ class _RepostersSheetState extends State<_RepostersSheet> {
         }
         // Trigger load-more as the tail approaches — deferred to after the
         // frame so it never calls setState during build.
-        if (index >= _reposters.length - 5 && !_loadingMore && _nextCursor != null) {
+        if (index >= _reposters.length - 5 &&
+            !_loadingMore &&
+            _nextCursor != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
         }
         final user = _reposters[index];
@@ -144,7 +150,9 @@ class _RepostersSheetState extends State<_RepostersSheet> {
         return ListTile(
           leading: CircleAvatar(
             backgroundColor: AppColors.surfaceVariant,
-            backgroundImage: avatar.isEmpty ? null : CachedNetworkImageProvider(avatar),
+            backgroundImage: avatar.isEmpty
+                ? null
+                : CachedNetworkImageProvider(avatar),
             child: avatar.isEmpty
                 ? const Icon(Icons.person, color: AppColors.textSecondary)
                 : null,
@@ -152,7 +160,11 @@ class _RepostersSheetState extends State<_RepostersSheet> {
           title: Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: user.username.isEmpty
               ? null
-              : Text('@${user.username}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              : Text(
+                  '@${user.username}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
           onTap: () {
             Navigator.of(context).pop();
             context.push('/reels/profile/${user.id}');

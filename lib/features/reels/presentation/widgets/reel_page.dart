@@ -200,9 +200,17 @@ class _StatusBanner extends StatelessWidget {
     switch (status) {
       case ReelStatus.published:
       case ReelStatus.pendingModeration:
-        return (AppColors.textPrimary, Icons.hourglass_top, 'reels.status_processing');
+        return (
+          AppColors.textPrimary,
+          Icons.hourglass_top,
+          'reels.status_processing',
+        );
       case ReelStatus.hidden:
-        return (AppColors.warning, Icons.visibility_off, 'reels.status_under_review');
+        return (
+          AppColors.warning,
+          Icons.visibility_off,
+          'reels.status_under_review',
+        );
       case ReelStatus.rejected:
         return (AppColors.error, Icons.block, 'reels.status_removed');
     }

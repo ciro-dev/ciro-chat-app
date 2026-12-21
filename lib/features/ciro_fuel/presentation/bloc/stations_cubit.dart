@@ -111,7 +111,8 @@ class StationsCubit extends Cubit<StationsState> {
     final synced = await _stations.lastSyncedAt('stations');
     if (isClosed) return;
     result.fold(
-      (f) => emit(state.copyWith(error: f.code, loaded: true, syncedAt: synced)),
+      (f) =>
+          emit(state.copyWith(error: f.code, loaded: true, syncedAt: synced)),
       (_) => emit(
         state.copyWith(clearError: true, loaded: true, syncedAt: synced),
       ),
@@ -126,7 +127,9 @@ class StationsCubit extends Cubit<StationsState> {
         if (s.isActive)
           StationEntry(
             s,
-            distanceM: here == null ? null : distanceMeters(here.lat, here.lng, s.lat, s.lng),
+            distanceM: here == null
+                ? null
+                : distanceMeters(here.lat, here.lng, s.lat, s.lng),
           ),
     ];
     entries.sort((a, b) {
@@ -134,7 +137,9 @@ class StationsCubit extends Cubit<StationsState> {
         final byDistance = a.distanceM!.compareTo(b.distanceM!);
         if (byDistance != 0) return byDistance;
       }
-      return a.station.name.toLowerCase().compareTo(b.station.name.toLowerCase());
+      return a.station.name.toLowerCase().compareTo(
+        b.station.name.toLowerCase(),
+      );
     });
     emit(
       state.copyWith(
@@ -147,14 +152,21 @@ class StationsCubit extends Cubit<StationsState> {
   }
 
   /// Great-circle distance, rounded to whole meters.
-  static int distanceMeters(double lat1, double lng1, double lat2, double lng2) {
+  static int distanceMeters(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
     const r = 6371000.0;
     double rad(double d) => d * math.pi / 180;
     final dLat = rad(lat2 - lat1);
     final dLng = rad(lng2 - lng1);
     final a =
         math.pow(math.sin(dLat / 2), 2) +
-        math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLng / 2), 2);
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLng / 2), 2);
     return (2 * r * math.asin(math.min(1, math.sqrt(a)))).round();
   }
 

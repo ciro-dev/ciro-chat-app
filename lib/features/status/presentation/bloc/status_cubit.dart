@@ -40,28 +40,27 @@ class StatusCubit extends Cubit<StatusState> {
     final viewedResult = await repository.getViewedStatuses();
     final myStatusesResult = await repository.getMyStatuses();
 
-    recentResult.fold(
-      (failure) => emit(StatusError(failure.message)),
-      (recentStatuses) {
-        viewedResult.fold(
-          (failure) => emit(StatusError(failure.message)),
-          (viewedStatuses) {
-            myStatusesResult.fold(
-              (failure) => emit(StatusError(failure.message)),
-              (myStatuses) {
-                emit(StatusLoaded(
-                  recentStatuses: recentStatuses,
-                  viewedStatuses: viewedStatuses,
-                  myStatuses: myStatuses,
-                ));
-                _listenToStatusStream();
-                _listenToMyStatusUpdates();
-              },
-            );
-          },
-        );
-      },
-    );
+    recentResult.fold((failure) => emit(StatusError(failure.message)), (
+      recentStatuses,
+    ) {
+      viewedResult.fold((failure) => emit(StatusError(failure.message)), (
+        viewedStatuses,
+      ) {
+        myStatusesResult.fold((failure) => emit(StatusError(failure.message)), (
+          myStatuses,
+        ) {
+          emit(
+            StatusLoaded(
+              recentStatuses: recentStatuses,
+              viewedStatuses: viewedStatuses,
+              myStatuses: myStatuses,
+            ),
+          );
+          _listenToStatusStream();
+          _listenToMyStatusUpdates();
+        });
+      });
+    });
   }
 
   Future<void> uploadNewStatus({
@@ -71,7 +70,7 @@ class StatusCubit extends Cubit<StatusState> {
   }) async {
     if (state is StatusLoaded) {
       final currentState = state as StatusLoaded;
-      
+
       final now = DateTime.now();
       final newStatus = StatusEntity(
         id: DateTime.now().millisecondsSinceEpoch.toString(), // Temp ID
@@ -83,18 +82,17 @@ class StatusCubit extends Cubit<StatusState> {
         isMine: true,
       );
 
-      emit(currentState.copyWith(
-        myStatuses: [...currentState.myStatuses, newStatus],
-      ));
+      emit(
+        currentState.copyWith(
+          myStatuses: [...currentState.myStatuses, newStatus],
+        ),
+      );
 
       final result = await repository.addStatus(newStatus);
-      result.fold(
-        (failure) {
-          // Fallback if failed
-          emit(currentState);
-        },
-        (_) {},
-      );
+      result.fold((failure) {
+        // Fallback if failed
+        emit(currentState);
+      }, (_) {});
     }
   }
 
@@ -109,11 +107,18 @@ class StatusCubit extends Cubit<StatusState> {
 
       if (statusToUpdate != null) {
         final updatedStatus = statusToUpdate.copyWith(isViewed: true);
-        final updatedRecent = List<StatusEntity>.from(currentState.recentStatuses)
-          ..removeWhere((s) => s.id == statusId);
-        final updatedViewed = List<StatusEntity>.from(currentState.viewedStatuses)
-          ..insert(0, updatedStatus);
-        emit(currentState.copyWith(recentStatuses: updatedRecent, viewedStatuses: updatedViewed));
+        final updatedRecent = List<StatusEntity>.from(
+          currentState.recentStatuses,
+        )..removeWhere((s) => s.id == statusId);
+        final updatedViewed = List<StatusEntity>.from(
+          currentState.viewedStatuses,
+        )..insert(0, updatedStatus);
+        emit(
+          currentState.copyWith(
+            recentStatuses: updatedRecent,
+            viewedStatuses: updatedViewed,
+          ),
+        );
       }
 
       // Don't notify the server when the owner views their own status — the
@@ -121,12 +126,9 @@ class StatusCubit extends Cubit<StatusState> {
       final isOwn = currentState.myStatuses.any((s) => s.id == statusId);
       if (!isOwn) {
         final result = await repository.markAsViewed(statusId);
-        result.fold(
-          (failure) {
-            if (statusToUpdate != null) emit(currentState);
-          },
-          (_) {},
-        );
+        result.fold((failure) {
+          if (statusToUpdate != null) emit(currentState);
+        }, (_) {});
       }
     }
   }
@@ -155,16 +157,18 @@ class StatusCubit extends Cubit<StatusState> {
           // Own status echoed back (e.g. via socket) — append/replace it in
           // "My status" instead of overwriting the whole list, then keep
           // the list in chronological order for the story viewer.
-          final updatedMyStatuses = List<StatusEntity>.from(currentState.myStatuses)
-            ..removeWhere((s) => s.id == status.id)
-            ..add(status)
-            ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+          final updatedMyStatuses =
+              List<StatusEntity>.from(currentState.myStatuses)
+                ..removeWhere((s) => s.id == status.id)
+                ..add(status)
+                ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
           emit(currentState.copyWith(myStatuses: updatedMyStatuses));
           return;
         }
-        final updatedRecent = List<StatusEntity>.from(currentState.recentStatuses)
-          ..removeWhere((s) => s.id == status.id)
-          ..insert(0, status);
+        final updatedRecent =
+            List<StatusEntity>.from(currentState.recentStatuses)
+              ..removeWhere((s) => s.id == status.id)
+              ..insert(0, status);
         emit(currentState.copyWith(recentStatuses: updatedRecent));
       }
     });
@@ -172,7 +176,9 @@ class StatusCubit extends Cubit<StatusState> {
 
   void _listenToMyStatusUpdates() {
     _viewerAddedSubscription?.cancel();
-    _viewerAddedSubscription = repository.statusViewerAddedStream.listen((event) {
+    _viewerAddedSubscription = repository.statusViewerAddedStream.listen((
+      event,
+    ) {
       if (state is StatusLoaded) {
         final currentState = state as StatusLoaded;
         final myStatuses = currentState.myStatuses;

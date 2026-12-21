@@ -15,7 +15,9 @@ class AllowanceDevRemoteDataSource {
 
   final AllowanceApi _api;
 
-  Map<String, String> get _admin => {'x-admin-key': AppConstants.devAdminApiKey};
+  Map<String, String> get _admin => {
+    'x-admin-key': AppConstants.devAdminApiKey,
+  };
 
   Future<SimulatedPurchaseModel> simulatePurchase({
     String? childId,

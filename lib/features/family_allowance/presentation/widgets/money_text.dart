@@ -6,10 +6,17 @@ import '../../domain/entities/money.dart';
 /// Formats integer halalas as `1,234.50 SAR` / `1,234.50 ر.س` with exactly
 /// two decimals. The whole part goes through the locale's grouping and the
 /// fraction is appended as an integer, so no `double` ever touches money.
-String formatMoney(Money money, String locale, {String? currency, bool signed = false}) {
+String formatMoney(
+  Money money,
+  String locale, {
+  String? currency,
+  bool signed = false,
+}) {
   final pattern = NumberFormat.decimalPattern(locale);
   final whole = pattern.format(money.wholeRiyals);
-  final fraction = pattern.format(money.fractionHalalas).padLeft(2, pattern.format(0));
+  final fraction = pattern
+      .format(money.fractionHalalas)
+      .padLeft(2, pattern.format(0));
   final decimalSep = pattern.symbols.DECIMAL_SEP;
   final sign = money.isNegative ? '−' : (signed && money.isPositive ? '+' : '');
   final amount = '$sign$whole$decimalSep$fraction';

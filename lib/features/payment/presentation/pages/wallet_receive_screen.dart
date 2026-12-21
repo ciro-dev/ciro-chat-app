@@ -59,7 +59,9 @@ class _WalletReceiveScreenState extends State<WalletReceiveScreen> {
                           icon: Icons.share_outlined,
                           label: 'wallet.receiveFlow.shareQr'.tr(),
                           onTap: () {
-                            Share.share('Check out my Ciro Wallet ID: ${user.ciroId}');
+                            Share.share(
+                              'Check out my Ciro Wallet ID: ${user.ciroId}',
+                            );
                           },
                         ),
                         _buildActionButton(
@@ -67,7 +69,9 @@ class _WalletReceiveScreenState extends State<WalletReceiveScreen> {
                           label: 'wallet.receiveFlow.download'.tr(),
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Downloaded successfully')),
+                              const SnackBar(
+                                content: Text('Downloaded successfully'),
+                              ),
                             );
                           },
                         ),
@@ -89,7 +93,10 @@ class _WalletReceiveScreenState extends State<WalletReceiveScreen> {
             if (_showBanner)
               Container(
                 margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),

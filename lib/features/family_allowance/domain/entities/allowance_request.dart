@@ -87,18 +87,18 @@ class AllowanceRequest extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        childId,
-        childName,
-        amount,
-        reason,
-        source,
-        status,
-        approvedAmount,
-        parentNote,
-        createdAt,
-        expiresAt,
-        resolvedAt,
-        exceedsPerPurchaseMax,
-      ];
+    id,
+    childId,
+    childName,
+    amount,
+    reason,
+    source,
+    status,
+    approvedAmount,
+    parentNote,
+    createdAt,
+    expiresAt,
+    resolvedAt,
+    exceedsPerPurchaseMax,
+  ];
 }

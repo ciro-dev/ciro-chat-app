@@ -23,7 +23,8 @@ import '../../../reels/presentation/bloc/reels_interaction_cubit.dart';
 import '../../../../core/network/socket_service.dart';
 import '../../../../core/services/notification_action_service.dart';
 import '../../../../core/services/watch_session_service.dart';
-import '../../../../core/network/dio_client.dart' show globalOnUnauthorizedRedirect;
+import '../../../../core/network/dio_client.dart'
+    show globalOnUnauthorizedRedirect;
 import '../../../../core/di/injection.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/services/token_refresh_service.dart';
@@ -118,11 +119,16 @@ class AuthCubit extends Cubit<AuthState> {
       final exp = payload['exp'] as int?;
       if (exp == null) return;
 
-      final expiresAt = DateTime.fromMillisecondsSinceEpoch(exp * 1000, isUtc: true);
+      final expiresAt = DateTime.fromMillisecondsSinceEpoch(
+        exp * 1000,
+        isUtc: true,
+      );
       final remaining = expiresAt.difference(DateTime.now().toUtc());
       if (remaining > const Duration(minutes: 5)) return;
 
-      debugPrint('[AuthCubit] Access token expires in ${remaining.inSeconds}s — proactive refresh');
+      debugPrint(
+        '[AuthCubit] Access token expires in ${remaining.inSeconds}s — proactive refresh',
+      );
 
       await getIt<TokenRefreshService>().refreshTokens();
       debugPrint('[AuthCubit] Proactive token refresh successful');
@@ -196,7 +202,9 @@ class AuthCubit extends Cubit<AuthState> {
       try {
         await getIt<WatchSessionService>().revokeAndClear();
       } catch (e) {
-        debugPrint('[AuthCubit] watch revokeAndClear failed (continuing logout): $e');
+        debugPrint(
+          '[AuthCubit] watch revokeAndClear failed (continuing logout): $e',
+        );
       }
 
       // 3. Nuke Local Database

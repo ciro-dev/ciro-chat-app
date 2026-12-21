@@ -25,7 +25,9 @@ class PlateRules {
   PlateRules._();
 
   static final RegExp _latin = RegExp(r'^[ABDEGHJKLNRSTUVXZ]{3}[0-9]{1,4}$');
-  static final RegExp _arabic = RegExp(r'^[أابحدرسصطعقكلمنهوىي]{3}[0-9٠-٩]{1,4}$');
+  static final RegExp _arabic = RegExp(
+    r'^[أابحدرسصطعقكلمنهوىي]{3}[0-9٠-٩]{1,4}$',
+  );
   static final RegExp _latinLetter = RegExp(r'[A-Z]');
   static final RegExp _arabicLetter = RegExp(r'[ء-ي]');
   static final RegExp _arabicDigit = RegExp(r'[٠-٩]');

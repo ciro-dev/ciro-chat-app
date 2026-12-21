@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 enum PaymentType { chipIn, invoice, pos }
+
 enum PaymentStatus { unpaid, paid, dueSoon, rejected }
 
 class PaymentHistoryItem {
@@ -113,7 +114,10 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                 builder: (context, setState) {
                   return SafeArea(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 24,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.max,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,7 +135,10 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.close, color: Colors.black54),
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.black54,
+                                ),
                                 onPressed: () => Navigator.pop(context),
                               ),
                             ],
@@ -147,26 +154,57 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                                   _buildFilterGroup<PaymentType>(
                                     title: 'payments_filter_type'.tr(),
                                     options: [
-                                      {'label': 'payments_filter_all'.tr(), 'value': null},
-                                      {'label': 'payments_filter_chip_in'.tr(), 'value': PaymentType.chipIn},
-                                      {'label': 'payments_filter_invoice'.tr(), 'value': PaymentType.invoice},
-                                      {'label': 'payments_filter_pos'.tr(), 'value': PaymentType.pos},
+                                      {
+                                        'label': 'payments_filter_all'.tr(),
+                                        'value': null,
+                                      },
+                                      {
+                                        'label': 'payments_filter_chip_in'.tr(),
+                                        'value': PaymentType.chipIn,
+                                      },
+                                      {
+                                        'label': 'payments_filter_invoice'.tr(),
+                                        'value': PaymentType.invoice,
+                                      },
+                                      {
+                                        'label': 'payments_filter_pos'.tr(),
+                                        'value': PaymentType.pos,
+                                      },
                                     ],
                                     groupValue: tempType,
-                                    onChanged: (val) => setState(() => tempType = val),
+                                    onChanged: (val) =>
+                                        setState(() => tempType = val),
                                   ),
                                   const SizedBox(height: 16),
                                   _buildFilterGroup<PaymentStatus>(
                                     title: 'payments_filter_status'.tr(),
                                     options: [
-                                      {'label': 'payments_filter_all'.tr(), 'value': null},
-                                      {'label': 'payments_filter_unpaid'.tr(), 'value': PaymentStatus.unpaid},
-                                      {'label': 'payments_filter_due_soon'.tr(), 'value': PaymentStatus.dueSoon},
-                                      {'label': 'payments_filter_paid'.tr(), 'value': PaymentStatus.paid},
-                                      {'label': 'payments_filter_rejected'.tr(), 'value': PaymentStatus.rejected},
+                                      {
+                                        'label': 'payments_filter_all'.tr(),
+                                        'value': null,
+                                      },
+                                      {
+                                        'label': 'payments_filter_unpaid'.tr(),
+                                        'value': PaymentStatus.unpaid,
+                                      },
+                                      {
+                                        'label': 'payments_filter_due_soon'
+                                            .tr(),
+                                        'value': PaymentStatus.dueSoon,
+                                      },
+                                      {
+                                        'label': 'payments_filter_paid'.tr(),
+                                        'value': PaymentStatus.paid,
+                                      },
+                                      {
+                                        'label': 'payments_filter_rejected'
+                                            .tr(),
+                                        'value': PaymentStatus.rejected,
+                                      },
                                     ],
                                     groupValue: tempStatus,
-                                    onChanged: (val) => setState(() => tempStatus = val),
+                                    onChanged: (val) =>
+                                        setState(() => tempStatus = val),
                                   ),
                                 ],
                               ),
@@ -186,8 +224,13 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                                     });
                                   },
                                   style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
-                                    side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
+                                    side: BorderSide(
+                                      color: Colors.grey.shade300,
+                                      width: 1.5,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
@@ -216,7 +259,9 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                                     backgroundColor: const Color(0xFF4CA440),
                                     foregroundColor: Colors.white,
                                     elevation: 0,
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
@@ -245,7 +290,10 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         final slideOffset = isRtl ? const Offset(-1, 0) : const Offset(1, 0);
         return SlideTransition(
-          position: Tween<Offset>(begin: slideOffset, end: Offset.zero).animate(animation),
+          position: Tween<Offset>(
+            begin: slideOffset,
+            end: Offset.zero,
+          ).animate(animation),
           child: child,
         );
       },
@@ -330,8 +378,12 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                       ),
                     ),
                     Icon(
-                      isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                      color: isSelected ? const Color(0xFF4CA440) : Colors.grey.shade400,
+                      isSelected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      color: isSelected
+                          ? const Color(0xFF4CA440)
+                          : Colors.grey.shade400,
                       size: 22,
                     ),
                   ],
@@ -350,8 +402,11 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
     final isRtl = context.locale.languageCode == 'ar';
 
     final filteredList = _allPayments.where((payment) {
-      if (_selectedTypeFilter != null && payment.type != _selectedTypeFilter) return false;
-      if (_selectedStatusFilter != null && payment.status != _selectedStatusFilter) return false;
+      if (_selectedTypeFilter != null && payment.type != _selectedTypeFilter)
+        return false;
+      if (_selectedStatusFilter != null &&
+          payment.status != _selectedStatusFilter)
+        return false;
       return true;
     }).toList();
 
@@ -427,7 +482,10 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: EdgeInsets.only(bottom: 12, top: index == 0 ? 0 : 16),
+                      padding: EdgeInsets.only(
+                        bottom: 12,
+                        top: index == 0 ? 0 : 16,
+                      ),
                       child: Text(
                         dateGroup,
                         style: const TextStyle(
@@ -450,14 +508,24 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
     Widget leadingIcon;
     Widget? trailing;
 
-    if (item.status == PaymentStatus.unpaid || item.status == PaymentStatus.rejected) {
+    if (item.status == PaymentStatus.unpaid ||
+        item.status == PaymentStatus.rejected) {
       bgColor = const Color(0xFFFFF0F0);
       textColor = const Color(0xFFE53935);
-      
-      if (item.type == PaymentType.pos && item.status == PaymentStatus.rejected) {
-        leadingIcon = const Icon(Icons.point_of_sale, color: Color(0xFFE53935), size: 24);
+
+      if (item.type == PaymentType.pos &&
+          item.status == PaymentStatus.rejected) {
+        leadingIcon = const Icon(
+          Icons.point_of_sale,
+          color: Color(0xFFE53935),
+          size: 24,
+        );
       } else {
-        leadingIcon = const Icon(Icons.assignment_late_outlined, color: Color(0xFFE53935), size: 24);
+        leadingIcon = const Icon(
+          Icons.assignment_late_outlined,
+          color: Color(0xFFE53935),
+          size: 24,
+        );
       }
 
       if (item.status == PaymentStatus.unpaid) {
@@ -489,11 +557,16 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
         child: const Icon(Icons.check, color: Colors.white, size: 16),
       );
       trailing = const Icon(Icons.check, color: Color(0xFF4CA440));
-    } else { // dueSoon
+    } else {
+      // dueSoon
       bgColor = const Color(0xFFFFF6E5); // Light Orange
       textColor = const Color(0xFFFFA000);
-      leadingIcon = const Icon(Icons.assignment_late_outlined, color: Color(0xFFFFA000), size: 24); // Ideally clock, but this looks close. Let's use history or assignment with clock.
-      
+      leadingIcon = const Icon(
+        Icons.assignment_late_outlined,
+        color: Color(0xFFFFA000),
+        size: 24,
+      ); // Ideally clock, but this looks close. Let's use history or assignment with clock.
+
       trailing = Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
@@ -537,18 +610,12 @@ class _PaymentsHistoryScreenState extends State<PaymentsHistoryScreen> {
                 const SizedBox(height: 4),
                 Text(
                   item.subtitle,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                 ),
               ],
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: 16),
-            trailing,
-          ]
+          if (trailing != null) ...[const SizedBox(width: 16), trailing],
         ],
       ),
     );

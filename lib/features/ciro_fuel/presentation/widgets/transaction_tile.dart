@@ -47,7 +47,9 @@ class TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = item.transaction;
     final locale = context.locale.toString();
-    final when = DateFormat.yMMMd(locale).add_jm().format(t.createdAt.toLocal());
+    final when = DateFormat.yMMMd(
+      locale,
+    ).add_jm().format(t.createdAt.toLocal());
     const secondary = TextStyle(color: FuelColors.textSecondary, fontSize: 14);
     final row = Padding(
       padding: inCard

@@ -32,21 +32,24 @@ class FamilyRepositoryImpl implements FamilyRepository {
   Future<FamilyState> getCachedFamilyState() => _local.getFamilyState();
 
   @override
-  Future<Either<Failure, FamilyState>> refresh() => guardAllowance(_tag, () async {
+  Future<Either<Failure, FamilyState>> refresh() =>
+      guardAllowance(_tag, () async {
         final me = await _remote.getMe();
         await _local.replaceFamily(me);
         return _local.getFamilyState();
       });
 
   @override
-  Future<Either<Failure, LinkCode>> createLinkCode() => guardAllowance(_tag, _remote.createLinkCode);
+  Future<Either<Failure, LinkCode>> createLinkCode() =>
+      guardAllowance(_tag, _remote.createLinkCode);
 
   @override
   Future<Either<Failure, LinkCode>> getCurrentLinkCode() =>
       guardAllowance(_tag, _remote.getCurrentLinkCode);
 
   @override
-  Future<Either<Failure, Unit>> cancelLinkCode() => guardAllowance(_tag, () async {
+  Future<Either<Failure, Unit>> cancelLinkCode() =>
+      guardAllowance(_tag, () async {
         await _remote.cancelLinkCode();
         return unit;
       });
@@ -56,13 +59,15 @@ class FamilyRepositoryImpl implements FamilyRepository {
       guardAllowance(_tag, () => _remote.preview(code));
 
   @override
-  Future<Either<Failure, Unit>> claimLinkCode(String code) => guardAllowance(_tag, () async {
+  Future<Either<Failure, Unit>> claimLinkCode(String code) =>
+      guardAllowance(_tag, () async {
         await _remote.claim(code);
         return unit;
       });
 
   @override
-  Future<Either<Failure, ChildListItem>> confirmLink() => guardAllowance(_tag, () async {
+  Future<Either<Failure, ChildListItem>> confirmLink() =>
+      guardAllowance(_tag, () async {
         final child = await _remote.confirm();
         await _local.setRole(FamilyRole.parent);
         await _local.upsertChildItem(child);
@@ -70,13 +75,15 @@ class FamilyRepositoryImpl implements FamilyRepository {
       });
 
   @override
-  Future<Either<Failure, Money>> unlinkChild(String childId) => guardAllowance(_tag, () async {
-        final returned = await _remote.unlinkChild(childId);
-        await _local.removeChild(childId);
-        // Best effort: brings the role back to `none` when this was the last child.
-        await refresh();
-        return returned;
-      });
+  Future<Either<Failure, Money>> unlinkChild(
+    String childId,
+  ) => guardAllowance(_tag, () async {
+    final returned = await _remote.unlinkChild(childId);
+    await _local.removeChild(childId);
+    // Best effort: brings the role back to `none` when this was the last child.
+    await refresh();
+    return returned;
+  });
 
   @override
   Stream<LinkClaim> watchLinkClaims() => _events.linkClaims;
