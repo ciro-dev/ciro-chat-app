@@ -13,6 +13,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_dat
 import 'package:ciro_chat_app/features/family_allowance/data/datasources/allowance_local_data_source.dart';
 import 'package:ciro_chat_app/features/family_allowance/data/realtime/allowance_realtime_sync.dart';
 import 'package:ciro_chat_app/features/map/presentation/bloc/map_cubit.dart';
+import 'package:ciro_chat_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_feed_bloc.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_interaction_cubit.dart';
 import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.dart';
@@ -31,6 +32,8 @@ class _Chat extends Mock implements ChatCubit {}
 class _Call extends Mock implements CallCubit {}
 
 class _Map extends Mock implements MapCubit {}
+
+class _Profile extends Mock implements ProfileCubit {}
 
 class _Feed extends Mock implements ReelsFeedBloc {}
 
@@ -79,6 +82,9 @@ void main() {
     final call = _Call();
     when(call.reset).thenAnswer((_) async {});
     register<CallCubit>(call);
+    final profile = _Profile();
+    when(profile.reset).thenReturn(null);
+    register<ProfileCubit>(profile);
     final map = _Map();
     when(map.reset).thenAnswer((_) async {});
     register<MapCubit>(map);

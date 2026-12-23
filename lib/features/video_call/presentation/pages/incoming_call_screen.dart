@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../bloc/call_cubit.dart';
 
@@ -58,7 +60,9 @@ class IncomingCallScreen extends StatelessWidget {
                   0xFF8E6FB1,
                 ), // Muted purple from mockup
                 backgroundImage: callerAvatarUrl.isNotEmpty
-                    ? NetworkImage(callerAvatarUrl)
+                    ? CachedNetworkImageProvider(
+                        UrlUtils.resolveMediaUrl(callerAvatarUrl),
+                      )
                     : null,
                 child: callerAvatarUrl.isEmpty
                     ? Text(

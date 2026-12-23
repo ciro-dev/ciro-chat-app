@@ -207,9 +207,7 @@ class ChatSession extends Equatable {
       name: displayName,
       lastMessage: lastMsgText,
       timestamp: lastMsgTime,
-      avatarUrl: otherAvatar.isNotEmpty
-          ? otherAvatar
-          : 'https://i.pravatar.cc/150?u=${roomId.toString()}',
+      avatarUrl: otherAvatar,
       isOnline: otherIsOnline,
       phoneNumber: otherPhone,
       lastMessageSenderId: lastMsgSender,

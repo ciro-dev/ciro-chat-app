@@ -99,7 +99,12 @@ class ChatCubit extends Cubit<ChatState> {
   final Map<String, String> _pendingDeleteTexts = {};
 
   /// FR-022: reasons the server gave for refusing a delete for everyone.
+  /// Also [deleteFailedNoConnection] when the socket is down.
   final _deleteFailedController = StreamController<String>.broadcast();
+
+  /// The reason sent on [messageDeleteFailures] when a delete for everyone
+  /// is refused because the socket is not connected.
+  static const deleteFailedNoConnection = 'no_connection';
   Stream<String> get messageDeleteFailures => _deleteFailedController.stream;
 
   // FR-038: rooms with an active group call → value is isVideo for that call
@@ -143,9 +148,18 @@ class ChatCubit extends Cubit<ChatState> {
     currentUserPhone = await _authLocalDataSource.getUserPhone() ?? '';
   }
 
+  /// Call after the user's phone number changed. Group admin rights and the
+  /// other side of a private room are matched by phone number, so the rooms
+  /// are reloaded too.
+  Future<void> refreshCurrentUser() async {
+    await _loadCurrentUser();
+    hydrateRooms().ignore();
+  }
+
   Future<void> _initServices() async {
     await _loadCurrentUser();
     await _localDataSource.initDB();
+    await _localDataSource.clearOnlineStatuses();
 
     _socketService.addUserStatusListener(_onUserStatusChanged);
     // Fetch block list — emit into state; no mutable field.
@@ -190,6 +204,8 @@ class ChatCubit extends Cubit<ChatState> {
         };
 
     _socketService.addReconnectListener(() async {
+      // Events missed while disconnected would leave a stale online dot.
+      _localDataSource.clearOnlineStatuses().ignore();
       // reset() clears the user on logout, and this instance outlives it.
       // The connect after the next login is where the new user is known.
       if (currentUserId.isEmpty) await _loadCurrentUser();
@@ -1670,6 +1686,26 @@ class ChatCubit extends Cubit<ChatState> {
   Future<ChatSession?> getRoomById(String roomId) =>
       _localDataSource.getRoomById(roomId);
 
+  /// The private room with [userId], created on the server when there is none
+  /// yet. For a user known only by id: the room brings the phone number that
+  /// calls need. Returns `null` when it can't be opened.
+  Future<ChatSession?> resolvePrivateRoom(String userId) async {
+    final result = await _chatRepository.createPrivateChatRoom(userId);
+    return result.fold(
+      (failure) {
+        debugPrint('[ChatCubit] resolvePrivateRoom failed: ${failure.message}');
+        return null;
+      },
+      (roomId) async {
+        _socketService.joinRoom(roomId);
+        final known = await getRoomById(roomId);
+        if (known != null) return known;
+        await hydrateRooms();
+        return getRoomById(roomId);
+      },
+    );
+  }
+
   // ── reset ────────────────────────────────────────────────────────────────────
 
   void reset() {
@@ -2051,6 +2087,14 @@ class ChatCubit extends Cubit<ChatState> {
   /// Deletes a message for everyone — emits socket event and marks locally.
   /// Only works within 1 hour of the message timestamp.
   Future<void> deleteMessageForEveryone(String clientMessageId) async {
+    // Offline the emit is dropped, while the message would already show as
+    // deleted here. Keep it and say why instead.
+    if (!_socketService.isConnected) {
+      if (!_deleteFailedController.isClosed) {
+        _deleteFailedController.add(deleteFailedNoConnection);
+      }
+      return;
+    }
     final message = await _localDataSource.getMessageByClientId(
       clientMessageId,
     );

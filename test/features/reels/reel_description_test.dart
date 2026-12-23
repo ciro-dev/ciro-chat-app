@@ -87,7 +87,7 @@ void main() {
         _wrap(
           const ReelDescription(
             description: 'feat. @omar',
-            mentions: [ReelMention(userId: 'user-omar', username: 'omar')],
+            mentions: [ReelMention(userId: 'user-omar', ciroId: 'omar')],
           ),
         ),
       );

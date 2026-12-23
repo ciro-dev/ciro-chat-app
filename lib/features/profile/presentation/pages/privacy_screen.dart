@@ -1,26 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
-class PrivacyScreen extends StatefulWidget {
+import '../../domain/entities/privacy_settings.dart';
+import '../bloc/privacy_cubit.dart';
+import '../widgets/profile_failure_text.dart';
+
+class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
-  @override
-  State<PrivacyScreen> createState() => _PrivacyScreenState();
-}
+  static String _titleKey(PrivacyField field) => switch (field) {
+    PrivacyField.lastSeen => 'privacy_last_seen',
+    PrivacyField.profilePhoto => 'privacy_profile_photo',
+    PrivacyField.about => 'privacy_about',
+    PrivacyField.status => 'privacy_status',
+  };
 
-class _PrivacyScreenState extends State<PrivacyScreen> {
-  String _lastSeenValue = 'privacy_my_contacts';
-  String _profilePhotoValue = 'privacy_everyone';
-  String _aboutValue = 'privacy_my_contacts';
-  String _statusValue = 'privacy_my_contacts';
+  static String _audienceKey(PrivacyAudience audience) => switch (audience) {
+    PrivacyAudience.everyone => 'privacy_everyone',
+    PrivacyAudience.contacts => 'privacy_my_contacts',
+    PrivacyAudience.nobody => 'privacy_no_one',
+  };
 
-  void _showPrivacyPopup(
+  Future<void> _change(
+    BuildContext context,
+    PrivacyField field,
+    PrivacyAudience current,
+  ) async {
+    final cubit = context.read<PrivacyCubit>();
+    final value = await _pickAudience(context, _titleKey(field).tr(), current);
+    if (value == null) return;
+    final failure = await cubit.change(field, value);
+    if (failure == null || !context.mounted) return;
+    showProfileMessage(context, profileFailureText(failure));
+  }
+
+  Future<PrivacyAudience?> _pickAudience(
+    BuildContext context,
     String title,
-    String currentValue,
-    ValueChanged<String> onSelected,
+    PrivacyAudience current,
   ) {
-    showDialog(
+    return showDialog<PrivacyAudience>(
       context: context,
       builder: (context) {
         return Dialog(
@@ -47,15 +68,15 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
-                _buildPopupOption('privacy_everyone', currentValue, onSelected),
-                const Divider(height: 1, color: Color(0xFFEEEEEE)),
-                _buildPopupOption(
-                  'privacy_my_contacts',
-                  currentValue,
-                  onSelected,
-                ),
-                const Divider(height: 1, color: Color(0xFFEEEEEE)),
-                _buildPopupOption('privacy_no_one', currentValue, onSelected),
+                for (final audience in PrivacyAudience.values) ...[
+                  if (audience != PrivacyAudience.values.first)
+                    const Divider(height: 1, color: Color(0xFFEEEEEE)),
+                  _buildPopupOption(
+                    context,
+                    audience,
+                    isSelected: audience == current,
+                  ),
+                ],
               ],
             ),
           ),
@@ -65,23 +86,19 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   }
 
   Widget _buildPopupOption(
-    String valueKey,
-    String currentValue,
-    ValueChanged<String> onSelected,
-  ) {
-    final bool isSelected = valueKey == currentValue;
+    BuildContext context,
+    PrivacyAudience audience, {
+    required bool isSelected,
+  }) {
     return InkWell(
-      onTap: () {
-        onSelected(valueKey);
-        context.pop();
-      },
+      onTap: () => Navigator.of(context).pop(audience),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 8.0),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              valueKey.tr(),
+              _audienceKey(audience).tr(),
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
@@ -124,52 +141,39 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           onPressed: () => context.pop(),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        children: [
-          _buildPrivacyOption(
-            'privacy_last_seen'.tr(),
-            _lastSeenValue,
-            () => _showPrivacyPopup(
-              'privacy_last_seen'.tr(),
-              _lastSeenValue,
-              (val) => setState(() => _lastSeenValue = val),
+      body: BlocBuilder<PrivacyCubit, PrivacyState>(
+        builder: (context, state) {
+          final settings = state.settings;
+          if (settings == null) {
+            final failure = state.failure;
+            return failure == null
+                ? const ProfileLoading()
+                : ProfileLoadError(
+                    failure: failure,
+                    onRetry: context.read<PrivacyCubit>().load,
+                  );
+          }
+          return ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 16.0,
             ),
-          ),
-          _buildPrivacyOption(
-            'privacy_profile_photo'.tr(),
-            _profilePhotoValue,
-            () => _showPrivacyPopup(
-              'privacy_profile_photo'.tr(),
-              _profilePhotoValue,
-              (val) => setState(() => _profilePhotoValue = val),
-            ),
-          ),
-          _buildPrivacyOption(
-            'privacy_about'.tr(),
-            _aboutValue,
-            () => _showPrivacyPopup(
-              'privacy_about'.tr(),
-              _aboutValue,
-              (val) => setState(() => _aboutValue = val),
-            ),
-          ),
-          _buildPrivacyOption(
-            'privacy_status'.tr(),
-            _statusValue,
-            () => _showPrivacyPopup(
-              'privacy_status'.tr(),
-              _statusValue,
-              (val) => setState(() => _statusValue = val),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'privacy_change_desc'.tr(),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Colors.grey),
-          ),
-        ],
+            children: [
+              for (final field in PrivacyField.values)
+                _buildPrivacyOption(
+                  _titleKey(field).tr(),
+                  _audienceKey(settings.of(field)),
+                  () => _change(context, field, settings.of(field)),
+                ),
+              const SizedBox(height: 16),
+              Text(
+                'privacy_change_desc'.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -181,11 +185,12 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.withOpacity(0.15), width: 1),
+          side: BorderSide(color: Colors.grey.withOpacity(0.15)),
         ),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:injectable/injectable.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -162,7 +164,7 @@ class CallKitServiceImpl implements CallKitService {
         buildCallKitParams(
           callId: callId,
           name: callerName,
-          avatar: callerAvatarUrl,
+          avatar: await callKitAvatar(callerAvatarUrl),
           isVideo: isVideo,
         ),
       );
@@ -236,6 +238,24 @@ class CallKitServiceImpl implements CallKitService {
   }
 }
 
+/// Absolute avatar URL for the native call UI, or null when there is none.
+///
+/// The FCM background isolate has not loaded `.env`, which [UrlUtils] needs for
+/// a relative path. A failure only drops the picture: the call must still ring.
+Future<String?> callKitAvatar(String? url) async {
+  if (url == null || url.isEmpty) return null;
+  try {
+    final absolute = url.startsWith('http');
+    if (!absolute && !dotenv.isInitialized) {
+      await dotenv.load(fileName: '.env');
+    }
+    return UrlUtils.resolveMediaUrl(url);
+  } catch (e) {
+    debugPrint('[CallKit] avatar dropped: $e');
+    return null;
+  }
+}
+
 /// Builds the canonical [CallKitParams] for a Ciro call. Top-level so it can be
 /// reused by the FCM background isolate (U1) without DI.
 CallKitParams buildCallKitParams({
@@ -295,7 +315,7 @@ Future<void> showCallkitIncomingFromData(Map<String, dynamic> data) async {
       buildCallKitParams(
         callId: callId,
         name: data['callerName']?.toString() ?? 'Unknown',
-        avatar: data['callerAvatarUrl']?.toString(),
+        avatar: await callKitAvatar(data['callerAvatarUrl']?.toString()),
         isVideo: data['isVideo']?.toString() == 'true',
       ),
     );

@@ -40,8 +40,17 @@ class SocketService {
   /// that accepts and then drops every connection can't cause endless retries.
   static const _stableConnection = Duration(seconds: 10);
   int _serverDisconnectRetries = 0;
+
+  /// `connect_error` message when the server could not check the session
+  /// (e.g. a database error). Retried with the backoff above, never a logout.
+  static const _authCheckUnavailable = 'auth check unavailable';
   DateTime? _connectedAt;
   Timer? _serverDisconnectRetryTimer;
+
+  /// Whether the app is on screen, as last reported by the lifecycle handler.
+  /// Sent again on every connect, so a reconnect in the background still
+  /// tells the server to push.
+  bool _appForeground = true;
 
   // ── Chat callbacks ────────────────────────────────────────────────────────
   /// Multicast (018-snap-map-realtime): both ChatCubit (SQLite presence) and
@@ -268,6 +277,22 @@ class SocketService {
     return true;
   }
 
+  /// Tells the server whether the app is on screen. The socket stays up for a
+  /// while in the background, and without this the server sends no push for
+  /// messages that arrive then.
+  void setAppForeground(bool foreground) {
+    if (_appForeground == foreground) return;
+    _appForeground = foreground;
+    _emitAppState();
+  }
+
+  void _emitAppState() {
+    if (!isConnected) return;
+    _socket?.emit(SocketEvents.appState, {
+      'state': _appForeground ? 'foreground' : 'background',
+    });
+  }
+
   void _open(String token) {
     // Tear down any previous socket cleanly before creating a new one.
     // This prevents duplicate listeners if connect() is called more than once
@@ -292,6 +317,7 @@ class SocketService {
       debugPrint('[SocketService] Connected');
       _connectedAt = DateTime.now();
       isConnectedNotifier.value = true;
+      _emitAppState();
       // Notify listeners so they can trigger REST status sync / re-subscribe
       // flows for missed events. Copy the list — a listener may
       // add/remove itself during iteration.
@@ -309,6 +335,10 @@ class SocketService {
           errorStr.contains('unauthorized') ||
           errorStr.contains('401')) {
         await _handleTokenRefresh();
+      } else if (errorStr.contains(_authCheckUnavailable)) {
+        // The server could not check the session; the token may be fine.
+        // The client does not retry a handshake the server refused.
+        _scheduleServerDisconnectRetry(socket);
       }
     });
 
@@ -326,6 +356,19 @@ class SocketService {
         // `io client disconnect` is our own disconnect and stays closed.
         _scheduleServerDisconnectRetry(socket);
       }
+    });
+
+    // The server revoked this session (logout on this or another device,
+    // session replaced). Stop all reconnects before logging out, so nothing
+    // retries with the dead tokens.
+    _socket?.on(SocketEvents.sessionRevoked, (data) {
+      debugPrint('[SocketService] Session revoked by server: $data');
+      _wantConnected = false;
+      _serverDisconnectRetryTimer?.cancel();
+      _serverDisconnectRetryTimer = null;
+      globalOnUnauthorizedRedirect?.call(
+        reason: data is Map ? data['reason']?.toString() : null,
+      );
     });
 
     // ── Chat events ───────────────────────────────────────────────────────

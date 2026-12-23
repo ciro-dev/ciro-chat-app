@@ -5,7 +5,7 @@ import 'skeleton_box.dart';
 import 'video_grid_skeleton.dart';
 
 /// Mirrors the search results layout — a handful of user rows (avatar +
-/// name/username, matching `_UserTile`) followed by the video grid (FR-057)
+/// name/ciroId, matching `_UserTile`) followed by the video grid (FR-057)
 /// — so a search shows the shape of results while it's still loading.
 class SearchResultsSkeleton extends StatelessWidget {
   const SearchResultsSkeleton({super.key});

@@ -16,6 +16,11 @@ abstract class AuthLocalDataSource {
   Future<bool> getLoggedInStatus();
   Future<void> saveUserId(String userId);
   Future<String?> getUserId();
+
+  /// The signed-in user's own profile as JSON, so it shows offline too.
+  /// [deleteTokens] removes it with the rest of the account's data.
+  Future<void> saveUserProfile(String json);
+  Future<String?> getUserProfile();
 }
 
 @LazySingleton(as: AuthLocalDataSource)
@@ -54,6 +59,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
     await _storage.delete(key: 'userPhone');
     await _storage.delete(key: 'userId');
     await _storage.delete(key: 'isLoggedIn');
+    await _storage.delete(key: 'userProfile');
     AuthTokenCache.set(null);
   }
 
@@ -86,5 +92,15 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   @override
   Future<String?> getUserId() async {
     return await _storage.read(key: 'userId');
+  }
+
+  @override
+  Future<void> saveUserProfile(String json) async {
+    await _storage.write(key: 'userProfile', value: json);
+  }
+
+  @override
+  Future<String?> getUserProfile() async {
+    return await _storage.read(key: 'userProfile');
   }
 }

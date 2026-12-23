@@ -31,7 +31,7 @@ Reel _reel(String id) => Reel(
 
 const _user = SearchUser(
   id: 'u1',
-  username: 'lina.k',
+  ciroId: 'lina.k',
   name: 'Lina K',
   avatarUrl: '',
   viewerFollowing: false,

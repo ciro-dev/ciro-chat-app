@@ -1,12 +1,12 @@
 import 'package:equatable/equatable.dart';
 
-/// A resolved `@username` mention inside a reel description (FR-047).
+/// A resolved `@ciroId` mention inside a reel description (FR-047).
 class ReelMention extends Equatable {
-  const ReelMention({required this.userId, required this.username});
+  const ReelMention({required this.userId, required this.ciroId});
 
   final String userId;
-  final String username;
+  final String ciroId;
 
   @override
-  List<Object?> get props => [userId, username];
+  List<Object?> get props => [userId, ciroId];
 }

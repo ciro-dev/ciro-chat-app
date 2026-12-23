@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/helpers/responsive.dart';
@@ -8,6 +9,9 @@ import '../../../../core/theme/app_constants.dart';
 import '../../../auth/presentation/widgets/phone_field_widget.dart';
 import '../../../auth/presentation/widgets/primary_button.dart';
 import '../../../../core/routing/app_router.dart';
+import '../bloc/change_phone_cubit.dart';
+import '../widgets/change_phone_error_text.dart';
+import '../widgets/profile_failure_text.dart';
 
 class ChangePhoneNumberScreen extends StatefulWidget {
   const ChangePhoneNumberScreen({super.key});
@@ -21,13 +25,28 @@ class _ChangePhoneNumberScreenState extends State<ChangePhoneNumberScreen> {
   String _phoneNumber = '';
   bool _isValid = false;
 
+  /// The number the code was sent to: the field can change meanwhile.
+  String _sentTo = '';
+
   void _onSendCode() {
-    if (_isValid && _phoneNumber.isNotEmpty) {
-      context.push(
-        '${AppRouterName.changePhone}/${AppRouterName.verifyNewPhone}',
-        extra: _phoneNumber,
-      );
+    if (!_isValid || _phoneNumber.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    _sentTo = _phoneNumber;
+    context.read<ChangePhoneCubit>().sendCode(_phoneNumber);
+  }
+
+  Future<void> _onStateChanged(ChangePhoneState state) async {
+    final error = state.error;
+    if (error != null) {
+      showProfileMessage(context, changePhoneErrorText(error));
+      return;
     }
+    if (state.status != ChangePhoneStatus.codeSent) return;
+    final changed = await context.push<bool>(
+      '${AppRouterName.changePhone}/${AppRouterName.verifyNewPhone}',
+      extra: _sentTo,
+    );
+    if (changed == true && mounted) context.pop();
   }
 
   @override
@@ -71,7 +90,7 @@ class _ChangePhoneNumberScreenState extends State<ChangePhoneNumberScreen> {
               SizedBox(height: 48.resH),
 
               Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   'profile_change_phone_label'.tr(),
                   style: AppTypography.subtitle1.copyWith(
@@ -94,9 +113,13 @@ class _ChangePhoneNumberScreenState extends State<ChangePhoneNumberScreen> {
 
               const Spacer(),
 
-              PrimaryButton(
-                text: 'profile_change_phone_btn'.tr(),
-                onPressed: _isValid ? _onSendCode : null,
+              BlocConsumer<ChangePhoneCubit, ChangePhoneState>(
+                listener: (_, state) => _onStateChanged(state),
+                builder: (_, state) => PrimaryButton(
+                  text: 'profile_change_phone_btn'.tr(),
+                  isLoading: state.busy,
+                  onPressed: _isValid ? _onSendCode : null,
+                ),
               ),
 
               SizedBox(height: 16.resH),

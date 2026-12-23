@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import '../bloc/call_cubit.dart';
 import '../utils/camera_switch.dart';
@@ -170,7 +172,11 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
                               radius: 20.resW,
                               backgroundColor: Colors.white.withOpacity(0.2),
                               backgroundImage: widget.avatarUrl.isNotEmpty
-                                  ? NetworkImage(widget.avatarUrl)
+                                  ? CachedNetworkImageProvider(
+                                      UrlUtils.resolveMediaUrl(
+                                        widget.avatarUrl,
+                                      ),
+                                    )
                                   : null,
                               child: widget.avatarUrl.isEmpty
                                   ? Text(
@@ -277,7 +283,9 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
                             radius: 90.resW,
                             backgroundColor: Colors.white.withOpacity(0.1),
                             backgroundImage: widget.avatarUrl.isNotEmpty
-                                ? NetworkImage(widget.avatarUrl)
+                                ? CachedNetworkImageProvider(
+                                    UrlUtils.resolveMediaUrl(widget.avatarUrl),
+                                  )
                                 : null,
                             child: widget.avatarUrl.isEmpty
                                 ? Text(

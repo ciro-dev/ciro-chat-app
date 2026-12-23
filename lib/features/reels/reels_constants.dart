@@ -1,3 +1,4 @@
+import 'package:ciro_chat_app/core/routing/app_links.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'domain/entities/reel.dart';
 
@@ -11,7 +12,7 @@ class ReelsConstants {
       dotenv.maybeGet('REELS_DEEP_LINK_BASE') ??
       const String.fromEnvironment(
         'REELS_DEEP_LINK_BASE',
-        defaultValue: 'https://ciro.chat/reels/',
+        defaultValue: 'https://$appLinkHost/reels/',
       );
 
   /// Custom-scheme fallback used until the production domain hosts the

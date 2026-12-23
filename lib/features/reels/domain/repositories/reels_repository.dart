@@ -83,7 +83,7 @@ abstract class ReelsRepository {
     String? cursor,
   });
 
-  /// FR-057: users whose username/name contain [query].
+  /// FR-057: users whose ciroId/name contain [query].
   Future<Either<Failure, ({List<SearchUser> items, String? nextCursor})>>
   searchUsers(String query, {String? cursor});
 

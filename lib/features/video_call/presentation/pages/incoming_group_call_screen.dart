@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_typography.dart';
 import '../bloc/call_cubit.dart';
@@ -178,7 +179,9 @@ class IncomingGroupCallScreen extends StatelessWidget {
                             radius: 90.resR,
                             backgroundColor: AppColors.primary,
                             backgroundImage: callerAvatarUrl.isNotEmpty
-                                ? CachedNetworkImageProvider(callerAvatarUrl)
+                                ? CachedNetworkImageProvider(
+                                    UrlUtils.resolveMediaUrl(callerAvatarUrl),
+                                  )
                                 : null,
                             child: callerAvatarUrl.isEmpty
                                 ? Text(

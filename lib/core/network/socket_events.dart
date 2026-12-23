@@ -19,6 +19,9 @@ class SocketEvents {
   static const String messageDeleted = 'messageDeleted';
   static const String messageDeleteFailed = 'messageDeleteFailed';
 
+  /// The server revoked this device's session (logout elsewhere, replaced).
+  static const String sessionRevoked = 'sessionRevoked';
+
   // Group call — server → client
   static const String incomingGroupCall = 'incomingGroupCall';
   static const String groupCallParticipantJoined = 'groupCallParticipantJoined';
@@ -48,6 +51,10 @@ class SocketEvents {
   static const String uploadStatus = 'uploadStatus';
   static const String statusViewed = 'statusViewed';
   static const String deleteForEveryone = 'deleteForEveryone';
+
+  /// `{state: 'foreground' | 'background'}`. In the background the server
+  /// sends pushes for new messages even though the socket is still up.
+  static const String appState = 'appState';
 
   // Group call — client → server
   static const String requestGroupCall = 'requestGroupCall';

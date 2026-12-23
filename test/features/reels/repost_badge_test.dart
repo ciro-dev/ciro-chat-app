@@ -64,7 +64,7 @@ void main() {
               reelId: 'r-1',
               repostedBy: ReelReposter(
                 id: 'friend-1',
-                username: 'friend',
+                ciroId: 'friend',
                 name: 'Friend Name',
                 avatarUrl: '',
               ),
@@ -92,7 +92,7 @@ void main() {
                 reelId: 'r-1',
                 repostedBy: ReelReposter(
                   id: 'viewer-1',
-                  username: 'me',
+                  ciroId: 'me',
                   name: 'Me',
                   avatarUrl: '',
                 ),
@@ -146,7 +146,7 @@ void main() {
                 reelId: 'r-1',
                 repostedBy: ReelReposter(
                   id: 'friend-1',
-                  username: 'a',
+                  ciroId: 'a',
                   name: 'A',
                   avatarUrl: '',
                 ),
@@ -154,13 +154,13 @@ void main() {
                 topReposters: [
                   ReelReposter(
                     id: 'friend-1',
-                    username: 'a',
+                    ciroId: 'a',
                     name: 'A',
                     avatarUrl: '',
                   ),
                   ReelReposter(
                     id: 'friend-2',
-                    username: 'b',
+                    ciroId: 'b',
                     name: 'B',
                     avatarUrl: '',
                   ),
@@ -199,14 +199,14 @@ void main() {
               reelId: 'r-1',
               repostedBy: ReelReposter(
                 id: 'a',
-                username: 'a',
+                ciroId: 'a',
                 name: 'A',
                 avatarUrl: '',
               ),
               repostersCount: 2,
               topReposters: [
-                ReelReposter(id: 'a', username: 'a', name: 'A', avatarUrl: ''),
-                ReelReposter(id: 'b', username: 'b', name: 'B', avatarUrl: ''),
+                ReelReposter(id: 'a', ciroId: 'a', name: 'A', avatarUrl: ''),
+                ReelReposter(id: 'b', ciroId: 'b', name: 'B', avatarUrl: ''),
               ],
             ),
           ),
@@ -238,7 +238,7 @@ void main() {
               reelId: 'r-1',
               repostedBy: ReelReposter(
                 id: 'friend-1',
-                username: 'friend',
+                ciroId: 'friend',
                 name: 'Friend',
                 avatarUrl: '',
               ),
@@ -278,7 +278,7 @@ void main() {
                 reelId: 'r-1',
                 repostedBy: ReelReposter(
                   id: 'omar',
-                  username: 'omar',
+                  ciroId: 'omar',
                   name: 'Omar',
                   avatarUrl: '',
                 ),
@@ -286,7 +286,7 @@ void main() {
                 topReposters: [
                   ReelReposter(
                     id: 'omar',
-                    username: 'omar',
+                    ciroId: 'omar',
                     name: 'Omar',
                     avatarUrl: '',
                   ),

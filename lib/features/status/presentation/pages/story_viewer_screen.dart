@@ -350,7 +350,9 @@ class _StoryHeader extends StatelessWidget {
                 radius: 22,
                 backgroundColor: const Color(0xFFFCB64F),
                 backgroundImage: status.authorAvatar.isNotEmpty
-                    ? NetworkImage(status.authorAvatar)
+                    ? CachedNetworkImageProvider(
+                        UrlUtils.resolveMediaUrl(status.authorAvatar),
+                      )
                     : null,
                 child: status.authorAvatar.isEmpty
                     ? Text(
@@ -673,7 +675,9 @@ class _ViewersSheet extends StatelessWidget {
               return ListTile(
                 leading: CircleAvatar(
                   backgroundImage: viewer.avatarUrl.isNotEmpty
-                      ? NetworkImage(viewer.avatarUrl)
+                      ? CachedNetworkImageProvider(
+                          UrlUtils.resolveMediaUrl(viewer.avatarUrl),
+                        )
                       : null,
                   child: viewer.avatarUrl.isEmpty
                       ? Text(

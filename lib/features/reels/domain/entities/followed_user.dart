@@ -5,16 +5,16 @@ import 'package:equatable/equatable.dart';
 class FollowedUser extends Equatable {
   const FollowedUser({
     required this.id,
-    required this.username,
+    required this.ciroId,
     required this.name,
     this.avatarUrl,
   });
 
   final String id;
-  final String username;
+  final String ciroId;
   final String name;
   final String? avatarUrl;
 
   @override
-  List<Object?> get props => [id, username, name, avatarUrl];
+  List<Object?> get props => [id, ciroId, name, avatarUrl];
 }

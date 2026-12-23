@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -7,7 +8,12 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_constants.dart';
 import '../../../auth/presentation/widgets/primary_button.dart';
+import '../bloc/change_phone_cubit.dart';
+import '../widgets/change_phone_error_text.dart';
+import '../widgets/profile_failure_text.dart';
 
+/// Checks the code sent to [phoneNumber]. Pops with `true` once the account
+/// has the new number.
 class VerifyNewPhoneNumberScreen extends StatefulWidget {
   final String phoneNumber;
 
@@ -20,27 +26,47 @@ class VerifyNewPhoneNumberScreen extends StatefulWidget {
 
 class _VerifyNewPhoneNumberScreenState
     extends State<VerifyNewPhoneNumberScreen> {
-  String _pin = '';
+  final _pinController = TextEditingController();
 
-  void _onVerify() {
-    if (_pin.length == 6) {
-      // Logic would go here. For now just pop back to profile with a success message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('profile_verify_phone_success'.tr())),
-      );
-      context.pop();
-      context.pop();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('profile_verify_phone_error'.tr())),
-      );
-    }
+  @override
+  void dispose() {
+    _pinController.dispose();
+    super.dispose();
   }
 
-  void _onResend() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('profile_verify_phone_resent'.tr())));
+  void _onVerify() {
+    if (_pinController.text.length != 6) {
+      showProfileMessage(context, 'profile_verify_phone_error'.tr());
+      return;
+    }
+    context.read<ChangePhoneCubit>().verify(
+      widget.phoneNumber,
+      _pinController.text,
+    );
+  }
+
+  void _onResend() =>
+      context.read<ChangePhoneCubit>().sendCode(widget.phoneNumber);
+
+  void _onStateChanged(BuildContext context, ChangePhoneState state) {
+    switch (state.status) {
+      case ChangePhoneStatus.idle:
+      case ChangePhoneStatus.sending:
+      case ChangePhoneStatus.verifying:
+        break;
+      case ChangePhoneStatus.codeSent:
+        _pinController.clear();
+        showProfileMessage(context, 'profile_verify_phone_resent'.tr());
+      case ChangePhoneStatus.changed:
+        showProfileMessage(context, 'profile_verify_phone_success'.tr());
+        context.pop(true);
+      case ChangePhoneStatus.failed:
+        final error = state.error ?? ChangePhoneError.unknown;
+        showProfileMessage(context, changePhoneErrorText(error));
+        if (error == ChangePhoneError.invalidCode) _pinController.clear();
+        // The code is used up, and this number will not work with a new one.
+        if (error == ChangePhoneError.numberInUse) context.pop();
+    }
   }
 
   @override
@@ -119,18 +145,11 @@ class _VerifyNewPhoneNumberScreenState
 
               Pinput(
                 length: 6, // Updated to 6 slots
+                controller: _pinController,
                 defaultPinTheme: defaultPinTheme,
                 focusedPinTheme: focusedPinTheme,
                 submittedPinTheme: defaultPinTheme,
-                onChanged: (val) {
-                  setState(() {
-                    _pin = val;
-                  });
-                },
-                onCompleted: (val) {
-                  _pin = val;
-                  _onVerify();
-                },
+                onCompleted: (_) => _onVerify(),
                 cursor: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -146,8 +165,8 @@ class _VerifyNewPhoneNumberScreenState
 
               SizedBox(height: 48.resH),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
                 children: [
                   Text(
                     'profile_verify_phone_no_code'.tr(),
@@ -172,9 +191,13 @@ class _VerifyNewPhoneNumberScreenState
 
               const Spacer(),
 
-              PrimaryButton(
-                onPressed: _onVerify,
-                text: 'profile_verify_phone_btn'.tr(),
+              BlocConsumer<ChangePhoneCubit, ChangePhoneState>(
+                listener: _onStateChanged,
+                builder: (_, state) => PrimaryButton(
+                  onPressed: _onVerify,
+                  isLoading: state.busy,
+                  text: 'profile_verify_phone_btn'.tr(),
+                ),
               ),
 
               SizedBox(height: 16.resH),

@@ -202,9 +202,9 @@ class _ProfileBodyState extends State<_ProfileBody>
               profile.name,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
-            if (profile.username.isNotEmpty)
+            if (profile.ciroId.isNotEmpty)
               Text(
-                '@${profile.username}',
+                '@${profile.ciroId}',
                 style: TextStyle(color: Colors.grey.shade600),
               ),
             if (profile.bio.isNotEmpty) ...[

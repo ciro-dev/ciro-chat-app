@@ -9,8 +9,8 @@ import 'package:ciro_chat_app/features/reels/presentation/bloc/mention_suggestio
 
 class MockReelsRepository extends Mock implements ReelsRepository {}
 
-const _sara = FollowedUser(id: 'u1', username: 'sara_films', name: 'Sara Adel');
-const _sam = FollowedUser(id: 'u2', username: 'sam99', name: 'Sam Nabil');
+const _sara = FollowedUser(id: 'u1', ciroId: 'sara_films', name: 'Sara Adel');
+const _sam = FollowedUser(id: 'u2', ciroId: 'sam99', name: 'Sam Nabil');
 
 void main() {
   late MockReelsRepository repository;
@@ -55,7 +55,7 @@ void main() {
     );
 
     blocTest<MentionSuggestionsCubit, MentionSuggestionsState>(
-      'updateToken narrows matches by username or name substring, case-insensitively',
+      'updateToken narrows matches by ciroId or name substring, case-insensitively',
       build: () => MentionSuggestionsCubit(repository),
       setUp: () {
         when(() => repository.getFollowingUsers()).thenAnswer(

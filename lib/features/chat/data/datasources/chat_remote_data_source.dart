@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -6,7 +5,6 @@ import 'package:injectable/injectable.dart';
 import 'package:fpdart/fpdart.dart';
 
 import 'package:ciro_chat_app/core/network/dio_client.dart';
-import 'package:ciro_chat_app/core/network/socket_service.dart';
 import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/message.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
@@ -16,7 +14,6 @@ abstract class ChatRemoteDataSource {
   Future<void> connect();
   Future<void> disconnect();
   void sendMessage(String text);
-  Stream<Message> get messageStream;
 
   Future<Either<Failure, String>> createPrivateChatRoom(String targetUserId);
   Future<Either<Failure, Map<String, String>>> syncMessageStatuses(
@@ -55,33 +52,11 @@ abstract class ChatRemoteDataSource {
 @LazySingleton(as: ChatRemoteDataSource)
 class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
   final DioClient _dioClient;
-  final SocketService _socketService;
   final AuthLocalDataSource _authLocalDataSource;
-  final _messageController = StreamController<Message>.broadcast();
 
-  ChatRemoteDataSourceImpl(
-    this._dioClient,
-    this._socketService,
-    this._authLocalDataSource,
-  ) {
-    _socketService.onNewMessage = (data) {
-      final message = Message(
-        id: data['id']?.toString() ?? '',
-        clientMessageId:
-            data['clientMessageId']?.toString() ?? data['id']?.toString() ?? '',
-        roomId:
-            data['chatRoomId']?.toString() ??
-            data['roomId']?.toString() ??
-            'unknown',
-        senderId: data['senderId']?.toString() ?? '',
-        text: data['content']?.toString() ?? '',
-        timestamp: data['createdAt'] != null
-            ? DateTime.tryParse(data['createdAt'].toString()) ?? DateTime.now()
-            : DateTime.now(),
-      );
-      _messageController.add(message);
-    };
-  }
+  // Incoming messages belong to ChatCubit alone: SocketService.onNewMessage
+  // holds one handler, and a second owner here silently replaced it.
+  ChatRemoteDataSourceImpl(this._dioClient, this._authLocalDataSource);
 
   @override
   Future<void> connect() async {
@@ -99,9 +74,6 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
     // Left empty. The Cubit uses _socketService directly to send messages
     // with correct roomId, messageId, etc.
   }
-
-  @override
-  Stream<Message> get messageStream => _messageController.stream;
 
   // ── Helper ──────────────────────────────────────────────────────────────
 
@@ -317,6 +289,9 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
     }
   }
 
+  /// The server takes at most this many ids per request (a 400 above it).
+  static const _syncStatusesBatch = 500;
+
   @override
   Future<Either<Failure, Map<String, String>>> syncMessageStatuses(
     List<String> clientMessageIds,
@@ -326,38 +301,51 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
       debugPrint(
         '[ChatRemoteDataSource] syncStatuses → sending ${clientMessageIds.length} ids',
       );
-      final response = await _dio.post(
-        '/chat/messages/sync-statuses',
-        data: {'clientMessageIds': clientMessageIds},
-      );
-
-      final rawData = response.data;
-      List<dynamic> rawList;
-      if (rawData is List) {
-        rawList = rawData;
-      } else if (rawData is Map) {
-        final inner = rawData['data'] ?? rawData['statuses'];
-        if (inner is List) {
-          rawList = inner;
-        } else {
-          return const Right({});
-        }
-      } else {
-        return const Right({});
+      final statuses = <String, String>{};
+      for (
+        var start = 0;
+        start < clientMessageIds.length;
+        start += _syncStatusesBatch
+      ) {
+        final response = await _dio.post(
+          '/chat/messages/sync-statuses',
+          data: {
+            'clientMessageIds': clientMessageIds
+                .skip(start)
+                .take(_syncStatusesBatch)
+                .toList(),
+          },
+        );
+        statuses.addAll(_parseStatuses(response.data));
       }
-
-      return Right({
-        for (final item in rawList)
-          if (item is Map &&
-              item['clientMessageId'] != null &&
-              item['status'] != null)
-            item['clientMessageId'].toString(): item['status'].toString(),
-      });
+      return Right(statuses);
     } on DioException catch (e) {
       return Left(ServerFailure.fromDioException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
+  }
+
+  /// One sync-statuses response: a list, or a map with it under `data` or
+  /// `statuses`. Anything else yields no statuses.
+  static Map<String, String> _parseStatuses(dynamic rawData) {
+    final List<dynamic> rawList;
+    if (rawData is List) {
+      rawList = rawData;
+    } else if (rawData is Map) {
+      final inner = rawData['data'] ?? rawData['statuses'];
+      if (inner is! List) return const {};
+      rawList = inner;
+    } else {
+      return const {};
+    }
+    return {
+      for (final item in rawList)
+        if (item is Map &&
+            item['clientMessageId'] != null &&
+            item['status'] != null)
+          item['clientMessageId'].toString(): item['status'].toString(),
+    };
   }
 
   @override

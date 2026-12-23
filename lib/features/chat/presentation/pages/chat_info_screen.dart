@@ -5,6 +5,7 @@ import '../bloc/chat_cubit.dart';
 import 'shared_media_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_constants.dart';
@@ -158,7 +159,9 @@ class _ChatInfoScreenState extends State<ChatInfoScreen> {
               radius: 46.resR,
               backgroundColor: AppColors.primary,
               backgroundImage: widget.chatData.avatarUrl.isNotEmpty
-                  ? CachedNetworkImageProvider(widget.chatData.avatarUrl)
+                  ? CachedNetworkImageProvider(
+                      UrlUtils.resolveMediaUrl(widget.chatData.avatarUrl),
+                    )
                   : null,
               child: widget.chatData.avatarUrl.isEmpty
                   ? Text(

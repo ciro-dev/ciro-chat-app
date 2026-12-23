@@ -44,11 +44,11 @@ class _ReelDescriptionState extends State<ReelDescription> {
   Widget build(BuildContext context) {
     if (widget.description.isEmpty) return const SizedBox.shrink();
 
-    final mentionByUsername = {
+    final mentionByCiroId = {
       for (final mention in widget.mentions)
-        mention.username.toLowerCase(): mention,
+        mention.ciroId.toLowerCase(): mention,
     };
-    final tokenPattern = RegExp(r'(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.]+)');
+    final tokenPattern = RegExp(r'(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_]+)');
     final spans = <InlineSpan>[];
     var lastEnd = 0;
     for (final match in tokenPattern.allMatches(widget.description)) {
@@ -70,8 +70,8 @@ class _ReelDescriptionState extends State<ReelDescription> {
           ),
         );
       } else {
-        final username = token.substring(1).toLowerCase();
-        final mention = mentionByUsername[username];
+        final ciroId = token.substring(1).toLowerCase();
+        final mention = mentionByCiroId[ciroId];
         if (mention != null) {
           spans.add(
             TextSpan(

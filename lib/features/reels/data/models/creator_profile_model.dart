@@ -15,7 +15,7 @@ class CreatorProfileModel extends CreatorProfile {
     required super.videos,
     required super.viewerFollowing,
     required super.isSelf,
-    super.username,
+    super.ciroId,
   });
 
   factory CreatorProfileModel.fromJson(Map<String, dynamic> json) {
@@ -45,7 +45,7 @@ class CreatorProfileModel extends CreatorProfile {
       }).toList(),
       viewerFollowing: viewer['following'] as bool? ?? false,
       isSelf: viewer['isSelf'] as bool? ?? false,
-      username: user['username'] as String? ?? '',
+      ciroId: user['ciroId'] as String? ?? '',
     );
   }
 }

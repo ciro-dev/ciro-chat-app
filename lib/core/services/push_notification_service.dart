@@ -65,6 +65,12 @@ class PushNotificationService {
   String? _lastToken;
   String? _localeOverride;
 
+  /// The FCM token this device last registered with the server. Unlike
+  /// `_lastToken` it is kept after [dispose], which deletes the token: the
+  /// logout that runs after it still has to name this device to the server.
+  String? get registeredDeviceToken => _registeredDeviceToken;
+  String? _registeredDeviceToken;
+
   static const String allowanceChannelId = 'allowance';
   static const String _allowancePayloadPrefix = 'allowance:';
   static const String fuelChannelId = 'fuel';
@@ -156,6 +162,17 @@ class PushNotificationService {
     await handleInitialNotification();
   }
 
+  /// Registers this device's push token again after the server deleted it.
+  /// Unlike [init] it adds no listeners.
+  Future<void> reregisterToken() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) await _registerToken(token);
+    } catch (e) {
+      debugPrint('[Push] Token re-registration failed: $e');
+    }
+  }
+
   Future<void> dispose() async {
     await _tokenRefreshSub?.cancel();
     await _foregroundSub?.cancel();
@@ -165,11 +182,9 @@ class PushNotificationService {
     _notificationTapSub = null;
     _lastToken = null;
 
-    try {
-      await _dioClient.dio.delete('/auth/device-token');
-    } on DioException catch (e) {
-      debugPrint('[Push] Token unregister failed: $e');
-    }
+    // No `DELETE /auth/device-token` here: it removes the push tokens of all
+    // the user's phones. Logout sends this phone's token in `/auth/logout`
+    // (registeredDeviceToken), which removes only that one.
 
     try {
       await FirebaseMessaging.instance.deleteToken();
@@ -254,6 +269,7 @@ class PushNotificationService {
 
   Future<void> _registerToken(String token) async {
     _lastToken = token;
+    _registeredDeviceToken = token;
     try {
       final platform = Platform.isIOS ? 'apns' : 'fcm';
       await _dioClient.dio.post(

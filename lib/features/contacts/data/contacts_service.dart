@@ -125,10 +125,7 @@ class ContactsService {
                 : (json['name'] ?? "Unknown"),
             lastMessage: 'Tap to start chatting',
             timestamp: DateTime.now(),
-            avatarUrl:
-                json['avatarUrl'] ??
-                json['profilePicture'] ??
-                'https://i.pravatar.cc/150?u=${json['id'] ?? json['_id']}',
+            avatarUrl: json['avatarUrl'] ?? json['profilePicture'] ?? '',
             isOnline: json['isOnline'] == true,
             phoneNumber: phoneFromApi,
           );

@@ -163,4 +163,123 @@ void main() {
       expect(result, equals(const Right(false)));
     });
   });
+
+  group('logout', () {
+    void stubRemoteLogout(Future<void> Function() answer) {
+      when(
+        () => mockRemoteDataSource.logout(
+          refreshToken: any(named: 'refreshToken'),
+          deviceToken: any(named: 'deviceToken'),
+        ),
+      ).thenAnswer((_) => answer());
+    }
+
+    setUp(() {
+      when(
+        () => mockLocalDataSource.getRefreshToken(),
+      ).thenAnswer((_) async => 'refresh-1');
+      when(() => mockLocalDataSource.deleteTokens()).thenAnswer((_) async {});
+    });
+
+    test('ends the server session before deleting the tokens', () async {
+      stubRemoteLogout(() async {});
+
+      final result = await repository.logout();
+
+      expect(result, equals(const Right(null)));
+      verifyInOrder([
+        () => mockRemoteDataSource.logout(
+          refreshToken: 'refresh-1',
+          deviceToken: any(named: 'deviceToken'),
+        ),
+        () => mockLocalDataSource.deleteTokens(),
+      ]);
+    });
+
+    test('still deletes the tokens when the server call fails', () async {
+      stubRemoteLogout(() async => throw Exception('offline'));
+
+      final result = await repository.logout();
+
+      expect(result, equals(const Right(null)));
+      verify(() => mockLocalDataSource.deleteTokens()).called(1);
+    });
+
+    test('skips the server call when there is no refresh token', () async {
+      when(
+        () => mockLocalDataSource.getRefreshToken(),
+      ).thenAnswer((_) async => null);
+
+      await repository.logout();
+
+      verifyNever(
+        () => mockRemoteDataSource.logout(
+          refreshToken: any(named: 'refreshToken'),
+          deviceToken: any(named: 'deviceToken'),
+        ),
+      );
+      verify(() => mockLocalDataSource.deleteTokens()).called(1);
+    });
+  });
+
+  group('verifyPhoneChange', () {
+    const newPhone = '+201012345678';
+    const response = {
+      'accessToken': 'at-2',
+      'refreshToken': 'rt-2',
+      'user': {'_id': 'u123'},
+    };
+
+    test('stores the new tokens, then the new number', () async {
+      when(
+        () => mockRemoteDataSource.verifyPhoneChange(
+          newPhoneNumber: newPhone,
+          code: '123456',
+          deviceToken: 'push-1',
+        ),
+      ).thenAnswer((_) async => response);
+      when(
+        () => mockLocalDataSource.saveTokens(
+          accessToken: any(named: 'accessToken'),
+          refreshToken: any(named: 'refreshToken'),
+        ),
+      ).thenAnswer((_) async {});
+      when(
+        () => mockLocalDataSource.saveUserPhone(any()),
+      ).thenAnswer((_) async {});
+
+      final result = await repository.verifyPhoneChange(
+        newPhoneNumber: newPhone,
+        code: '123456',
+        deviceToken: 'push-1',
+      );
+
+      expect(result.getOrElse((_) => const {}), response);
+      verifyInOrder([
+        () => mockLocalDataSource.saveTokens(
+          accessToken: 'at-2',
+          refreshToken: 'rt-2',
+        ),
+        () => mockLocalDataSource.saveUserPhone(newPhone),
+      ]);
+    });
+
+    test('changes nothing on the device when the server refuses', () async {
+      when(
+        () => mockRemoteDataSource.verifyPhoneChange(
+          newPhoneNumber: any(named: 'newPhoneNumber'),
+          code: any(named: 'code'),
+          deviceToken: any(named: 'deviceToken'),
+        ),
+      ).thenThrow(Exception('refused'));
+
+      final result = await repository.verifyPhoneChange(
+        newPhoneNumber: newPhone,
+        code: '000000',
+      );
+
+      expect(result.isLeft(), isTrue);
+      verifyZeroInteractions(mockLocalDataSource);
+    });
+  });
 }

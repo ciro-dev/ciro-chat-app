@@ -1,4 +1,5 @@
 import 'package:livekit_client/livekit_client.dart' show Room;
+import 'package:ciro_chat_app/core/routing/app_links.dart';
 import 'package:ciro_chat_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:ciro_chat_app/features/auth/presentation/bloc/auth_cubit.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
@@ -43,6 +44,13 @@ import '../../features/reels/presentation/pages/reel_capture_screen.dart';
 import '../../features/reels/presentation/pages/reels_feed_screen.dart';
 import '../../features/reels/presentation/pages/search_screen.dart';
 import '../../features/profile/presentation/pages/profile_main_screen.dart';
+import '../../features/profile/presentation/bloc/change_phone_cubit.dart';
+import '../../features/profile/presentation/bloc/notification_settings_cubit.dart';
+import '../../features/profile/presentation/bloc/privacy_cubit.dart';
+import '../../features/profile/presentation/bloc/profile_form_cubit.dart';
+import '../../features/profile/presentation/bloc/ciro_id_lookup_cubit.dart';
+import '../../features/profile/presentation/pages/ciro_id_scan_page.dart';
+import '../../features/profile/presentation/pages/profile_link_page.dart';
 import '../../features/profile/presentation/pages/qr_code_screen.dart';
 import '../../features/profile/presentation/pages/profile_info_screen.dart';
 import '../../features/profile/presentation/pages/appearance_screen.dart';
@@ -208,6 +216,11 @@ class AppRouterName {
   static const String reelUpload = '/reels/upload';
 
   static const String qrCode = '/profile/qr_code';
+  static const String scanCiroId = '/profile/qr_code/scan';
+  // What a user's QR code opens: `https://ciro.app/u/<ciroId>/<code>`.
+  static const String profileLink = '/u/:ciroId/:code';
+  static String profileLinkPath(String ciroId, String code) =>
+      '/u/$ciroId/$code';
   static const String profileInfo = '/profile/info';
   static const String appearance = '/profile/appearance';
   static const String chatThemePreview = '/profile/appearance/theme_preview';
@@ -474,6 +487,43 @@ Future<void> navigateToAllowanceNotification(Map<String, dynamic> data) async {
   appRouter.push(allowanceRouteFor(data, role));
 }
 
+/// Where the auth guard sends a user who opens [uri], or `null` to let them.
+///
+/// Compares `uri.path`: an https link has the host in `toString()`, and the
+/// auth page can carry a link target in its query.
+String? authRedirect(AuthState authState, Uri uri) {
+  final location = uri.path;
+  final isAuthRoute =
+      location == AppRouterName.auth ||
+      location.startsWith('${AppRouterName.auth}/');
+  final isSplash = location == AppRouterName.splash;
+
+  // ── RULE 1: Transient states — do NOT redirect ────────────────────────────
+  // AuthLoading fires during OTP send, token refresh, and initial boot.
+  // AuthInitial is the cold-start state before verifyAuthStatus() runs.
+  // Returning null keeps the user exactly where they are so loading spinners work.
+  if (authState is AuthInitial) {
+    // A link that starts the app skips the splash, the only place that runs
+    // verifyAuthStatus(). Go through it, then on to the link.
+    final link = linkLocation(uri);
+    return link == null ? null : withLinkTarget(AppRouterName.splash, link);
+  }
+  if (authState is AuthLoading) return null;
+
+  // ── RULE 2: Authenticated ─────────────────────────────────────────────────
+  // Eject from auth screens into the app; don't disturb any other screen.
+  // FR-043: a link opened while logged out completes the normal login flow
+  // first, then continues to its target.
+  if (authState is Authenticated) {
+    return isAuthRoute ? linkTargetOf(uri) ?? AppRouterName.profileInfo : null;
+  }
+
+  // ── RULE 3: Unauthenticated or AuthError ──────────────────────────────────
+  // Redirect to /auth only if not already there.
+  if (isAuthRoute || isSplash) return null;
+  return withLinkTarget(AppRouterName.auth, linkLocation(uri));
+}
+
 final GoRouter appRouter = GoRouter(
   navigatorKey: globalNavigatorKey,
   observers: [reelsRouteObserver, fuelRouteObserver],
@@ -488,52 +538,17 @@ final GoRouter appRouter = GoRouter(
     FlutterNativeSplash.remove();
 
     final authState = getIt<AuthCubit>().state;
-    final location = state.uri.toString();
-
-    final isAuthRoute =
-        location == AppRouterName.auth ||
-        location.startsWith('${AppRouterName.auth}/');
-    final isSplash = location == AppRouterName.splash;
-
-    // ── RULE 1: Transient states — do NOT redirect ────────────────────────────
-    // AuthLoading fires during OTP send, token refresh, and initial boot.
-    // AuthInitial is the cold-start state before verifyAuthStatus() runs.
-    // Returning null keeps the user exactly where they are so loading spinners work.
-    if (authState is AuthInitial || authState is AuthLoading) {
-      return null;
-    }
-
-    // ── RULE 2: Authenticated ─────────────────────────────────────────────────
-    // Eject from splash/auth screens into the app; don't disturb any other screen.
     if (authState is Authenticated) {
       await context.read<ChatCubit>().hydrateRooms();
-      if (isAuthRoute) {
-        // FR-043: a reel deep link opened while logged out completes the
-        // normal login flow first, then continues to the linked reel —
-        // restricted to /reels/ targets so this can't become an open redirect.
-        final target = state.uri.queryParameters['redirect'];
-        if (target != null && target.startsWith('/reels/')) return target;
-        return AppRouterName.profileInfo;
-      }
-      return null;
     }
-
-    // ── RULE 3: Unauthenticated or AuthError ──────────────────────────────────
-    // Redirect to /auth only if not already there.
-    if (!isAuthRoute && !isSplash) {
-      if (location.startsWith('/reels/')) {
-        return '${AppRouterName.auth}?redirect=${Uri.encodeComponent(location)}';
-      }
-      return AppRouterName.auth;
-    }
-    return null;
+    return authRedirect(authState, state.uri);
   },
   routes: [
     GoRoute(
       path: AppRouterName.splash,
       builder: (context, state) => BlocProvider.value(
         value: getIt<AuthCubit>(),
-        child: const SplashScreen(),
+        child: SplashScreen(linkTarget: linkTargetOf(state.uri)),
       ),
     ),
     GoRoute(
@@ -844,7 +859,7 @@ final GoRouter appRouter = GoRouter(
       path: AppRouterName.reelCapture,
       builder: (context, state) => const ReelCaptureScreen(),
     ),
-    // Deep-link entry point (FR-038/FR-040): `https://ciro.chat/reels/:id`.
+    // Deep-link entry point (FR-038/FR-040): `https://ciro.app/reels/:id`.
     GoRoute(
       path: AppRouterName.reelDeepLink,
       builder: (context, state) {
@@ -946,8 +961,29 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const QrCodeScreen(),
     ),
     GoRoute(
+      path: AppRouterName.scanCiroId,
+      builder: (context, state) => const CiroIdScanPage(),
+    ),
+    GoRoute(
+      path: AppRouterName.profileLink,
+      builder: (context, state) {
+        final ciroId = state.pathParameters['ciroId'] ?? '';
+        final code = state.pathParameters['code'] ?? '';
+        return BlocProvider(
+          // Links to two users share this route's page, so the key is what
+          // starts a new lookup.
+          key: ValueKey(state.uri.path),
+          create: (_) => getIt<CiroIdLookupCubit>()..find(ciroId, code),
+          child: ProfileLinkPage(ciroId: ciroId, code: code),
+        );
+      },
+    ),
+    GoRoute(
       path: AppRouterName.profileInfo,
-      builder: (context, state) => const ProfileInfoScreen(),
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ProfileFormCubit>(),
+        child: const ProfileInfoScreen(),
+      ),
     ),
     GoRoute(
       path: AppRouterName.appearance,
@@ -979,21 +1015,33 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRouterName.notifications,
-      builder: (context, state) => const NotificationScreen(),
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<NotificationSettingsCubit>()..load(),
+        child: const NotificationScreen(),
+      ),
     ),
     GoRoute(
       path: AppRouterName.privacy,
-      builder: (context, state) => const PrivacyScreen(),
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<PrivacyCubit>()..load(),
+        child: const PrivacyScreen(),
+      ),
     ),
     GoRoute(
       path: AppRouterName.changePhone,
-      builder: (context, state) => const ChangePhoneNumberScreen(),
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ChangePhoneCubit>(),
+        child: const ChangePhoneNumberScreen(),
+      ),
       routes: [
         GoRoute(
           path: AppRouterName.verifyNewPhone,
           builder: (context, state) {
             final phone = state.extra as String? ?? '';
-            return VerifyNewPhoneNumberScreen(phoneNumber: phone);
+            return BlocProvider(
+              create: (_) => getIt<ChangePhoneCubit>(),
+              child: VerifyNewPhoneNumberScreen(phoneNumber: phone),
+            );
           },
         ),
       ],

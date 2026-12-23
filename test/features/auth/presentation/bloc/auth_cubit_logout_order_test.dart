@@ -13,6 +13,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_dat
 import 'package:ciro_chat_app/features/family_allowance/data/datasources/allowance_local_data_source.dart';
 import 'package:ciro_chat_app/features/family_allowance/data/realtime/allowance_realtime_sync.dart';
 import 'package:ciro_chat_app/features/map/presentation/bloc/map_cubit.dart';
+import 'package:ciro_chat_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_feed_bloc.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_interaction_cubit.dart';
 import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.dart';
@@ -31,6 +32,8 @@ class MockChat extends Mock implements ChatCubit {}
 class MockCall extends Mock implements CallCubit {}
 
 class MockMap extends Mock implements MapCubit {}
+
+class MockProfile extends Mock implements ProfileCubit {}
 
 class MockReelsFeed extends Mock implements ReelsFeedBloc {}
 
@@ -95,6 +98,10 @@ void main() {
     when(
       () => call.reset(),
     ).thenAnswer((_) async => log.add('2 CallCubit.reset'));
+    final profile = register<ProfileCubit>(MockProfile()) as MockProfile;
+    when(
+      () => profile.reset(),
+    ).thenAnswer((_) => log.add('2a ProfileCubit.reset'));
     final map = register<MapCubit>(MockMap()) as MockMap;
     when(() => map.reset()).thenAnswer((_) async {});
     final feed = register<ReelsFeedBloc>(MockReelsFeed()) as MockReelsFeed;
@@ -191,6 +198,7 @@ void main() {
     'the realtime listeners and notification-action service are stopped before the socket disconnects',
     () async {
       await cubit.logOut();
+      expect(at('2a '), inInclusiveRange(0, at('3 ')));
       expect(at('2b '), lessThan(at('3 ')));
       expect(at('2c '), lessThan(at('3 ')));
     },

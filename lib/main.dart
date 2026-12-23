@@ -25,6 +25,7 @@ import 'features/status/presentation/bloc/status_cubit.dart';
 import 'features/video_call/presentation/bloc/call_cubit.dart';
 import 'features/call_recording/presentation/bloc/call_recording_cubit.dart';
 import 'features/map/presentation/bloc/map_cubit.dart';
+import 'package:ciro_chat_app/features/profile/presentation/bloc/profile_cubit.dart';
 
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
@@ -51,10 +52,11 @@ void main() async {
   // stream picks up and routes to the auth screen — no manual navigation
   // needed. Guarded against re-entrancy because logOut() is idempotent on
   // already-cleared state.
-  globalOnUnauthorizedRedirect = () {
+  globalOnUnauthorizedRedirect = ({String? reason}) async {
     final authCubit = getIt<AuthCubit>();
     if (authCubit.state is Unauthenticated) return;
-    authCubit.logOut();
+    await authCubit.logOut();
+    if (reason == 'phone_changed') _showPhoneChangedElsewhere();
   };
 
   runApp(
@@ -64,6 +66,19 @@ void main() async {
       fallbackLocale: const Locale('en'),
       startLocale: const Locale('en'),
       child: const MainApp(),
+    ),
+  );
+}
+
+/// The user changed the account's number on another phone, which signed this
+/// one out.
+void _showPhoneChangedElsewhere() {
+  final context = globalNavigatorKey.currentContext;
+  if (context == null) return;
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(
+      content: Text('profile_phone_changed_elsewhere'.tr()),
+      duration: const Duration(seconds: 6),
     ),
   );
 }
@@ -84,8 +99,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     // up; start the grace period now that nothing needs it.
     _callStateSub = getIt<CallCubit>().stream.listen((callState) {
       if ((callState is CallIdle || callState is CallEnded) &&
-          WidgetsBinding.instance.lifecycleState !=
-              AppLifecycleState.resumed) {
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         _scheduleBackgroundDisconnect();
       }
     });
@@ -120,6 +134,11 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden) {
       getIt<ChatCubit>().suspendDeliberateOpen();
+      // The socket stays up during the grace period below; this makes the
+      // server push the messages that arrive meanwhile.
+      getIt<SocketService>().setAppForeground(false);
+    } else if (state == AppLifecycleState.resumed) {
+      getIt<SocketService>().setAppForeground(true);
     }
 
     // T031: Do NOT stop screen share on paused/inactive — iOS Broadcast Extension
@@ -217,6 +236,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
               create: (_) => getIt<StatusCubit>()..loadRecentStatuses(),
             ),
             BlocProvider<MapCubit>(create: (_) => getIt<MapCubit>()),
+            BlocProvider<ProfileCubit>(create: (_) => getIt<ProfileCubit>()),
           ],
           // CallOverlay centralizes all call navigation via GoRouter so the
           // chat back-stack is preserved across incoming and outgoing calls.

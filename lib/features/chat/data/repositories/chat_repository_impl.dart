@@ -30,9 +30,6 @@ class ChatRepositoryImpl implements ChatRepository {
   }
 
   @override
-  Stream<Message> get messageStream => remoteDataSource.messageStream;
-
-  @override
   Future<Either<Failure, String>> createPrivateChatRoom(String targetUserId) {
     return remoteDataSource.createPrivateChatRoom(targetUserId);
   }

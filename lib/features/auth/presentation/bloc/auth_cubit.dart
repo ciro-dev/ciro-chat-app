@@ -18,6 +18,8 @@ import '../../../chat/data/datasources/chat_local_data_source.dart';
 import '../../../family_allowance/data/datasources/allowance_local_data_source.dart';
 import '../../../family_allowance/data/realtime/allowance_realtime_sync.dart';
 import '../../../ciro_fuel/data/datasources/fuel_local_data_source.dart';
+import '../../../profile/data/models/user_profile_model.dart';
+import '../../../profile/presentation/bloc/profile_cubit.dart';
 import '../../../reels/presentation/bloc/reels_feed_bloc.dart';
 import '../../../reels/presentation/bloc/reels_interaction_cubit.dart';
 import '../../../../core/network/socket_service.dart';
@@ -60,6 +62,7 @@ class AuthCubit extends Cubit<AuthState> {
 
           getIt<ChatCubit>().silentSyncContacts().ignore();
           getIt<PushNotificationService>().init().ignore();
+          getIt<ProfileCubit>().load().ignore();
           getIt<MapCubit>().refreshSession().ignore();
           getIt<AllowanceRealtimeSync>().start();
           getIt<NotificationActionService>().start().ignore();
@@ -82,15 +85,20 @@ class AuthCubit extends Cubit<AuthState> {
   /// app-restart path (`verifyAuthStatus`) emits a bare `Authenticated()`
   /// with no userData at all, so anything reading `state.userData` directly
   /// (e.g. a status draft's author name) sees null on every normal reopen,
-  /// not just right after a fresh login. The access token's `name` claim is
-  /// re-issued from the DB on every login/refresh (see backend
-  /// generateAuthResponse), so it's a reliable fallback either way.
+  /// not just right after a fresh login. The stored profile has the current
+  /// name. Until it is loaded once, the access token's `name` claim is the
+  /// fallback: it is re-issued from the DB on every login/refresh (see backend
+  /// generateAuthResponse), so it can lag behind a rename.
   Future<String?> getCurrentUserName() async {
     final currentState = state;
     if (currentState is Authenticated) {
       final fromState = currentState.userData?['name'] as String?;
       if (fromState != null && fromState.isNotEmpty) return fromState;
     }
+    final profile = UserProfileModel.tryDecode(
+      await _localDataSource.getUserProfile(),
+    );
+    if (profile != null && profile.name.isNotEmpty) return profile.name;
     final token = await _localDataSource.getAccessToken();
     if (token == null || token.isEmpty) return null;
     return _decodeJwtPayload(token)['name'] as String?;
@@ -167,6 +175,7 @@ class AuthCubit extends Cubit<AuthState> {
         debugPrint('[AuthCubit] Socket connected after OTP verification');
         getIt<ChatCubit>().silentSyncContacts().ignore();
         getIt<PushNotificationService>().init().ignore();
+        getIt<ProfileCubit>().load().ignore();
         getIt<MapCubit>().refreshSession().ignore();
         getIt<AllowanceRealtimeSync>().start();
         getIt<NotificationActionService>().start().ignore();
@@ -174,6 +183,29 @@ class AuthCubit extends Cubit<AuthState> {
 
       emit(Authenticated(userData: response));
     });
+  }
+
+  /// Moves this phone to the session that a phone-number change created.
+  /// [response] is the answer of `/auth/change-phone/verify`; its tokens and
+  /// the new number are already stored. [pushTokenKept] is false when the
+  /// request named no push token, so the server deleted this phone's.
+  Future<void> onPhoneChanged(
+    Map<String, dynamic> response, {
+    required bool pushTokenKept,
+  }) async {
+    // The open socket still identifies the user by the old number.
+    final token = await _localDataSource.getAccessToken() ?? '';
+    getIt<SocketService>()
+      ..disconnect()
+      ..connect(token);
+    if (!pushTokenKept) {
+      getIt<PushNotificationService>().reregisterToken().ignore();
+    }
+    // Group admin rights and "who is the other side of this chat" compare
+    // phone numbers, so the chat needs the new one before it reloads rooms.
+    await getIt<ChatCubit>().refreshCurrentUser();
+    emit(Authenticated(userData: response));
+    getIt<ProfileCubit>().load().ignore();
   }
 
   Future<void> logOut() async {
@@ -184,6 +216,7 @@ class AuthCubit extends Cubit<AuthState> {
       if (recCubit.state is RecordingActive) await recCubit.stop();
       getIt<ChatCubit>().reset();
       getIt<CallCubit>().reset();
+      getIt<ProfileCubit>().reset();
       await getIt<MapCubit>().reset();
       // 021-reels-video-feed: disposes the player pool (constitution V) and
       // clears likes/comments/shares/follows so the next login starts blank.

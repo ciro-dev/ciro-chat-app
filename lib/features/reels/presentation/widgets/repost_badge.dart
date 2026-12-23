@@ -75,7 +75,7 @@ class _RepostBadgeState extends State<RepostBadge> {
       top = [
         ReelReposter(
           id: _currentUserId ?? 'you',
-          username: '',
+          ciroId: '',
           name: 'You',
           avatarUrl: '',
         ),

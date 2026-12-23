@@ -14,9 +14,11 @@
 	     Requires apple-app-site-association hosted at
 	     https://ciro.chat/.well-known/apple-app-site-association — until that
 	     domain hosting exists, links resolve via the cirochat:// URL scheme
-	     registered in Info.plist instead. -->
+	     registered in Info.plist instead.
+	     ciro.app: profile links (a user's QR code) and new reel links. -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:ciro.app</string>
 		<string>applinks:ciro.chat</string>
 	</array>
 </dict>

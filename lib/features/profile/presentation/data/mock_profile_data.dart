@@ -1,33 +1,5 @@
 import 'package:flutter/material.dart';
 
-class UserProfile {
-  final String name;
-  final String bio;
-  final String ciroId;
-  final String avatarUrl;
-  final int completionPercentage;
-
-  const UserProfile({
-    required this.name,
-    required this.bio,
-    required this.ciroId,
-    required this.avatarUrl,
-    required this.completionPercentage,
-  });
-}
-
-class WalletInfo {
-  final String totalBalance;
-  final String currentBalance;
-  final String currency;
-
-  const WalletInfo({
-    required this.totalBalance,
-    required this.currentBalance,
-    required this.currency,
-  });
-}
-
 class ThemePreview {
   final String id;
   final String thumbnailPath;
@@ -55,20 +27,6 @@ class BackgroundOption {
 }
 
 class MockProfileData {
-  static const UserProfile currentUser = UserProfile(
-    name: 'Ahmed Mohamed',
-    bio: 'Living the moment',
-    ciroId: 'CIR123456',
-    avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026704d',
-    completionPercentage: 60,
-  );
-
-  static const WalletInfo currentWallet = WalletInfo(
-    totalBalance: '12,450.50',
-    currentBalance: '12,120.',
-    currency: 'SAR',
-  );
-
   static const List<ThemePreview> mockThemes = [
     ThemePreview(
       id: 'theme1',

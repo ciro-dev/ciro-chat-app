@@ -64,7 +64,7 @@ class MentionSuggestionsCubit extends Cubit<MentionSuggestionsState> {
     final matches = _followedUsers
         .where(
           (u) =>
-              u.username.toLowerCase().contains(lowerToken) ||
+              u.ciroId.toLowerCase().contains(lowerToken) ||
               u.name.toLowerCase().contains(lowerToken),
         )
         .toList();

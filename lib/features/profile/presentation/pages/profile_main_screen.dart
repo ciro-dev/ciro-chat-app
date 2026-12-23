@@ -1,23 +1,45 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/routing/app_router.dart';
-import '../data/mock_profile_data.dart';
-import '../widgets/wallet_card.dart';
+import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
+import '../bloc/profile_cubit.dart';
 import '../widgets/profile_completion_bar.dart';
+import '../widgets/profile_header.dart';
+import '../widgets/wallet_card.dart';
 
 class ProfileMainScreen extends StatelessWidget {
   const ProfileMainScreen({super.key});
 
   @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => getIt<ParentWalletCubit>()..start(),
+    child: const ProfileMainView(),
+  );
+}
+
+@visibleForTesting
+class ProfileMainView extends StatefulWidget {
+  const ProfileMainView({super.key});
+
+  @override
+  State<ProfileMainView> createState() => _ProfileMainViewState();
+}
+
+class _ProfileMainViewState extends State<ProfileMainView> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<ProfileCubit>().load();
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Explicitly subscribe to locale changes so the screen rebuilds immediately
     context.locale;
-
-    final user = MockProfileData.currentUser;
-    final wallet = MockProfileData.currentWallet;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -47,98 +69,7 @@ class ProfileMainScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // User Section
-            Row(
-              children: [
-                // Avatar
-                Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Colors.grey[200],
-                      backgroundImage: CachedNetworkImageProvider(
-                        user.avatarUrl,
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF4CAF50),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: const Icon(
-                          Icons.camera_alt,
-                          color: Colors.white,
-                          size: 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 16),
-                // User Details
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.name,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        user.bio,
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            'profile_ciro_id'.tr(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                          Text(
-                            user.ciroId,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF4CAF50),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.copy_outlined,
-                            size: 14,
-                            color: Colors.grey[600],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                // Edit Icon
-                IconButton(
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    color: Colors.black87,
-                    size: 28,
-                  ),
-                  onPressed: () {
-                    context.push(AppRouterName.profileInfo);
-                  },
-                ),
-              ],
-            ),
+            const ProfileHeader(),
             const SizedBox(height: 24),
 
             // Wallet Card
@@ -146,13 +77,22 @@ class ProfileMainScreen extends StatelessWidget {
               onTap: () {
                 context.push(AppRouterName.wallet);
               },
-              child: WalletCard(wallet: wallet),
+              child: BlocBuilder<ParentWalletCubit, ParentWalletState>(
+                builder: (context, state) => WalletCard(state: state),
+              ),
             ),
             const SizedBox(height: 16),
 
             // Profile Completion Bar
-            ProfileCompletionBar(percentage: user.completionPercentage),
-            const SizedBox(height: 16),
+            BlocSelector<ProfileCubit, ProfileState, int?>(
+              selector: (state) => state.profile?.completionPercentage,
+              builder: (context, percentage) => percentage == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: ProfileCompletionBar(percentage: percentage),
+                    ),
+            ),
 
             // Settings List
             _buildSettingsItem(
@@ -269,11 +209,12 @@ class ProfileMainScreen extends StatelessWidget {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.withAlpha(51), width: 1),
+          side: BorderSide(color: Colors.grey.withAlpha(51)),
         ),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(

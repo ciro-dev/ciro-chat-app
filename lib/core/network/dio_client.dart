@@ -11,7 +11,8 @@ import '../error/revocation_exception.dart';
 import '../services/token_refresh_service.dart';
 
 // Decoupled global callback to enforce redirect cleanly outside Dio's module graph
-void Function()? globalOnUnauthorizedRedirect;
+// `reason` is the server's, when it gave one (`phone_changed`, ...).
+void Function({String? reason})? globalOnUnauthorizedRedirect;
 
 @lazySingleton
 class DioClient {
@@ -47,7 +48,7 @@ class DioClient {
           // again here is what used to loop forever on a 401 the new token
           // can't fix.
           if (e.response?.statusCode == 401 &&
-              e.requestOptions.extra[_retriedKey] != true) {
+              e.requestOptions.extra[skipRefreshKey] != true) {
             try {
               final newAccess = await getIt<TokenRefreshService>()
                   .refreshTokens();
@@ -55,7 +56,10 @@ class DioClient {
               _reconnectSocketIfDropped(newAccess);
 
               e.requestOptions.headers['Authorization'] = 'Bearer $newAccess';
-              e.requestOptions.extra[_retriedKey] = true;
+              e.requestOptions.extra[skipRefreshKey] = true;
+              // A form can be sent only once; the first attempt used it up.
+              final body = e.requestOptions.data;
+              if (body is FormData) e.requestOptions.data = body.clone();
               try {
                 final retryResponse = await _dio.fetch(e.requestOptions);
                 return handler.resolve(retryResponse);
@@ -83,7 +87,9 @@ class DioClient {
     );
   }
 
-  static const _retriedKey = 'retried';
+  /// Set to true in a request's `extra` and a 401 on it is passed on without
+  /// a refresh. A retried request carries it, so it is never refreshed twice.
+  static const skipRefreshKey = 'retried';
 
   /// The token the socket was last reconnected with from here. Concurrent
   /// 401s share one refresh and so one token: only the first reconnects.

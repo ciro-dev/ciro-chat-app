@@ -10,8 +10,8 @@ import 'package:ciro_chat_app/features/reels/presentation/widgets/mention_sugges
 
 class MockReelsRepository extends Mock implements ReelsRepository {}
 
-const _sara = FollowedUser(id: 'u1', username: 'sara_films', name: 'Sara Adel');
-const _sam = FollowedUser(id: 'u2', username: 'sam99', name: 'Sam Nabil');
+const _sara = FollowedUser(id: 'u1', ciroId: 'sara_films', name: 'Sara Adel');
+const _sam = FollowedUser(id: 'u2', ciroId: 'sam99', name: 'Sam Nabil');
 
 void main() {
   late MockReelsRepository repository;
@@ -57,7 +57,7 @@ void main() {
     });
 
     testWidgets(
-      'typing @sa shows and narrows matches by username/name substring',
+      'typing @sa shows and narrows matches by ciroId/name substring',
       (tester) async {
         await pumpOverlay(tester);
 

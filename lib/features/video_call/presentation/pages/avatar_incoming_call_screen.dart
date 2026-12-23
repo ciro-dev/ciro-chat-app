@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/helpers/responsive.dart';
+import '../../../../core/utils/url_utils.dart';
 
 class AvatarIncomingCallScreen extends StatelessWidget {
   final String callerName;
@@ -85,7 +86,9 @@ class AvatarIncomingCallScreen extends StatelessWidget {
                                     backgroundColor: Colors.white24,
                                     backgroundImage: callerAvatarUrl.isNotEmpty
                                         ? CachedNetworkImageProvider(
-                                            callerAvatarUrl,
+                                            UrlUtils.resolveMediaUrl(
+                                              callerAvatarUrl,
+                                            ),
                                           )
                                         : null,
                                     child: callerAvatarUrl.isEmpty
@@ -168,7 +171,9 @@ class AvatarIncomingCallScreen extends StatelessWidget {
                           radius: 90.resR,
                           backgroundColor: AppColors.primary,
                           backgroundImage: callerAvatarUrl.isNotEmpty
-                              ? CachedNetworkImageProvider(callerAvatarUrl)
+                              ? CachedNetworkImageProvider(
+                                  UrlUtils.resolveMediaUrl(callerAvatarUrl),
+                                )
                               : null,
                           child: callerAvatarUrl.isEmpty
                               ? Text(
@@ -204,7 +209,9 @@ class AvatarIncomingCallScreen extends StatelessWidget {
                                   backgroundColor: Colors.black26,
                                   backgroundImage: callerAvatarUrl.isNotEmpty
                                       ? CachedNetworkImageProvider(
-                                          callerAvatarUrl,
+                                          UrlUtils.resolveMediaUrl(
+                                            callerAvatarUrl,
+                                          ),
                                         )
                                       : null,
                                   child: callerAvatarUrl.isEmpty

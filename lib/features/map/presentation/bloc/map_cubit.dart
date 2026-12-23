@@ -230,10 +230,12 @@ class MapCubit extends Cubit<MapState> {
       final existing = users[index];
       // Strictly-newer-wins: never let a stale frame regress fresher state.
       if (!update.lastUpdatedAt.isAfter(existing.lastUpdatedAt)) continue;
+      // Not `isOnline`: this broadcast is the same for every viewer, so the
+      // server sends false for anyone whose last seen isn't public, even to a
+      // contact who may see it. REST and the presence event decide it.
       users[index] = existing.copyWith(
         latitude: update.latitude,
         longitude: update.longitude,
-        isOnline: update.isOnline,
         lastUpdatedAt: update.lastUpdatedAt,
       );
       changed = true;
@@ -265,6 +267,7 @@ class MapCubit extends Cubit<MapState> {
           name: _resolveDisplayName(fromRest),
           phoneNumber: fromRest.phoneNumber,
           avatarUrl: fromRest.avatarUrl,
+          isOnline: fromRest.isOnline,
         );
       }).toList();
       if (!changed) return;

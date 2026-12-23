@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/network/dio_client.dart';
@@ -5,6 +6,23 @@ import '../../../../core/network/dio_client.dart';
 abstract class AuthRemoteDataSource {
   Future<void> sendOtp(String phoneNumber);
   Future<Map<String, dynamic>> verifyOtp(String phoneNumber, String code);
+
+  /// Ends this device's session on the server: revokes [refreshToken], closes
+  /// the session's sockets and drops [deviceToken]'s push registration.
+  Future<void> logout({required String refreshToken, String? deviceToken});
+
+  /// Sends a code to [newPhoneNumber], the number the signed-in user wants to
+  /// move the account to.
+  Future<void> sendPhoneChangeOtp(String newPhoneNumber);
+
+  /// Moves the account to [newPhoneNumber]. Returns the same shape as
+  /// [verifyOtp]: the old tokens stop working. The server keeps only
+  /// [deviceToken]'s push registration.
+  Future<Map<String, dynamic>> verifyPhoneChange({
+    required String newPhoneNumber,
+    required String code,
+    String? deviceToken,
+  });
 }
 
 @LazySingleton(as: AuthRemoteDataSource)
@@ -31,5 +49,49 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       data: {'phoneNumber': phoneNumber, 'code': code},
     );
     return response.data['data'] as Map<String, dynamic>;
+  }
+
+  @override
+  Future<void> logout({
+    required String refreshToken,
+    String? deviceToken,
+  }) async {
+    await _dioClient.dio.post(
+      '/auth/logout',
+      data: {
+        'refreshToken': refreshToken,
+        if (deviceToken != null && deviceToken.isNotEmpty)
+          'deviceToken': deviceToken,
+      },
+      // No refresh on a 401: it would rotate the refresh token sent above,
+      // and a revoked session would start a second logout.
+      options: Options(extra: {DioClient.skipRefreshKey: true}),
+    );
+  }
+
+  @override
+  Future<void> sendPhoneChangeOtp(String newPhoneNumber) async {
+    await _dioClient.dio.post(
+      '/auth/change-phone/send-otp',
+      data: {'newPhoneNumber': newPhoneNumber},
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyPhoneChange({
+    required String newPhoneNumber,
+    required String code,
+    String? deviceToken,
+  }) async {
+    final response = await _dioClient.dio.post(
+      '/auth/change-phone/verify',
+      data: {
+        'newPhoneNumber': newPhoneNumber,
+        'code': code,
+        if (deviceToken != null && deviceToken.isNotEmpty)
+          'deviceToken': deviceToken,
+      },
+    );
+    return Map<String, dynamic>.from(response.data['data'] as Map);
   }
 }

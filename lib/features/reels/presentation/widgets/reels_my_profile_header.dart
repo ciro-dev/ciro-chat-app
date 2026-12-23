@@ -4,7 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/features/auth/data/datasources/auth_local_data_source.dart';
-import 'package:ciro_chat_app/features/reels/presentation/bloc/creator_profile_cubit.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
+import 'package:ciro_chat_app/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:ciro_chat_app/features/reels/presentation/pages/creator_profile_screen.dart';
 
 /// Floating header for the main (tab-embedded, unscoped) Reels feed: the
@@ -21,7 +22,6 @@ class ReelsMyProfileHeader extends StatefulWidget {
 
 class _ReelsMyProfileHeaderState extends State<ReelsMyProfileHeader> {
   String? _userId;
-  CreatorProfileCubit? _cubit;
 
   @override
   void initState() {
@@ -32,17 +32,7 @@ class _ReelsMyProfileHeaderState extends State<ReelsMyProfileHeader> {
   Future<void> _load() async {
     final userId = await getIt<AuthLocalDataSource>().getUserId();
     if (!mounted || userId == null || userId.isEmpty) return;
-    final cubit = getIt<CreatorProfileCubit>()..load(userId);
-    setState(() {
-      _userId = userId;
-      _cubit = cubit;
-    });
-  }
-
-  @override
-  void dispose() {
-    _cubit?.close();
-    super.dispose();
+    setState(() => _userId = userId);
   }
 
   void _openMyProfile() {
@@ -57,20 +47,16 @@ class _ReelsMyProfileHeaderState extends State<ReelsMyProfileHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = _cubit;
     return Row(
       mainAxisSize: MainAxisSize.max,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         GestureDetector(
           onTap: _userId == null ? null : _openMyProfile,
-          child: cubit == null
-              ? const _MyAvatar(avatarUrl: '')
-              : BlocBuilder<CreatorProfileCubit, CreatorProfileState>(
-                  bloc: cubit,
-                  builder: (context, state) =>
-                      _MyAvatar(avatarUrl: state.profile?.avatarUrl ?? ''),
-                ),
+          child: BlocSelector<ProfileCubit, ProfileState, String>(
+            selector: (state) => state.profile?.avatarUrl ?? '',
+            builder: (context, avatarUrl) => _MyAvatar(avatarUrl: avatarUrl),
+          ),
         ),
         // FR-057: opens Search — reels by hashtag, users by name (US9).
         GestureDetector(
@@ -94,7 +80,7 @@ class _MyAvatar extends StatelessWidget {
       backgroundColor: Colors.grey.shade800,
       backgroundImage: avatarUrl.isEmpty
           ? null
-          : CachedNetworkImageProvider(avatarUrl),
+          : CachedNetworkImageProvider(UrlUtils.resolveMediaUrl(avatarUrl)),
       child: avatarUrl.isEmpty
           ? const Icon(Icons.person, color: Colors.white70, size: 18)
           : null,

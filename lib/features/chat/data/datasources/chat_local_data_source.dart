@@ -106,6 +106,10 @@ abstract class ChatLocalDataSource {
 
   Future<void> updateUserOnlineStatus(String userId, bool isOnline);
 
+  /// Marks every room offline. The stored state is only as good as the last
+  /// `userStatus` event, so it is unknown after a restart or a lost connection.
+  Future<void> clearOnlineStatuses();
+
   /// Exposes the underlying SQLite [Database] instance for use by other
   /// datasources that share the same DB file (e.g., RecordingsLocalDataSource).
   Database? get database;
@@ -940,6 +944,16 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
       return Message.fromMap(maps.first);
     }
     return null;
+  }
+
+  @override
+  Future<void> clearOnlineStatuses() async {
+    final db = _db;
+    if (db == null) return;
+    final changed = await db.update('rooms', {
+      'isOnline': 0,
+    }, where: 'isOnline = 1');
+    if (changed > 0) await _dispatchRecentChatsUpdate();
   }
 
   // ── saveRoom ────────────────────────────────────────────────────────────────

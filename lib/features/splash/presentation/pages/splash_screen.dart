@@ -1,4 +1,5 @@
 import 'package:ciro_chat_app/features/auth/presentation/bloc/auth_cubit.dart';
+import 'package:ciro_chat_app/core/routing/app_links.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,7 +8,10 @@ import '../../../../core/theme/app_logo.dart';
 import '../../../../features/chat/presentation/bloc/chat_cubit.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.linkTarget});
+
+  /// The link that opened the app, to go to instead of the home page.
+  final String? linkTarget;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -40,9 +44,9 @@ class _SplashScreenState extends State<SplashScreen>
       if (!mounted) return;
       if (isAuth) {
         await context.read<ChatCubit>().hydrateRooms();
-        if (mounted) context.go(AppRouterName.home);
+        if (mounted) context.go(widget.linkTarget ?? AppRouterName.home);
       } else {
-        context.go(AppRouterName.auth);
+        context.go(withLinkTarget(AppRouterName.auth, widget.linkTarget));
       }
     });
   }

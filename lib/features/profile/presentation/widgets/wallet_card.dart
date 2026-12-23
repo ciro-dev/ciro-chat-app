@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
-import '../data/mock_profile_data.dart';
 
+import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
+import '../../../family_allowance/presentation/widgets/allowance_error_text.dart';
+import '../../../family_allowance/presentation/widgets/money_text.dart';
+
+/// The user's Ciro wallet balance. Offline it keeps showing the last known one.
 class WalletCard extends StatefulWidget {
-  final WalletInfo wallet;
+  final ParentWalletState state;
 
-  const WalletCard({super.key, required this.wallet});
+  const WalletCard({super.key, required this.state});
 
   @override
   State<WalletCard> createState() => _WalletCardState();
@@ -43,47 +47,11 @@ class _WalletCardState extends State<WalletCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'profile_total_balance'.tr(),
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      _isVisible ? '12,450' : '***',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (_isVisible)
-                      const Text(
-                        '.50 SAR',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
                   'profile_current_balance'.tr(),
                   style: const TextStyle(color: Colors.white, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  _isVisible ? '12,120. SAR' : '***',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                _buildAmount(context),
               ],
             ),
           ),
@@ -96,6 +64,45 @@ class _WalletCardState extends State<WalletCard> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAmount(BuildContext context) {
+    final wallet = widget.state.wallet;
+    if (wallet == null) {
+      if (!widget.state.loaded) {
+        return const SizedBox(
+          height: 24,
+          width: 24,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
+        );
+      }
+      return Text(
+        allowanceErrorMessage(widget.state.errorCode),
+        style: const TextStyle(color: Colors.white, fontSize: 14),
+      );
+    }
+    // Scaled down, never cut off: a balance must always read in full.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(
+        _isVisible
+            ? formatMoney(
+                wallet.balance,
+                context.locale.toString(),
+                currency: 'allowance.currency'.tr(),
+              )
+            : '***',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

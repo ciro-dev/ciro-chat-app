@@ -11,7 +11,7 @@ class ReelCreatorModel extends ReelCreator {
     required super.name,
     required super.avatarUrl,
     required super.viewerFollowing,
-    super.username,
+    super.ciroId,
   });
 
   factory ReelCreatorModel.fromJson(Map<String, dynamic> json) {
@@ -20,7 +20,7 @@ class ReelCreatorModel extends ReelCreator {
       name: json['name'] as String? ?? '',
       avatarUrl: UrlUtils.resolveMediaUrl(json['avatarUrl'] as String?),
       viewerFollowing: json['viewerFollowing'] as bool? ?? false,
-      username: json['username'] as String? ?? '',
+      ciroId: json['ciroId'] as String? ?? '',
     );
   }
 }
@@ -28,7 +28,7 @@ class ReelCreatorModel extends ReelCreator {
 ReelMention _mentionFromJson(Map<String, dynamic> json) {
   return ReelMention(
     userId: json['userId'] as String? ?? '',
-    username: json['username'] as String? ?? '',
+    ciroId: json['ciroId'] as String? ?? '',
   );
 }
 
@@ -38,7 +38,7 @@ ReelReposter? _repostedByFromJson(dynamic raw) {
   final json = raw.cast<String, dynamic>();
   return ReelReposter(
     id: json['id'] as String? ?? '',
-    username: json['username'] as String? ?? '',
+    ciroId: json['ciroId'] as String? ?? '',
     name: json['name'] as String? ?? '',
     avatarUrl: UrlUtils.resolveMediaUrl(json['avatarUrl'] as String?),
   );

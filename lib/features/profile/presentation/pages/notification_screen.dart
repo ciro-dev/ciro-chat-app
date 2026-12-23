@@ -1,20 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
-class NotificationScreen extends StatefulWidget {
+import '../../domain/entities/notification_settings.dart';
+import '../bloc/notification_settings_cubit.dart';
+import '../widgets/profile_failure_text.dart';
+
+class NotificationScreen extends StatelessWidget {
   const NotificationScreen({super.key});
 
-  @override
-  State<NotificationScreen> createState() => _NotificationScreenState();
-}
+  static String _titleKey(NotificationSwitch key) => switch (key) {
+    NotificationSwitch.messages => 'notif_message',
+    NotificationSwitch.calls => 'notif_call',
+    NotificationSwitch.status => 'notif_status',
+    NotificationSwitch.app => 'notif_app',
+  };
 
-class _NotificationScreenState extends State<NotificationScreen> {
-  bool messageNotification = true;
-  bool callNotification = true;
-  bool statusNotification = true;
-  bool appNotification = true;
-  bool vibrate = true;
+  Future<void> _change(
+    BuildContext context,
+    NotificationSwitch key,
+    bool value,
+  ) async {
+    final failure = await context.read<NotificationSettingsCubit>().change(
+      key,
+      value,
+    );
+    if (failure == null || !context.mounted) return;
+    showProfileMessage(context, profileFailureText(failure));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,35 +52,36 @@ class _NotificationScreenState extends State<NotificationScreen> {
           onPressed: () => context.pop(),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        children: [
-          _buildToggleItem(
-            'notif_message'.tr(),
-            messageNotification,
-            (val) => setState(() => messageNotification = val),
-          ),
-          _buildToggleItem(
-            'notif_call'.tr(),
-            callNotification,
-            (val) => setState(() => callNotification = val),
-          ),
-          _buildToggleItem(
-            'notif_status'.tr(),
-            statusNotification,
-            (val) => setState(() => statusNotification = val),
-          ),
-          _buildToggleItem(
-            'notif_app'.tr(),
-            appNotification,
-            (val) => setState(() => appNotification = val),
-          ),
-          _buildToggleItem(
-            'notif_vibrate'.tr(),
-            vibrate,
-            (val) => setState(() => vibrate = val),
-          ),
-        ],
+      body: BlocBuilder<NotificationSettingsCubit, NotificationSettingsState>(
+        builder: (context, state) {
+          final cubit = context.read<NotificationSettingsCubit>();
+          final settings = state.settings;
+          if (settings == null) {
+            final failure = state.failure;
+            return failure == null
+                ? const ProfileLoading()
+                : ProfileLoadError(failure: failure, onRetry: cubit.load);
+          }
+          return ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 16.0,
+            ),
+            children: [
+              for (final key in NotificationSwitch.values)
+                _buildToggleItem(
+                  _titleKey(key).tr(),
+                  settings.of(key),
+                  (value) => _change(context, key, value),
+                ),
+              _buildToggleItem(
+                'notif_vibrate'.tr(),
+                state.vibrate,
+                cubit.setVibrate,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -78,11 +93,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
   ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.withOpacity(0.15), width: 1),
+          side: BorderSide(color: Colors.grey.withOpacity(0.15)),
         ),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(

@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel_creator.dart';
 
-/// Avatar + username overlaid on the video (FR-022). Purely presentational —
+/// Avatar + ciroId overlaid on the video (FR-022). Purely presentational —
 /// a `const`-friendly leaf widget that never touches feed or interaction
 /// state directly; navigation to the Creator Profile screen is wired by the
 /// caller (US4) via [onTap].

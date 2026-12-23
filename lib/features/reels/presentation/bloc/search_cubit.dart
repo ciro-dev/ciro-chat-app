@@ -39,7 +39,7 @@ class SearchState extends Equatable {
   List<Object?> get props => [status, query, videos, users];
 }
 
-/// FR-057: searches reels by hashtag substring and users by name/username
+/// FR-057: searches reels by hashtag substring and users by name/ciroId
 /// substring in parallel. Debounced 350 ms; stale responses (superseded by a
 /// newer query before they return) are dropped via a query token.
 @injectable

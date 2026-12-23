@@ -319,6 +319,48 @@ void main() {
     );
 
     blocTest<MapCubit, MapState>(
+      'a location update never decides who is online: it is the same for every '
+      'viewer, so the server sends false for a last seen that is not public',
+      build: () {
+        when(() => mockRepository.getVisibleUsers()).thenAnswer(
+          (_) async => Right([
+            _user('u1', updatedAt: DateTime(2026, 1, 1)),
+            _user('u2', isOnline: false, updatedAt: DateTime(2026, 1, 1)),
+          ]),
+        );
+        return buildCubit();
+      },
+      act: (cubit) async {
+        await Future<void>.delayed(_settleInit);
+        when(() => mockRepository.getVisibleUsers()).thenAnswer(
+          (_) async => Right([_user('newcomer', updatedAt: DateTime(2026))]),
+        );
+        locationController.add([
+          for (final (id, isOnline) in [
+            ('u1', false),
+            ('u2', true),
+            ('newcomer', false),
+          ])
+            LocationUpdate(
+              userId: id,
+              longitude: 9,
+              latitude: 9,
+              isOnline: isOnline,
+              lastUpdatedAt: DateTime(2026, 1, 2),
+            ),
+        ]);
+        await Future<void>.delayed(_settleInit);
+      },
+      verify: (cubit) {
+        final online = {
+          for (final user in cubit.state.allUsers) user.id: user.isOnline,
+        };
+        expect(online, {'u1': true, 'u2': false, 'newcomer': true});
+        expect(cubit.state.allUsers.first.latitude, 9);
+      },
+    );
+
+    blocTest<MapCubit, MapState>(
       'presence update flips isOnline for an existing authorized user only',
       build: () {
         when(

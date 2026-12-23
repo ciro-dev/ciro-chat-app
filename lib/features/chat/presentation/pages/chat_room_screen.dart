@@ -73,12 +73,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     // FR-022: the server refused a delete for everyone; the message is back.
     _deleteFailedSub = cubit.messageDeleteFailures.listen((reason) {
       if (!mounted) return;
-      final text = reason.isEmpty
-          ? 'chat_delete_failed'.tr()
-          : '${'chat_delete_failed'.tr()}: $reason';
+      // Server reasons are codes, never shown as is.
+      final key = switch (reason) {
+        'not_allowed' => 'chat_delete_not_allowed',
+        ChatCubit.deleteFailedNoConnection => 'chat_delete_no_connection',
+        _ => 'chat_delete_failed',
+      };
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(text)));
+      ).showSnackBar(SnackBar(content: Text(key.tr())));
     });
 
     // FR-018: Listen for scroll-to-top (older messages) in reversed ListView.

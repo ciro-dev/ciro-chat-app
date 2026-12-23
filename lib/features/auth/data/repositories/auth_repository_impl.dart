@@ -1,7 +1,11 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_data_source.dart';
 import '../datasources/auth_local_data_source.dart';
@@ -62,13 +66,44 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
+  /// Logout must not wait long on the network.
+  static const _serverLogoutTimeout = Duration(seconds: 5);
+
   @override
   Future<Either<Failure, void>> logout() async {
     try {
+      // Before deleteTokens(): the request sends the refresh token.
+      await _endServerSession();
       await _localDataSource.deleteTokens();
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure(e.toString()));
+    }
+  }
+
+  /// Revokes this device's session on the server, which also closes its
+  /// sockets. Without it the session and its refresh token stay valid after
+  /// logout. Best effort: errors and timeouts are ignored.
+  Future<void> _endServerSession() async {
+    try {
+      final refreshToken = await _localDataSource.getRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) return;
+      await _remoteDataSource
+          .logout(refreshToken: refreshToken, deviceToken: _deviceToken())
+          .timeout(_serverLogoutTimeout);
+    } catch (e) {
+      debugPrint('[AuthRepository] Server logout failed (ignored): $e');
+    }
+  }
+
+  /// This device's push token. Read from PushNotificationService because the
+  /// logout teardown has already deleted it from FCM by now.
+  String? _deviceToken() {
+    try {
+      if (!getIt.isRegistered<PushNotificationService>()) return null;
+      return getIt<PushNotificationService>().registeredDeviceToken;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -81,6 +116,47 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(isAuthenticated);
     } catch (e) {
       return Left(CacheFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> sendPhoneChangeOtp(
+    String newPhoneNumber,
+  ) async {
+    try {
+      await _remoteDataSource.sendPhoneChangeOtp(newPhoneNumber);
+      return const Right(null);
+    } on DioException catch (e) {
+      return Left(ServerFailure.fromDioException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> verifyPhoneChange({
+    required String newPhoneNumber,
+    required String code,
+    String? deviceToken,
+  }) async {
+    try {
+      final response = await _remoteDataSource.verifyPhoneChange(
+        newPhoneNumber: newPhoneNumber,
+        code: code,
+        deviceToken: deviceToken,
+      );
+      // Tokens first: the stored refresh token died with the change, and a
+      // refresh with it would log the user out.
+      await _localDataSource.saveTokens(
+        accessToken: response['accessToken'] as String,
+        refreshToken: response['refreshToken'] as String,
+      );
+      await _localDataSource.saveUserPhone(newPhoneNumber);
+      return Right(response);
+    } on DioException catch (e) {
+      return Left(ServerFailure.fromDioException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
     }
   }
 }

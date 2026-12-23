@@ -9,7 +9,7 @@ import 'package:ciro_chat_app/features/reels/domain/entities/search_user.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/search_cubit.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/search_results_skeleton.dart';
 
-/// FR-057–059: search reels by hashtag substring and users by name/username
+/// FR-057–059: search reels by hashtag substring and users by name/ciroId
 /// substring — both groups shown side by side, block-filtered server-side.
 class ReelsSearchScreen extends StatelessWidget {
   const ReelsSearchScreen({super.key});
@@ -118,7 +118,7 @@ class _UserTile extends StatelessWidget {
         child: user.avatarUrl.isEmpty ? const Icon(Icons.person) : null,
       ),
       title: Text(user.name),
-      subtitle: user.username.isEmpty ? null : Text('@${user.username}'),
+      subtitle: user.ciroId.isEmpty ? null : Text('@${user.ciroId}'),
       onTap: () => context.push('/reels/profile/${user.id}'),
     );
   }

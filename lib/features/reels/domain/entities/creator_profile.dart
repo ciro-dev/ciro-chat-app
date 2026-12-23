@@ -13,7 +13,7 @@ class CreatorProfile extends Equatable {
     required this.videos,
     required this.viewerFollowing,
     required this.isSelf,
-    this.username = '',
+    this.ciroId = '',
   });
 
   final String id;
@@ -26,7 +26,7 @@ class CreatorProfile extends Equatable {
   final List<ReelThumb> videos;
   final bool viewerFollowing;
   final bool isSelf;
-  final String username;
+  final String ciroId;
 
   CreatorProfile copyWith({
     bool? viewerFollowing,
@@ -43,7 +43,7 @@ class CreatorProfile extends Equatable {
     videos: videos ?? this.videos,
     viewerFollowing: viewerFollowing ?? this.viewerFollowing,
     isSelf: isSelf,
-    username: username,
+    ciroId: ciroId,
   );
 
   @override
@@ -58,6 +58,6 @@ class CreatorProfile extends Equatable {
     videos,
     viewerFollowing,
     isSelf,
-    username,
+    ciroId,
   ];
 }

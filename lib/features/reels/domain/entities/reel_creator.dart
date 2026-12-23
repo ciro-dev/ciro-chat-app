@@ -6,23 +6,23 @@ class ReelCreator extends Equatable {
     required this.name,
     required this.avatarUrl,
     required this.viewerFollowing,
-    this.username = '',
+    this.ciroId = '',
   });
 
   final String id;
   final String name;
   final String avatarUrl;
   final bool viewerFollowing;
-  final String username;
+  final String ciroId;
 
   ReelCreator copyWith({bool? viewerFollowing}) => ReelCreator(
     id: id,
     name: name,
     avatarUrl: avatarUrl,
     viewerFollowing: viewerFollowing ?? this.viewerFollowing,
-    username: username,
+    ciroId: ciroId,
   );
 
   @override
-  List<Object?> get props => [id, name, avatarUrl, viewerFollowing, username];
+  List<Object?> get props => [id, name, avatarUrl, viewerFollowing, ciroId];
 }

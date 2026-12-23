@@ -69,7 +69,7 @@ class _MentionSuggestionsOverlayState extends State<MentionSuggestionsOverlay> {
     final match = _mentionTokenPattern.firstMatch(beforeCursor);
     if (match == null) return;
 
-    final replacement = '@${user.username} ';
+    final replacement = '@${user.ciroId} ';
     final newText = text.replaceRange(
       match.start,
       selection.start,
@@ -169,7 +169,7 @@ class _SuggestionsPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    '@${user.username}',
+                    '@${user.ciroId}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

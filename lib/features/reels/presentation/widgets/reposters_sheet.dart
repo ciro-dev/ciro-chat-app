@@ -158,10 +158,10 @@ class _RepostersSheetState extends State<_RepostersSheet> {
                 : null,
           ),
           title: Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: user.username.isEmpty
+          subtitle: user.ciroId.isEmpty
               ? null
               : Text(
-                  '@${user.username}',
+                  '@${user.ciroId}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

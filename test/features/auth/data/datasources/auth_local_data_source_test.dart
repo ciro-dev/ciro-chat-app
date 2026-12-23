@@ -68,6 +68,7 @@ void main() {
       verify(() => mockStorage.delete(key: 'userPhone')).called(1);
       verify(() => mockStorage.delete(key: 'userId')).called(1);
       verify(() => mockStorage.delete(key: 'isLoggedIn')).called(1);
+      verify(() => mockStorage.delete(key: 'userProfile')).called(1);
     });
   });
 

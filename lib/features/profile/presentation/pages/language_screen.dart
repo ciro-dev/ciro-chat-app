@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/services/push_notification_service.dart';
+import '../bloc/profile_cubit.dart';
 
 class LanguageScreen extends StatefulWidget {
   const LanguageScreen({super.key});
@@ -55,6 +57,10 @@ class _LanguageScreenState extends State<LanguageScreen> {
               context.setLocale(Locale(lang['code']!));
               getIt<PushNotificationService>()
                   .updateLocale(lang['code']!)
+                  .ignore();
+              context
+                  .read<ProfileCubit>()
+                  .updateLanguage(lang['code']!)
                   .ignore();
             },
             child: Padding(

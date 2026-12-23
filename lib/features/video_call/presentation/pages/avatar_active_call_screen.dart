@@ -5,6 +5,7 @@ import 'dart:ui';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/helpers/responsive.dart';
+import '../../../../core/utils/url_utils.dart';
 
 class AvatarActiveCallScreen extends StatelessWidget {
   final String remoteName;
@@ -127,7 +128,9 @@ class AvatarActiveCallScreen extends StatelessWidget {
                           radius: 20.resR,
                           backgroundColor: Colors.transparent,
                           backgroundImage: remoteAvatarUrl.isNotEmpty
-                              ? CachedNetworkImageProvider(remoteAvatarUrl)
+                              ? CachedNetworkImageProvider(
+                                  UrlUtils.resolveMediaUrl(remoteAvatarUrl),
+                                )
                               : null,
                           child: remoteAvatarUrl.isEmpty
                               ? Text(
@@ -174,7 +177,9 @@ class AvatarActiveCallScreen extends StatelessWidget {
                   radius: 35.resR,
                   backgroundColor: Colors.black12,
                   backgroundImage: localAvatarUrl.isNotEmpty
-                      ? CachedNetworkImageProvider(localAvatarUrl)
+                      ? CachedNetworkImageProvider(
+                          UrlUtils.resolveMediaUrl(localAvatarUrl),
+                        )
                       : null,
                   child: localAvatarUrl.isEmpty
                       ? Text(
@@ -204,7 +209,9 @@ class AvatarActiveCallScreen extends StatelessWidget {
                   radius: 110.resR,
                   backgroundColor: Colors.transparent,
                   backgroundImage: remoteAvatarUrl.isNotEmpty
-                      ? CachedNetworkImageProvider(remoteAvatarUrl)
+                      ? CachedNetworkImageProvider(
+                          UrlUtils.resolveMediaUrl(remoteAvatarUrl),
+                        )
                       : null,
                   child: remoteAvatarUrl.isEmpty
                       ? Text(

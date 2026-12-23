@@ -326,6 +326,10 @@ class CallCubit extends Cubit<CallState> {
           break;
         case CallKitEnd():
           final s = state;
+          // Our own endAllCalls() (the call ended or was answered on another
+          // phone) fires this too. Sending `endCall` then would make the
+          // server end the call this user's other phone just answered.
+          if (s is CallIdle || s is CallEnded) break;
           if (s is CallActive && s.isGroupCall) {
             leaveGroupCall();
           } else {
@@ -511,6 +515,18 @@ class CallCubit extends Cubit<CallState> {
     // whether the call is over.
     _socketService.onCallEnded = (data) {
       final s = state;
+      // Another of this user's phones answered or declined (B7). Stop ringing
+      // quietly: no "call ended" screen and no missed-call entry.
+      final reason = data['reason'];
+      if (reason == 'answered_elsewhere' || reason == 'declined_elsewhere') {
+        if (s is CallActive) return;
+        _stopRinging();
+        _ctx?.recorded = true;
+        _ctx = null;
+        _endNativeCall();
+        if (s is! CallIdle) emit(const CallIdle());
+        return;
+      }
       // Only relevant to 1:1 calls; group teardown is driven by participantLeft.
       if (s is CallActive && s.isGroupCall) return;
       if (s is CallIdle || s is CallEnded) return;

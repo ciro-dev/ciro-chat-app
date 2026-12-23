@@ -78,19 +78,23 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
 
-            <!-- 021-reels-video-feed: reel deep links (FR-038/FR-039).
-                 autoVerify requires assetlinks.json hosted at
-                 https://ciro.chat/.well-known/assetlinks.json — until that
-                 domain hosting exists, use the cirochat:// scheme below for
+            <!-- Reel links (021-reels-video-feed, FR-038/FR-039) and profile
+                 links (a user's QR code). autoVerify requires assetlinks.json
+                 hosted at https://ciro.app/.well-known/assetlinks.json — until
+                 that domain hosting exists, use the cirochat:// scheme below for
                  local testing. go_router matches routes on Uri.path alone,
                  so use the empty-authority form so the path lines up with
                  the registered `/reels/:id` route:
-                 adb shell am start -a android.intent.action.VIEW -d "cirochat:///reels/reel-1" -->
+                 adb shell am start -a android.intent.action.VIEW -d "cirochat:///reels/reel-1"
+                 Add no other https host that is not verified: Android 11 and
+                 lower then stop opening any of these links in the app. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="ciro.chat" android:pathPrefix="/reels"/>
+                <data android:scheme="https" android:host="ciro.app"/>
+                <data android:pathPrefix="/u/"/>
+                <data android:pathPrefix="/reels/"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
