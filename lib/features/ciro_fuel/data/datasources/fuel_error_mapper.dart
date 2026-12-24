@@ -30,6 +30,7 @@ class FuelErrorMapper {
     'FUEL_IMAGE_INVALID': FuelErrorCode.imageRejected,
     'FUEL_TANK_LEVEL_TOO_HIGH': FuelErrorCode.tankLevelTooHigh,
     'FUEL_PRICES_UNAVAILABLE': FuelErrorCode.pricesUnavailable,
+    'FUEL_PAYMENTS_UNAVAILABLE': FuelErrorCode.checkoutUnavailable,
     'FUEL_PLATE_TAKEN': FuelErrorCode.plateTaken,
     'FUEL_DEVICE_TAKEN': FuelErrorCode.tagTaken,
     'FUEL_NOT_CAR_OWNER': FuelErrorCode.forbidden,

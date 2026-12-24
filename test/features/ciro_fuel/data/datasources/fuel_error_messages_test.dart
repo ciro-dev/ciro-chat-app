@@ -5,28 +5,30 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Fails when the backend changes a message the app matches on (until B-09).
 void main() {
-  final dir = Directory('../ciro-app-backend-local/src/modules/ciro-fuel');
-  final skip = !dir.existsSync() ? 'backend folder not found' : false;
+  const backend = '../ciro-app-backend-local/src';
+  final skip = !Directory('$backend/modules/ciro-fuel').existsSync()
+      ? 'backend folder not found'
+      : false;
 
-  test('every message constant appears in the backend source', () {
-    final source = dir
+  String sourceOf(String path) {
+    final dir = Directory(path);
+    if (!dir.existsSync()) return '';
+    return dir
         .listSync(recursive: true)
         .whereType<File>()
         .where((f) => f.path.endsWith('.ts') && !f.path.endsWith('.spec.ts'))
         .map((f) => f.readAsStringSync())
         .join('\n');
-    final extra = Directory('../ciro-app-backend-local/src/common');
-    final common = extra.existsSync()
-        ? extra
-              .listSync(recursive: true)
-              .whereType<File>()
-              .where((f) => f.path.endsWith('.ts'))
-              .map((f) => f.readAsStringSync())
-              .join('\n')
-        : '';
-    final all = '$source\n$common';
+  }
+
+  test('every message constant appears in the backend source', () {
+    final source = [
+      '$backend/modules/ciro-fuel',
+      '$backend/modules/payments',
+      '$backend/common',
+    ].map(sourceOf).join('\n');
     final missing = FuelErrorMessages.all
-        .where((m) => !all.contains(m))
+        .where((m) => !source.contains(m))
         .toList();
     expect(missing, isEmpty);
   }, skip: skip);

@@ -69,7 +69,7 @@ void main() {
       expect(
         map(
           404,
-          'No station exists within 10 meters of this location',
+          'No station exists within 75 meters of this location',
           op: FuelOperation.start,
         ),
         FuelErrorCode.notAtStation,
@@ -266,6 +266,15 @@ void main() {
       expect(
         map(503, 'x', error: 'FUEL_PRICES_UNAVAILABLE'),
         FuelErrorCode.pricesUnavailable,
+      );
+      expect(
+        map(
+          503,
+          'Fuel payments are not available yet',
+          op: FuelOperation.start,
+          error: 'FUEL_PAYMENTS_UNAVAILABLE',
+        ),
+        FuelErrorCode.checkoutUnavailable,
       );
     });
 

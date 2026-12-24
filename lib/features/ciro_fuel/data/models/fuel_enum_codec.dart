@@ -68,6 +68,7 @@ class FuelEnumCodec {
     'LEDGER_REJECTED': PaymentFailureReason.transferError,
     'INVALID_AMOUNT': PaymentFailureReason.transferError,
     'MAX_ATTEMPTS': PaymentFailureReason.transferError,
+    'TRANSFER_UNAVAILABLE': PaymentFailureReason.transferError,
     'insufficient_balance': PaymentFailureReason.insufficientBalance,
     'transfer_error': PaymentFailureReason.transferError,
     'unknown': PaymentFailureReason.unknown,

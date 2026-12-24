@@ -114,6 +114,7 @@ void main() {
         'LEDGER_REJECTED',
         'INVALID_AMOUNT',
         'MAX_ATTEMPTS',
+        'TRANSFER_UNAVAILABLE',
       ]) {
         expect(
           FuelEnumCodec.failureReason(w),

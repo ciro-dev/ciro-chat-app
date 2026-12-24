@@ -6,8 +6,9 @@ class FuelErrorMessages {
 
   static const carNotFound = 'Car not found';
 
-  /// `No active station within 10 meters of this location`.
-  static const noStationNearby = 'within 10 meters of this location';
+  /// `No station exists within 10 meters of this location`. The distance is a
+  /// server setting.
+  static const noStationNearby = 'meters of this location';
   static const notCarDriver = 'Driver is not assigned to this car';
 
   /// `complete` after the owner took the driver off the car.
