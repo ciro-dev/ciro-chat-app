@@ -64,17 +64,6 @@ import '../../features/profile/presentation/pages/notification_screen.dart';
 import '../../features/profile/presentation/pages/privacy_screen.dart';
 import '../../features/profile/presentation/pages/change_phone_number_screen.dart';
 import '../../features/profile/presentation/pages/verify_new_phone_number_screen.dart';
-import '../../features/profile/presentation/pages/billing_info_screen.dart';
-import '../../features/profile/presentation/pages/bank_account_screen.dart';
-import '../../features/profile/presentation/pages/payments_history_screen.dart';
-import '../../features/profile/presentation/pages/identity_verification_screen.dart';
-import '../../features/profile/presentation/pages/identity_verification_stepper_screen.dart';
-import '../../features/profile/presentation/pages/identity_verification_success_screen.dart';
-import '../../features/profile/presentation/pages/payments_method_screen.dart';
-import '../../features/profile/presentation/pages/add_new_card_screen.dart';
-import '../../features/profile/presentation/pages/add_apple_pay_screen.dart';
-import '../../features/profile/presentation/pages/add_google_pay_screen.dart';
-import '../../features/profile/presentation/pages/google_pay_success_screen.dart';
 import '../../features/profile/presentation/pages/help_feedback_screen.dart';
 import '../../features/profile/presentation/pages/contact_us_screen.dart';
 import '../../features/profile/presentation/pages/report_problem_screen.dart';
@@ -89,14 +78,6 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'go_router_refresh_stream.dart';
 
 import '../../features/payment/presentation/pages/wallet_home_screen.dart';
-import '../../features/payment/presentation/pages/wallet_profile_screen.dart';
-import '../../features/payment/presentation/pages/wallet_send_screen.dart';
-import '../../features/payment/presentation/pages/wallet_receive_screen.dart';
-import '../../features/payment/presentation/pages/wallet_add_amount_screen.dart';
-import '../../features/payment/presentation/pages/wallet_payment_status_screen.dart';
-import '../../features/payment/presentation/pages/wallet_qr_scanner_screen.dart';
-import '../../features/payment/presentation/pages/wallet_notifications_screen.dart';
-import '../../features/payment/presentation/entities/wallet_entities.dart';
 import '../../features/family_allowance/data/datasources/allowance_local_data_source.dart';
 import '../theme/app_constants.dart';
 import '../../features/family_allowance/domain/entities/family_role.dart';
@@ -233,20 +214,11 @@ class AppRouterName {
   static const String privacy = '/profile/privacy';
   static const String changePhone = '/profile/change_phone';
   static const String verifyNewPhone = 'verify_new_phone';
-  static const String billingInfo = '/profile/billing_info';
-  static const String bankAccount = '/profile/bank_account';
-  static const String identityVerification = '/profile/identity_verification';
+  // Not registered: identity verification is hidden until it has a backend.
   static const String identityVerificationStepper =
       '/profile/identity_verification/stepper';
   static const String identityVerificationSuccess =
       '/profile/identity_verification/success';
-  static const String paymentsMethod = '/profile/payments_method';
-  static const String addNewCard = '/profile/payments_method/add_card';
-  static const String addApplePay = '/profile/payments_method/add_apple_pay';
-  static const String addGooglePay = '/profile/payments_method/add_google_pay';
-  static const String googlePaySuccess =
-      '/profile/payments_method/google_pay_success';
-  static const String paymentsHistory = '/profile/payments_history';
   static const String helpFeedback = '/profile/help_feedback';
   static const String contactUs = '/profile/help_feedback/contact_us';
   static const String faq = '/profile/help_feedback/faq';
@@ -256,13 +228,6 @@ class AppRouterName {
   static const String termsService = '/profile/help_feedback/terms_service';
 
   static const String wallet = '/wallet';
-  static const String walletProfile = '/wallet/profile';
-  static const String walletSend = '/wallet/send';
-  static const String walletReceive = '/wallet/receive';
-  static const String walletAddAmount = '/wallet/add-amount';
-  static const String walletPaymentStatus = '/wallet/payment-status';
-  static const String walletScanner = '/wallet/scanner';
-  static const String walletNotifications = '/wallet/notifications';
 
   // 026 kids allowance (FR-076). The static `add` and `requests` routes must
   // stay above `:childId`, or go_router would read them as a child id.
@@ -1047,54 +1012,6 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
     GoRoute(
-      path: AppRouterName.billingInfo,
-      builder: (context, state) => const BillingInfoScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.bankAccount,
-      builder: (context, state) => const BankAccountScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.identityVerification,
-      builder: (context, state) => const IdentityVerificationScreen(),
-      routes: [
-        GoRoute(
-          path: 'stepper',
-          builder: (context, state) =>
-              const IdentityVerificationStepperScreen(),
-        ),
-        GoRoute(
-          path: 'success',
-          builder: (context, state) =>
-              const IdentityVerificationSuccessScreen(),
-        ),
-      ],
-    ),
-    GoRoute(
-      path: AppRouterName.paymentsMethod,
-      builder: (context, state) => const PaymentsMethodScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.addNewCard,
-      builder: (context, state) => const AddNewCardScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.addApplePay,
-      builder: (context, state) => const AddApplePayScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.addGooglePay,
-      builder: (context, state) => const AddGooglePayScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.googlePaySuccess,
-      builder: (context, state) => const GooglePaySuccessScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.paymentsHistory,
-      builder: (context, state) => const PaymentsHistoryScreen(),
-    ),
-    GoRoute(
       path: AppRouterName.helpFeedback,
       builder: (context, state) => const HelpFeedbackScreen(),
     ),
@@ -1362,37 +1279,6 @@ final GoRouter appRouter = GoRouter(
         create: (_) => getIt<LinkToParentCubit>(),
         child: const LinkToParentScanPage(),
       ),
-    ),
-    GoRoute(
-      path: AppRouterName.walletProfile,
-      builder: (context, state) => const WalletProfileScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.walletSend,
-      builder: (context, state) => const WalletSendScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.walletReceive,
-      builder: (context, state) => const WalletReceiveScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.walletAddAmount,
-      builder: (context, state) => const WalletAddAmountScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.walletPaymentStatus,
-      builder: (context, state) {
-        final result = state.extra as PaymentResult?;
-        return WalletPaymentStatusScreen(result: result!);
-      },
-    ),
-    GoRoute(
-      path: AppRouterName.walletScanner,
-      builder: (context, state) => const WalletQrScannerScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.walletNotifications,
-      builder: (context, state) => const WalletNotificationsScreen(),
     ),
   ],
 );

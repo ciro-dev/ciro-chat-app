@@ -49,7 +49,7 @@ import '../../features/chat/data/datasources/chat_remote_data_source.dart'
     as _i980;
 import '../../features/chat/data/repositories/chat_repository_impl.dart'
     as _i505;
-import '../../features/chat/domain/repositories/chat_repository.dart' as _i421;
+import '../../features/chat/domain/repositories/chat_repository.dart' as _i420;
 import '../../features/chat/presentation/bloc/chat_cubit.dart' as _i708;
 import '../../features/ciro_fuel/data/datasources/cars_remote_data_source.dart'
     as _i460;
@@ -215,13 +215,6 @@ import '../../features/map/domain/repositories/map_repository.dart' as _i973;
 import '../../features/map/presentation/bloc/map_cubit.dart' as _i301;
 import '../../features/map/presentation/utils/marker_icon_factory.dart'
     as _i548;
-import '../../features/payment/data/datasources/payment_remote_data_source.dart'
-    as _i811;
-import '../../features/payment/data/repositories/payment_repository_impl.dart'
-    as _i265;
-import '../../features/payment/domain/repositories/payment_repository.dart'
-    as _i639;
-import '../../features/payment/presentation/bloc/payment_cubit.dart' as _i420;
 import '../../features/profile/data/datasources/profile_remote_data_source.dart'
     as _i847;
 import '../../features/profile/data/repositories/profile_repository_impl.dart'
@@ -376,9 +369,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i667.DioClient>(
       () => _i667.DioClient(gh<_i852.AuthLocalDataSource>(), gh<_i361.Dio>()),
     );
-    gh.lazySingleton<_i811.PaymentRemoteDataSource>(
-      () => _i811.PaymentRemoteDataSourceImpl(gh<_i667.DioClient>()),
-    );
     gh.lazySingleton<_i536.FuelApi>(() => _i536.FuelApi(gh<_i667.DioClient>()));
     gh.lazySingleton<_i494.AllowanceApi>(
       () => _i494.AllowanceApi(gh<_i667.DioClient>()),
@@ -483,9 +473,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i852.AuthLocalDataSource>(),
       ),
     );
-    gh.lazySingleton<_i639.PaymentRepository>(
-      () => _i265.PaymentRepositoryImpl(gh<_i811.PaymentRemoteDataSource>()),
-    );
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -553,9 +540,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i755.AllowanceLocalDataSource>(),
         gh<_i93.AllowanceEventBus>(),
       ),
-    );
-    gh.factory<_i420.PaymentCubit>(
-      () => _i420.PaymentCubit(gh<_i639.PaymentRepository>()),
     );
     gh.lazySingleton<_i1036.FuelSessionRepository>(
       () => _i132.FuelSessionRepositoryImpl(
@@ -671,7 +655,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i289.MusicRepository>(
       () => _i95.MusicRepositoryImpl(gh<_i1015.MusicRemoteDataSource>()),
     );
-    gh.lazySingleton<_i421.ChatRepository>(
+    gh.lazySingleton<_i420.ChatRepository>(
       () => _i505.ChatRepositoryImpl(gh<_i980.ChatRemoteDataSource>()),
     );
     gh.lazySingleton<_i104.CallCubit>(
@@ -721,7 +705,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i917.SocketService>(),
         gh<_i832.RecordingCaptureService>(),
         gh<_i772.GallerySaverService>(),
-        gh<_i421.ChatRepository>(),
+        gh<_i420.ChatRepository>(),
       ),
     );
     gh.lazySingleton<_i681.AllowanceRepository>(
@@ -860,7 +844,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i94.ChatLocalDataSource>(),
         gh<_i917.SocketService>(),
         gh<_i852.AuthLocalDataSource>(),
-        gh<_i421.ChatRepository>(),
+        gh<_i420.ChatRepository>(),
         gh<_i850.ContactsService>(),
       ),
     );

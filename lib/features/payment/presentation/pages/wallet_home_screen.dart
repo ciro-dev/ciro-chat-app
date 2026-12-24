@@ -3,16 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../entities/wallet_entities.dart';
-import '../wallet_mock_data.dart';
 import '../widgets/wallet_quick_action_button.dart';
-import '../widgets/wallet_transaction_tile.dart';
 import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../family_allowance/presentation/widgets/children_section.dart';
 import '../../../family_allowance/presentation/widgets/parent_balance_card.dart';
 import '../../../family_allowance/presentation/widgets/dev_tools_tap_target.dart';
 import '../../../ciro_fuel/presentation/widgets/fuel_entry_tile.dart';
+import '../../../profile/presentation/bloc/profile_cubit.dart';
+import '../../../profile/presentation/widgets/profile_avatar.dart';
 
 class WalletHomeScreen extends StatefulWidget {
   const WalletHomeScreen({super.key});
@@ -59,58 +57,22 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: GestureDetector(
-                  onTap: () {
-                    const result = PaymentResult(
-                      status: PaymentResultStatus.success,
-                      amount: 150.0,
-                      currency: 'SAR',
-                      recipientName: 'Ahmed',
-                      referenceId: 'CIRO-938475',
-                    );
-                    context.push(
-                      AppRouterName.walletPaymentStatus,
-                      extra: result,
-                    );
-                  },
-                  // 026 FR-026: the user's real Ciro wallet balance.
-                  child: BlocBuilder<ParentWalletCubit, ParentWalletState>(
-                    builder: (context, wallet) => ParentBalanceCard(
-                      state: wallet,
-                      visible: _balanceVisible,
-                      onToggleVisibility: _toggleBalanceVisibility,
-                    ),
+                // 026 FR-026: the user's real Ciro wallet balance.
+                child: BlocBuilder<ParentWalletCubit, ParentWalletState>(
+                  builder: (context, wallet) => ParentBalanceCard(
+                    state: wallet,
+                    visible: _balanceVisible,
+                    onToggleVisibility: _toggleBalanceVisibility,
                   ),
                 ),
               ),
             ),
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    WalletQuickActionButton(
-                      label: 'wallet.addMoney'.tr(),
-                      icon: Icons.add_circle,
-                      onTap: () => context.push(AppRouterName.walletAddAmount),
-                    ),
-                    WalletQuickActionButton(
-                      label: 'wallet.send'.tr(),
-                      icon: Icons.arrow_upward,
-                      onTap: () => context.push(AppRouterName.walletSend),
-                    ),
-                    WalletQuickActionButton(
-                      label: 'wallet.receive'.tr(),
-                      icon: Icons.arrow_downward,
-                      onTap: () => context.push(AppRouterName.walletReceive),
-                    ),
-                    WalletQuickActionButton(
-                      label: 'wallet.qrCode'.tr(),
-                      icon: Icons.qr_code,
-                      onTap: () => context.push(AppRouterName.walletReceive),
-                    ),
-                  ],
+              child: Center(
+                child: WalletQuickActionButton(
+                  label: 'wallet.addMoney'.tr(),
+                  icon: Icons.add_circle,
+                  onTap: () => context.push(AppRouterName.fuelTopUp),
                 ),
               ),
             ),
@@ -128,89 +90,14 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
                 child: ChildrenSection(),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'wallet.recentTransactions'.tr(),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1A1A1A),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {},
-                      child: Text(
-                        'wallet.viewAll'.tr(),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: ListView.separated(
-                    padding: EdgeInsets.zero,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: WalletMockData.recentTransactions.length,
-                    separatorBuilder: (context, index) => const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: Color(0xFFF0F0F0),
-                      indent: 16,
-                      endIndent: 16,
-                    ),
-                    itemBuilder: (context, index) {
-                      final transaction =
-                          WalletMockData.recentTransactions[index];
-                      return WalletTransactionTile(transaction: transaction);
-                    },
-                  ),
-                ),
-              ),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 100), // padding for FAB
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
           ],
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primary,
-        elevation: 6,
-        shape: const CircleBorder(),
-        onPressed: () {
-          context.push(AppRouterName.walletScanner);
-        },
-        child: const Icon(
-          Icons.document_scanner_outlined,
-          color: Colors.white,
-          size: 32,
         ),
       ),
     );
   }
 
   Widget _buildHeader(BuildContext context) {
-    final user = WalletMockData.currentUser;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
       child: SizedBox(
@@ -249,40 +136,12 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
             ),
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    onPressed: () =>
-                        context.push(AppRouterName.walletNotifications),
-                    icon: const Icon(
-                      Icons.notifications_none,
-                      color: Color(0xFF1A1A1A),
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: () => context.push(AppRouterName.walletProfile),
-                    child: CircleAvatar(
-                      radius: 18,
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      backgroundImage: user.avatarUrl != null
-                          ? NetworkImage(user.avatarUrl!)
-                          : null,
-                      child: user.avatarUrl == null
-                          ? Text(
-                              user.displayName.substring(0, 1),
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          : null,
-                    ),
-                  ),
-                ],
+              child: BlocBuilder<ProfileCubit, ProfileState>(
+                builder: (context, state) => ProfileAvatar(
+                  avatarUrl: state.profile?.avatarUrl ?? '',
+                  name: state.profile?.chosenName ?? '',
+                  radius: 18,
+                ),
               ),
             ),
           ],

@@ -239,6 +239,17 @@ void main() {
         if (locale.languageCode == 'en') {
           expect(find.textContaining('12,450.50'), findsOneWidget);
         }
+        // Hidden until a backend has them: cards, payments history, billing
+        // info, bank account and identity verification.
+        for (final icon in [
+          Icons.credit_card_outlined,
+          Icons.payments_outlined,
+          Icons.receipt_long_outlined,
+          Icons.account_balance_outlined,
+          Icons.badge_outlined,
+        ]) {
+          expect(find.byIcon(icon), findsNothing);
+        }
         expectNoOverflow(tester);
         expectDirection(tester, locale);
       });

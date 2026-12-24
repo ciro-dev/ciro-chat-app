@@ -121,36 +121,6 @@ class _ProfileMainViewState extends State<ProfileMainView> {
               onTap: () => context.push(AppRouterName.language),
             ),
             _buildSettingsItem(
-              icon: Icons.receipt_long_outlined,
-              title: 'profile_billing_info'.tr(),
-              subtitle: 'profile_billing_info_subtitle'.tr(),
-              onTap: () => context.push(AppRouterName.billingInfo),
-            ),
-            _buildSettingsItem(
-              icon: Icons.account_balance_outlined,
-              title: 'profile_bank_account'.tr(),
-              subtitle: 'profile_bank_account_subtitle'.tr(),
-              onTap: () => context.push(AppRouterName.bankAccount),
-            ),
-            _buildSettingsItem(
-              icon: Icons.badge_outlined,
-              title: 'profile_identity_verification'.tr(),
-              subtitle: 'profile_identity_verification_subtitle'.tr(),
-              onTap: () => context.push(AppRouterName.identityVerification),
-            ),
-            _buildSettingsItem(
-              icon: Icons.credit_card_outlined,
-              title: 'profile_payments_method'.tr(),
-              subtitle: 'profile_payments_method_subtitle'.tr(),
-              onTap: () => context.push(AppRouterName.paymentsMethod),
-            ),
-            _buildSettingsItem(
-              icon: Icons.payments_outlined,
-              title: 'profile_payments_history'.tr(),
-              subtitle: 'profile_payments_history_subtitle'.tr(),
-              onTap: () => context.push(AppRouterName.paymentsHistory),
-            ),
-            _buildSettingsItem(
               icon: Icons.lock_outline,
               title: 'profile_privacy'.tr(),
               subtitle: 'profile_privacy_subtitle'.tr(),
