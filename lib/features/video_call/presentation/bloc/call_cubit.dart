@@ -209,7 +209,9 @@ class CallConnecting extends CallState {
 /// Call ended or rejected
 class CallEnded extends CallState {
   /// 'rejected' | 'ended' | 'missed' | 'peer_disconnected' (the server
-  /// ended a 1:1 call because the other side's socket dropped).
+  /// ended a 1:1 call because the other side's socket dropped), or why the
+  /// server could not place our call: 'user_not_found' | 'target_offline' |
+  /// 'not_a_participant' | 'call_error' (anything else).
   final String reason;
   const CallEnded({this.reason = 'ended'});
 
@@ -505,6 +507,26 @@ class CallCubit extends Cubit<CallState> {
       _recordHistory(CallOutcome.declined); // outgoing declined by remote
       _endNativeCall();
       emit(const CallEnded(reason: 'rejected'));
+    };
+
+    // The server could not place our call (not registered, offline…). Without
+    // this the caller hears ringing until they give up.
+    _socketService.onCallError = (data) {
+      if (state is! CallOutgoing) return;
+      _stopRinging();
+      _recordHistory(CallOutcome.missed);
+      _endNativeCall();
+      final reason = data['reason'];
+      emit(
+        CallEnded(
+          reason: switch (reason) {
+            'user_not_found' ||
+            'target_offline' ||
+            'not_a_participant' => reason as String,
+            _ => 'call_error',
+          },
+        ),
+      );
     };
 
     // Peer hung up an established 1:1 call → tear down our side too. Previously

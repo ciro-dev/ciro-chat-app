@@ -218,12 +218,20 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
           }
           _lobbyWasPushed = false;
           _callRouteOnStack = false;
-          // The other side's connection dropped: say so, so it doesn't look
-          // like they hung up.
-          if (state is CallEnded && state.reason == 'peer_disconnected') {
+          final message = switch (state) {
+            // The other side's connection dropped: say so, so it doesn't look
+            // like they hung up.
+            CallEnded(reason: 'peer_disconnected') => 'call_dropped',
+            CallEnded(reason: 'user_not_found') => 'calls_not_on_ciro',
+            CallEnded(reason: 'target_offline') => 'calls_unavailable',
+            CallEnded(reason: 'not_a_participant') => 'calls_group_unavailable',
+            CallEnded(reason: 'call_error') => 'calls_failed',
+            _ => null,
+          };
+          if (message != null) {
             ScaffoldMessenger.maybeOf(
               navContext,
-            )?.showSnackBar(SnackBar(content: Text('call_dropped'.tr())));
+            )?.showSnackBar(SnackBar(content: Text(message.tr())));
           }
         }
       },

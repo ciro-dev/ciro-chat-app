@@ -1,9 +1,9 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/url_utils.dart';
 import '../../domain/entities/call_history_record.dart';
+import 'call_time.dart';
 import 'contact_avatar.dart';
 
 /// One row of the Calls history list (FR-VoIP-04): leading avatar, contact
@@ -48,7 +48,8 @@ class CallHistoryTile extends StatelessWidget {
           Icon(arrowIcon, color: arrowColor, size: 16),
           const SizedBox(width: 4),
           Text(
-            _relativeTime(record.startedAt, context),
+            '${callDayLabel(record.startedAt)} '
+            '${callTimeLabel(record.startedAt, context)}',
             style: const TextStyle(color: Colors.grey, fontSize: 13),
           ),
         ],
@@ -62,31 +63,5 @@ class CallHistoryTile extends StatelessWidget {
       ),
       onTap: onTap,
     );
-  }
-
-  static String _relativeTime(int epochMs, BuildContext context) {
-    final dt = DateTime.fromMillisecondsSinceEpoch(epochMs);
-    final now = DateTime.now();
-    final hh = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final mm = dt.minute.toString().padLeft(2, '0');
-
-    final isArabic = context.locale.languageCode == 'ar';
-    final ampm = dt.hour >= 12
-        ? (isArabic ? 'م' : 'PM')
-        : (isArabic ? 'ص' : 'AM');
-    final time = '$hh:$mm $ampm';
-
-    final isToday =
-        dt.year == now.year && dt.month == now.month && dt.day == now.day;
-    if (isToday) return '${'calls_today'.tr()} $time';
-
-    final yesterday = now.subtract(const Duration(days: 1));
-    final isYesterday =
-        dt.year == yesterday.year &&
-        dt.month == yesterday.month &&
-        dt.day == yesterday.day;
-    if (isYesterday) return '${'calls_yesterday'.tr()} $time';
-
-    return '${dt.month}/${dt.day}/${dt.year} $time';
   }
 }

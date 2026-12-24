@@ -22,46 +22,6 @@ const List<Color> kAvatarPalette = [
   Color(0xFF607D8B), // Blue Grey
 ];
 
-class MockContact {
-  final String id;
-  final String name;
-  final String? avatarUrl;
-  final int avatarColorSeed;
-
-  const MockContact({
-    required this.id,
-    required this.name,
-    this.avatarUrl,
-    required this.avatarColorSeed,
-  });
-
-  String get initials {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
-        .toUpperCase();
-  }
-}
-
-class CallDetailEntry {
-  final CallDirection direction;
-  final String time;
-  final String status;
-  final CallType callType;
-
-  const CallDetailEntry({
-    required this.direction,
-    required this.time,
-    required this.status,
-    required this.callType,
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Mock Data Sets
 // ---------------------------------------------------------------------------
@@ -152,48 +112,3 @@ final List<CallHistoryRecord> mockCallHistory = [
     startedAt: _now - _oneDay - _oneHour * 5,
   ),
 ];
-
-const List<MockContact> mockFrequentContacts = [
-  MockContact(id: 'u_3', name: 'Layla Ibrahim', avatarColorSeed: 0),
-  MockContact(id: 'u_4', name: 'Yara Mostafa', avatarColorSeed: 4),
-  MockContact(id: 'u_5', name: 'Amr Mohamed', avatarColorSeed: 1),
-];
-
-const List<MockContact> mockAllContacts = [
-  MockContact(id: 'u_5', name: 'Amr Mohamed', avatarColorSeed: 1),
-  MockContact(id: 'u_6', name: 'Omar Hassan', avatarColorSeed: 8),
-  MockContact(id: 'u_7', name: 'Mahmoud Reda', avatarColorSeed: 14),
-  MockContact(id: 'u_8', name: 'Tamer Ahmed', avatarColorSeed: 7),
-  MockContact(id: 'u_4', name: 'Yara Mostafa', avatarColorSeed: 4),
-];
-
-final Map<String, List<CallDetailEntry>> mockCallDetails = {
-  'u_1': [
-    const CallDetailEntry(
-      direction: CallDirection.incoming,
-      time: '1:10 AM',
-      status: 'Not answer',
-      callType: CallType.video,
-    ),
-  ],
-  'u_3': [
-    const CallDetailEntry(
-      direction: CallDirection.outgoing,
-      time: '2:12 PM',
-      status: '2 min',
-      callType: CallType.video,
-    ),
-  ],
-};
-
-List<CallDetailEntry> getMockCallDetails(String userId) {
-  return mockCallDetails[userId] ??
-      [
-        const CallDetailEntry(
-          direction: CallDirection.outgoing,
-          time: '10:00 AM',
-          status: '5 min',
-          callType: CallType.voice,
-        ),
-      ];
-}

@@ -8,15 +8,22 @@ import '../../../../core/helpers/responsive.dart';
 import '../../domain/entities/call_history_record.dart';
 import '../widgets/contact_avatar.dart';
 import '../widgets/call_action_card.dart';
-import '../data/mock_call_data.dart';
+import '../widgets/call_actions.dart';
+import '../widgets/call_time.dart';
 
 class CallInformationScreen extends StatelessWidget {
   final CallHistoryRecord record;
   const CallInformationScreen({super.key, required this.record});
 
+  String get _resultLabel => switch (record.outcome) {
+    CallOutcome.answered => 'calls_info_answered'.tr(),
+    CallOutcome.missed => 'calls_info_not_answer'.tr(),
+    CallOutcome.declined => 'calls_info_declined'.tr(),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final callDetails = getMockCallDetails(record.contactUserId);
+    final time = callTimeLabel(record.startedAt, context);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -61,17 +68,17 @@ class CallInformationScreen extends StatelessWidget {
                   CallActionCard(
                     icon: Icons.chat_bubble_outline,
                     label: 'calls_info_messaging'.tr(),
-                    onTap: () {},
+                    onTap: () => openChatOf(context, record),
                   ),
                   CallActionCard(
                     icon: Icons.videocam_outlined,
                     label: 'calls_info_video_call'.tr(),
-                    onTap: () {},
+                    onTap: () => callBack(context, record, isVideo: true),
                   ),
                   CallActionCard(
                     icon: Icons.call_outlined,
                     label: 'calls_info_voice_call'.tr(),
-                    onTap: () {},
+                    onTap: () => callBack(context, record, isVideo: false),
                   ),
                 ],
               ),
@@ -89,48 +96,42 @@ class CallInformationScreen extends StatelessWidget {
                       vertical: 16.resH,
                     ),
                     child: Text(
-                      'calls_info_today'
-                          .tr(), // Hardcoded Today section header per spec
+                      callDayLabel(record.startedAt),
                       style: AppTypography.subtitle2.copyWith(
                         color: AppColors.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  ...callDetails
-                      .map(
-                        (detail) => ListTile(
-                          leading: Icon(
-                            Icons.call,
-                            color: AppColors.primary,
-                            size: 28.resW,
-                          ),
-                          title: Text(
-                            detail.direction == CallDirection.outgoing
-                                ? 'calls_info_outgoing'.tr()
-                                : 'calls_info_incoming'.tr(),
-                            style: AppTypography.body1.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          subtitle: Text(
-                            detail.time,
-                            style: AppTypography.body2,
-                          ),
-                          trailing: Text(
-                            detail.status == 'Not answer'
-                                ? 'calls_info_not_answer'.tr()
-                                : detail.status == 'Answered'
-                                ? 'calls_info_answered'.tr()
-                                : detail
-                                      .status, // pass through mock strings like "2 min"
-                            style: AppTypography.body2.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
+                  ListTile(
+                    leading: Icon(
+                      record.callType == CallType.video
+                          ? Icons.videocam
+                          : Icons.call,
+                      color: AppColors.primary,
+                      size: 28.resW,
+                    ),
+                    title: Text(
+                      record.direction == CallDirection.outgoing
+                          ? 'calls_info_outgoing'.tr()
+                          : 'calls_info_incoming'.tr(),
+                      style: AppTypography.body1.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      record.durationSeconds > 0
+                          ? '$time · ${callDurationLabel(record.durationSeconds)}'
+                          : time,
+                      style: AppTypography.body2,
+                    ),
+                    trailing: Text(
+                      _resultLabel,
+                      style: AppTypography.body2.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

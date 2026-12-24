@@ -165,6 +165,8 @@ class SocketService {
   void Function(Map<String, dynamic> data)? onIncomingCall;
   void Function(Map<String, dynamic> data)? onCallAccepted;
   void Function(Map<String, dynamic> data)? onCallRejected;
+  // The server could not start our call: `{ reason: 'user_not_found' | ... }`.
+  void Function(Map<String, dynamic> data)? onCallError;
   // Peer ended an established 1:1 call (backend `callEnded`). Without this the
   // other side stays stuck on the call screen after the peer hangs up.
   void Function(Map<String, dynamic> data)? onCallEnded;
@@ -454,6 +456,13 @@ class SocketService {
       debugPrint('[CALL] callRejected: $data');
       if (data == null || data is! Map) return;
       onCallRejected?.call(Map<String, dynamic>.from(data));
+    });
+
+    _socket?.on('callError', (data) {
+      debugPrint('[CALL] callError: $data');
+      onCallError?.call(
+        data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{},
+      );
     });
 
     _socket?.on('callEnded', (data) {

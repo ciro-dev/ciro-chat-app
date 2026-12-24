@@ -49,6 +49,7 @@ void main() {
   void Function(Map<String, dynamic>)? incomingCallCb;
   void Function(Map<String, dynamic>)? callAcceptedCb;
   void Function(Map<String, dynamic>)? callRejectedCb;
+  void Function(Map<String, dynamic>)? callErrorCb;
   void Function(Map<String, dynamic>)? incomingGroupCallCb;
 
   setUp(() {
@@ -67,6 +68,10 @@ void main() {
     );
     when(() => socket.onCallRejected = any()).thenAnswer(
       (i) => callRejectedCb =
+          i.positionalArguments[0] as void Function(Map<String, dynamic>),
+    );
+    when(() => socket.onCallError = any()).thenAnswer(
+      (i) => callErrorCb =
           i.positionalArguments[0] as void Function(Map<String, dynamic>),
     );
     when(() => socket.onCallHandledElsewhere = any()).thenReturn(null);
@@ -174,6 +179,48 @@ void main() {
             as CallHistoryRecord;
     expect(captured.direction, CallDirection.outgoing);
     expect(captured.outcome, CallOutcome.declined);
+    await cubit.close();
+  });
+
+  for (final (sent, reason) in [
+    ('user_not_found', 'user_not_found'),
+    ('target_offline', 'target_offline'),
+    ('not_a_participant', 'not_a_participant'),
+    ('group_call_full', 'call_error'),
+    (null, 'call_error'),
+  ]) {
+    test('outgoing call refused by the server ($sent) → ends', () async {
+      final cubit = build();
+      cubit.initiateCall(
+        targetUserId: 'callee1',
+        targetName: 'Bob',
+        isVideo: false,
+      );
+
+      callErrorCb!({'reason': sent});
+
+      expect(cubit.state, CallEnded(reason: reason));
+      verify(() => callKit.endAllCalls()).called(1);
+      final captured =
+          verify(() => historyRepo.add(captureAny())).captured.single
+              as CallHistoryRecord;
+      expect(captured.outcome, CallOutcome.missed);
+      await cubit.close();
+    });
+  }
+
+  test('a late server error does not end an answered call', () async {
+    final cubit = build();
+    cubit.initiateCall(
+      targetUserId: 'callee1',
+      targetName: 'Bob',
+      isVideo: false,
+    );
+    callAcceptedCb!({'livekitToken': 'tok', 'livekitUrl': 'wss://lk'});
+
+    callErrorCb!({'reason': 'target_offline'});
+
+    expect(cubit.state, isA<CallActive>());
     await cubit.close();
   });
 

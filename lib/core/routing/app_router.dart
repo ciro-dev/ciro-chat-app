@@ -14,6 +14,7 @@ import 'package:ciro_chat_app/features/chat/presentation/pages/chat_list_screen.
 import 'package:ciro_chat_app/features/chat/presentation/pages/chat_room_screen.dart';
 import 'package:ciro_chat_app/features/chat/presentation/pages/create_group_page.dart';
 import 'package:ciro_chat_app/features/chat/presentation/pages/group_chat_screen.dart';
+import 'package:ciro_chat_app/features/contacts/data/contacts_service.dart';
 import 'package:ciro_chat_app/features/contacts/presentation/pages/contacts_screen.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
 import 'package:ciro_chat_app/features/splash/presentation/pages/splash_screen.dart';
@@ -911,7 +912,8 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRouterName.newContact,
-      builder: (context, state) => const NewContactScreen(),
+      builder: (context, state) =>
+          NewContactScreen(save: getIt<ContactsService>().saveContact),
     ),
     GoRoute(
       path: AppRouterName.calls,

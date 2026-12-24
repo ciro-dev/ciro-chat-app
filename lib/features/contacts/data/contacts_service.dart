@@ -42,6 +42,8 @@ Future<Map<String, String>> _normalizeContactsIsolate(
   return phoneToName;
 }
 
+enum SaveContactResult { saved, noAccess, failed }
+
 @lazySingleton
 class ContactsService {
   final DioClient _dioClient;
@@ -67,6 +69,30 @@ class ContactsService {
       'contacts': contacts,
       'defaultCountryCode': defaultCountryCode,
     });
+  }
+
+  /// Adds a contact to the phone's own address book.
+  Future<SaveContactResult> saveContact({
+    required String firstName,
+    required String lastName,
+    required String phone,
+  }) async {
+    try {
+      final access = await Permission.contacts.request();
+      if (!access.isGranted && !access.isLimited) {
+        return SaveContactResult.noAccess;
+      }
+      await FlutterContacts.create(
+        Contact(
+          name: Name(first: firstName, last: lastName),
+          phones: [Phone(number: phone)],
+        ),
+      );
+      return SaveContactResult.saved;
+    } catch (e) {
+      debugPrint('[ContactsService] saveContact failed: $e');
+      return SaveContactResult.failed;
+    }
   }
 
   Future<List<ChatSession>> syncContacts({
