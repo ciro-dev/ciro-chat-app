@@ -8,13 +8,15 @@ import '../../../ciro_fuel/domain/entities/fuel_failure.dart';
 import '../../domain/entities/minutes_package.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/repositories/minutes_repository.dart';
+import '../../domain/services/app_store.dart';
 import '../datasources/minutes_remote_data_source.dart';
 
 @LazySingleton(as: MinutesRepository)
 class MinutesRepositoryImpl implements MinutesRepository {
-  MinutesRepositoryImpl(this._remote);
+  MinutesRepositoryImpl(this._remote, this._store);
 
   final MinutesRemoteDataSource _remote;
+  final AppStore _store;
 
   /// How long to wait before retrying "already in progress".
   @visibleForTesting
@@ -28,7 +30,7 @@ class MinutesRepositoryImpl implements MinutesRepository {
   @override
   Future<Either<FuelFailure, List<MinutesPackage>>> packages() async {
     try {
-      return right([
+      final packages = [
         for (final json in await _remote.packages())
           MinutesPackage(
             packageId: readString(json['packageId']),
@@ -36,10 +38,30 @@ class MinutesRepositoryImpl implements MinutesRepository {
             priceHalalas: readInt(json['priceHalalas']),
             appleProductId: readStringOrNull(json['appleProductId']),
           ),
-      ]);
+      ];
+      return right(_store.isHere ? await _soldByApple(packages) : packages);
     } on FuelFailure catch (f) {
       return left(f);
     }
+  }
+
+  /// The packages Apple sells too, at Apple's price.
+  Future<List<MinutesPackage>> _soldByApple(
+    List<MinutesPackage> packages,
+  ) async {
+    final Map<String, String> prices;
+    try {
+      prices = await _store.prices({
+        for (final package in packages) ?package.appleProductId,
+      });
+    } catch (e) {
+      throw FuelFailure(FuelErrorCode.checkoutUnavailable, message: '$e');
+    }
+    return [
+      for (final package in packages)
+        if (prices[package.appleProductId] case final price?)
+          package.soldFor(price),
+    ];
   }
 
   @override
@@ -87,6 +109,22 @@ class MinutesRepositoryImpl implements MinutesRepository {
       final json = await _remote.payment(paymentId);
       if (json == null) return left(const FuelFailure(FuelErrorCode.notFound));
       return right(CheckoutStatus.fromWire(json['status']));
+    } on FuelFailure catch (f) {
+      return left(f);
+    }
+  }
+
+  @override
+  Future<Either<FuelFailure, CheckoutStatus>> sendAppleTransaction(
+    String signedTransaction, {
+    String? paymentId,
+  }) async {
+    try {
+      final json = await _remote.sendAppleTransaction(
+        signedTransaction,
+        paymentId: paymentId,
+      );
+      return right(CheckoutStatus.fromWire(json?['status']));
     } on FuelFailure catch (f) {
       return left(f);
     }

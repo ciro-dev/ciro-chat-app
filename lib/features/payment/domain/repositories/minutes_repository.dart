@@ -22,7 +22,8 @@ class MinutesPriceChanged extends MinutesPurchase {
 
 /// Buying translation minutes.
 abstract interface class MinutesRepository {
-  /// Empty when minutes are not for sale.
+  /// Empty when minutes are not for sale. On iPhone these are the packages that
+  /// Apple sells too, with Apple's price.
   Future<Either<FuelFailure, List<MinutesPackage>>> packages();
 
   /// One key per purchase; reuse it for retries of the same purchase.
@@ -34,4 +35,11 @@ abstract interface class MinutesRepository {
   });
 
   Future<Either<FuelFailure, CheckoutStatus>> status(String paymentId);
+
+  /// Hands Apple's proof of a payment to the server, which adds the minutes.
+  /// Sending the same one again is safe.
+  Future<Either<FuelFailure, CheckoutStatus>> sendAppleTransaction(
+    String signedTransaction, {
+    String? paymentId,
+  });
 }

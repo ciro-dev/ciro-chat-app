@@ -280,4 +280,45 @@ void main() {
     expect(find.text('open'), findsOneWidget);
     expect(find.text('talk'), findsNothing);
   });
+
+  for (final locale in kLocales) {
+    testWidgets("an iPhone shows Apple's price in $locale", (tester) async {
+      final package = kMinutesPackages[1].soldFor(r'$12.99');
+      await pump(
+        tester,
+        BuyMinutesState(
+          step: BuyMinutesStep.choosing,
+          packages: [package],
+          selected: package,
+        ),
+        locale: locale,
+      );
+      expect(find.text(r'$12.99'), findsOneWidget);
+      expect(find.textContaining('49.5'), findsNothing);
+      expectNoOverflow(tester);
+    });
+
+    testWidgets('says what an Apple purchase waits for in $locale', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        choosing.to(BuyMinutesStep.waitingForApproval),
+        locale: locale,
+      );
+      expect(text(locale, 'approval_title'), findsOneWidget);
+      expect(text(locale, 'approval_body'), findsOneWidget);
+      expect(text(locale, 'check_again'), findsNothing);
+      expectNoOverflow(tester);
+      states.add(choosing.to(BuyMinutesStep.onTheWay));
+      await tester.pump();
+      await tester.pump();
+      expect(text(locale, 'on_the_way_title'), findsOneWidget);
+      expect(text(locale, 'on_the_way_body'), findsOneWidget);
+      when(cubit.checkAgain).thenAnswer((_) async {});
+      await tester.tap(text(locale, 'check_again'));
+      verify(cubit.checkAgain).called(1);
+      expectNoOverflow(tester);
+    });
+  }
 }

@@ -85,6 +85,7 @@ dependencies:
   google_mlkit_text_recognition: 0.16.0
   nfc_manager: 4.4.0
   webview_flutter: 4.14.1
+  in_app_purchase: ^3.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

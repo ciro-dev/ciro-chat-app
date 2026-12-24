@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/payment/domain/entities/minutes_package.dart';
 import 'package:ciro_chat_app/features/payment/domain/entities/payment.dart';
 import 'package:ciro_chat_app/features/payment/domain/repositories/minutes_repository.dart';
+import 'package:ciro_chat_app/features/payment/presentation/bloc/apple_purchases.dart';
 import 'package:ciro_chat_app/features/payment/presentation/bloc/buy_minutes_cubit.dart';
 import 'package:ciro_chat_app/features/payment/presentation/bloc/minutes_shop.dart';
 import 'package:ciro_chat_app/features/translation/domain/repositories/translation_repository.dart';
@@ -9,17 +12,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../apple_stub.dart';
 import '../minutes_shop_stub.dart';
 
 class _MockTranslation extends Mock implements TranslationRepository {}
 
+const _fromApple = PaymentStore(
+  storeProductId: 'apple.180',
+  accountToken: 'token',
+);
+
 void main() {
-  setUpAll(() => registerFallbackValue(kMinutesPackages.first));
+  setUpAll(() {
+    registerFallbackValue(kMinutesPackages.first);
+    registerFallbackValue(_fromApple);
+  });
 
   late MockMinutesRepository repo;
   late _MockTranslation translation;
   late MinutesShop shop;
   late BuyMinutesCubit cubit;
+  late MockApplePurchases apple;
+  late StreamController<ApplePurchaseUpdate> fromApple;
   late int balance;
   late List<String> keys;
 
@@ -50,7 +64,13 @@ void main() {
     when(repo.packages).thenAnswer((_) async => const Right(kMinutesPackages));
     when(translation.remainingSeconds).thenAnswer((_) async => Right(balance));
     shop = MinutesShop(repo);
-    cubit = BuyMinutesCubit(repo, shop, translation);
+    apple = MockApplePurchases();
+    fromApple = StreamController<ApplePurchaseUpdate>.broadcast(sync: true);
+    when(() => apple.updates).thenAnswer((_) => fromApple.stream);
+    when(
+      () => apple.buy(any(), paymentId: any(named: 'paymentId')),
+    ).thenAnswer((_) async {});
+    cubit = BuyMinutesCubit(repo, shop, translation, apple);
     cubit.flow
       ..pollDelays = const [Duration(milliseconds: 5)]
       ..confirmFor = const Duration(milliseconds: 60);
@@ -232,5 +252,109 @@ void main() {
     await cubit.load();
     expect(cubit.state.step, BuyMinutesStep.loadFailed);
     expect(cubit.state.error, FuelErrorCode.offline);
+  });
+
+  group('on iPhone', () {
+    final package = kMinutesPackages[1].soldFor(r'$12.99');
+
+    setUp(() async {
+      when(repo.packages).thenAnswer((_) async => Right([package]));
+      answerBuy(() => started(_fromApple));
+      await cubit.load();
+    });
+
+    void report(ApplePurchaseStage stage, {String product = 'apple.180'}) =>
+        fromApple.add(ApplePurchaseUpdate(product, stage));
+
+    test("pays in Apple's sheet and ends with the new balance", () async {
+      await cubit.buy();
+      verify(() => apple.buy(_fromApple, paymentId: 'pay1')).called(1);
+      // The buttons stay busy under Apple's sheet.
+      expect(cubit.state.step, BuyMinutesStep.starting);
+      report(ApplePurchaseStage.sending);
+      expect(cubit.state.step, BuyMinutesStep.confirming);
+      balance = 10800;
+      report(ApplePurchaseStage.completed);
+      await wait();
+      expect(cubit.state.step, BuyMinutesStep.done);
+      expect(cubit.state.remainingSeconds, 10800);
+      // Only Apple's transaction counts here.
+      verifyNever(() => repo.status(any()));
+    });
+
+    test('a cancel goes back quietly, and can be tried again', () async {
+      await cubit.buy();
+      report(ApplePurchaseStage.cancelled);
+      expect(cubit.state.step, BuyMinutesStep.choosing);
+      expect(cubit.state.error, isNull);
+      await cubit.buy();
+      expect(keys, ['key-1', 'key-1']);
+    });
+
+    test('shows what the purchase is waiting for', () async {
+      await cubit.buy();
+      report(ApplePurchaseStage.waitingForApproval);
+      expect(cubit.state.step, BuyMinutesStep.waitingForApproval);
+      report(ApplePurchaseStage.onTheWay);
+      expect(cubit.state.step, BuyMinutesStep.onTheWay);
+      report(ApplePurchaseStage.notConfirmed);
+      expect(cubit.state.step, BuyMinutesStep.stillPending);
+      report(ApplePurchaseStage.failed);
+      expect(cubit.state.step, BuyMinutesStep.failed);
+    });
+
+    test('check again sends the purchase, not a status question', () async {
+      await cubit.buy();
+      report(ApplePurchaseStage.notConfirmed);
+      when(apple.sendAgain).thenAnswer((_) async => true);
+      await cubit.checkAgain();
+      expect(cubit.state.step, BuyMinutesStep.confirming);
+      when(apple.sendAgain).thenAnswer((_) async => false);
+      await cubit.checkAgain();
+      expect(cubit.state.step, BuyMinutesStep.stillPending);
+      verifyNever(() => repo.status(any()));
+    });
+
+    test('another purchase that comes back changes nothing here', () async {
+      report(ApplePurchaseStage.completed);
+      expect(cubit.state.step, BuyMinutesStep.choosing);
+      await cubit.buy();
+      report(ApplePurchaseStage.completed, product: 'apple.60');
+      expect(cubit.state.step, BuyMinutesStep.starting);
+    });
+
+    test('never opens a pay page', () async {
+      answerBuy(() => started(PaymentRedirect(payPage)));
+      await cubit.buy();
+      expect(cubit.state.step, BuyMinutesStep.choosing);
+      expect(cubit.state.payPage, isNull);
+      expect(cubit.state.error, FuelErrorCode.checkoutUnavailable);
+      verifyNever(() => apple.buy(any(), paymentId: any(named: 'paymentId')));
+    });
+
+    test(
+      "a new server price is not shown: the user agrees to Apple's",
+      () async {
+        var asked = 0;
+        final steps = <BuyMinutesStep>[];
+        final sub = cubit.stream.listen((state) => steps.add(state.step));
+        answerBuy(
+          () =>
+              ++asked == 1 ? const MinutesPriceChanged() : started(_fromApple),
+        );
+        await cubit.buy();
+        await wait(1);
+        expect(steps, isNot(contains(BuyMinutesStep.priceChanged)));
+        verify(() => apple.buy(_fromApple, paymentId: 'pay1')).called(1);
+
+        report(ApplePurchaseStage.cancelled);
+        answerBuy(() => const MinutesPriceChanged());
+        await cubit.buy();
+        await wait(1);
+        expect(cubit.state.step, BuyMinutesStep.choosing);
+        expect(cubit.state.error, FuelErrorCode.checkoutUnavailable);
+        await sub.cancel();
+      },
+    );
   });
 }

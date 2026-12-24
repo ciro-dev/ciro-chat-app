@@ -8,7 +8,9 @@ import 'package:injectable/injectable.dart';
 import '../../../ciro_fuel/domain/entities/fuel_failure.dart';
 import '../../../translation/domain/repositories/translation_repository.dart';
 import '../../domain/entities/minutes_package.dart';
+import '../../domain/entities/payment.dart';
 import '../../domain/repositories/minutes_repository.dart';
+import 'apple_purchases.dart';
 import 'minutes_shop.dart';
 import 'payment_flow.dart';
 
@@ -33,6 +35,12 @@ enum BuyMinutesStep {
   done,
   failed,
   stillPending,
+
+  /// On iPhone: a parent has to approve the purchase. Nothing was paid.
+  waitingForApproval,
+
+  /// On iPhone: paid, but the server can't be reached. The app keeps trying.
+  onTheWay,
 }
 
 class BuyMinutesState extends Equatable {
@@ -88,10 +96,17 @@ class BuyMinutesState extends Equatable {
 /// [PaymentFlow] does the rest.
 @injectable
 class BuyMinutesCubit extends Cubit<BuyMinutesState> {
-  BuyMinutesCubit(this._repository, this._shop, this._translation)
-    : super(const BuyMinutesState());
+  BuyMinutesCubit(this._repository, this._shop, this._translation, this._apple)
+    : super(const BuyMinutesState()) {
+    _appleUpdates = _apple.updates.listen(_onApple);
+  }
 
   final MinutesRepository _repository;
+  final ApplePurchases _apple;
+  late final StreamSubscription<ApplePurchaseUpdate> _appleUpdates;
+
+  /// The product being bought from Apple.
+  String? _appleProduct;
   final MinutesShop _shop;
   final TranslationRepository _translation;
 
@@ -143,7 +158,9 @@ class BuyMinutesCubit extends Cubit<BuyMinutesState> {
 
   /// Buys the selected package at the price on the screen, also when that is a
   /// new price the user has just agreed to. A second tap does nothing.
-  Future<void> buy() async {
+  Future<void> buy() => _buy();
+
+  Future<void> _buy({bool again = false}) async {
     final package = state.selected;
     if (package == null ||
         (state.step != BuyMinutesStep.choosing &&
@@ -159,15 +176,49 @@ class BuyMinutesCubit extends Cubit<BuyMinutesState> {
     await result.fold((f) async => _onStartFailed(f), (answer) async {
       switch (answer) {
         case MinutesPurchaseStarted(:final payment):
-          await flow.begin(payment);
+          await _pay(package, payment);
         case MinutesPriceChanged():
-          await _askAgain(package);
+          await _askAgain(package, again: again);
       }
     });
   }
 
+  Future<void> _pay(MinutesPackage package, StartedPayment payment) async {
+    final next = payment.next;
+    if (package.storePrice == null ||
+        payment.status != CheckoutStatus.pending ||
+        next is PaymentNone) {
+      return flow.begin(payment);
+    }
+    // What Apple sells is paid with Apple only, never on a page of the app.
+    if (next is! PaymentStore) return _onStage(PaymentStage.unavailable);
+    _appleProduct = next.storeProductId;
+    await _apple.buy(next, paymentId: payment.paymentId);
+  }
+
+  void _onApple(ApplePurchaseUpdate update) {
+    if (update.productId != _appleProduct) return;
+    switch (update.stage) {
+      case ApplePurchaseStage.sending:
+        emit(state.to(BuyMinutesStep.confirming));
+      case ApplePurchaseStage.completed:
+        unawaited(_onStage(PaymentStage.completed));
+      case ApplePurchaseStage.onTheWay:
+        emit(state.to(BuyMinutesStep.onTheWay));
+      case ApplePurchaseStage.notConfirmed:
+        emit(state.to(BuyMinutesStep.stillPending));
+      case ApplePurchaseStage.waitingForApproval:
+        flow.forgetKey();
+        emit(state.to(BuyMinutesStep.waitingForApproval));
+      case ApplePurchaseStage.cancelled:
+        emit(state.to(BuyMinutesStep.choosing));
+      case ApplePurchaseStage.failed:
+        unawaited(_onStage(PaymentStage.failed));
+    }
+  }
+
   /// Nothing was charged. Shows the new price and waits for the user.
-  Future<void> _askAgain(MinutesPackage package) async {
+  Future<void> _askAgain(MinutesPackage package, {required bool again}) async {
     flow.forgetKey();
     final result = await _shop.load();
     if (isClosed) return;
@@ -177,6 +228,20 @@ class BuyMinutesCubit extends Cubit<BuyMinutesState> {
         final renewed = packages
             .where((p) => p.packageId == package.packageId)
             .firstOrNull;
+        if (renewed?.storePrice != null) {
+          // The user sees and agrees to Apple's price, and that is another one
+          // than the server's.
+          emit(
+            state.to(
+              BuyMinutesStep.choosing,
+              packages: packages,
+              selected: renewed,
+              error: again ? FuelErrorCode.checkoutUnavailable : null,
+            ),
+          );
+          if (!again) unawaited(_buy(again: true));
+          return;
+        }
         emit(
           renewed == null
               // No longer for sale: pick another one.
@@ -240,14 +305,20 @@ class BuyMinutesCubit extends Cubit<BuyMinutesState> {
 
   void onPayPageClosed() => flow.payPageClosed();
 
-  void checkAgain() => flow.checkAgain();
+  Future<void> checkAgain() async {
+    if (_appleProduct == null) return flow.checkAgain();
+    emit(state.to(BuyMinutesStep.confirming));
+    final sent = await _apple.sendAgain();
+    if (!sent && !isClosed) emit(state.to(BuyMinutesStep.stillPending));
+  }
 
   /// Back to the packages after a failed payment.
   void chooseAgain() => emit(state.to(BuyMinutesStep.choosing));
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     flow.dispose();
+    await _appleUpdates.cancel();
     return super.close();
   }
 }

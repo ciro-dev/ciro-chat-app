@@ -8,7 +8,8 @@ import '../../../ciro_fuel/data/datasources/fuel_api.dart';
 import '../../../ciro_fuel/data/datasources/fuel_error_mapper.dart';
 import '../../../ciro_fuel/data/models/fuel_json.dart';
 
-/// `/translation/packages`, `/translation/purchases` and `/payments/:id`.
+/// `/translation/packages`, `/translation/purchases`, `/payments/:id` and
+/// `/payments/apple/transactions`.
 @lazySingleton
 class MinutesRemoteDataSource {
   MinutesRemoteDataSource(this._client, this._api, this._keys);
@@ -51,6 +52,21 @@ class MinutesRemoteDataSource {
           '${response?.data}'.contains('price_changed')) {
         return null;
       }
+      throw FuelErrorMapper.fromDio(e, op: FuelOperation.checkout);
+    }
+  }
+
+  Future<Map<String, dynamic>?> sendAppleTransaction(
+    String signedTransaction, {
+    String? paymentId,
+  }) async {
+    try {
+      final response = await _client.dio.post<dynamic>(
+        '/payments/apple/transactions',
+        data: {'signedTransaction': signedTransaction, 'paymentId': ?paymentId},
+      );
+      return readMap(FuelApi.unwrap(response.data, op: FuelOperation.checkout));
+    } on DioException catch (e) {
       throw FuelErrorMapper.fromDio(e, op: FuelOperation.checkout);
     }
   }

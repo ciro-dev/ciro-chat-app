@@ -20,6 +20,7 @@ import 'checkout_webview_page.dart';
 const _bodyText = TranslationPage.bodyText;
 const _selectedFill = Color(0xFFF1F9ED);
 const _choiceBorder = Color(0xFFD5D9DC);
+const _price = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
 
 String _minutes(MinutesPackage package) =>
     translationMinutes(package.minutes * 60);
@@ -76,12 +77,24 @@ class BuyMinutesPage extends StatelessWidget {
               text: 'buy_minutes.confirming_body'.tr(),
               buttons: [close],
             ),
-            BuyMinutesStep.stillPending => _Result(
+            BuyMinutesStep.waitingForApproval => _Result(
               icon: Icons.schedule,
               color: const Color(0xFF24597F),
               background: AppColors.secondaryLight,
-              title: 'buy_minutes.pending_title'.tr(),
-              text: 'buy_minutes.pending_body'.tr(),
+              title: 'buy_minutes.approval_title'.tr(),
+              text: 'buy_minutes.approval_body'.tr(),
+              buttons: [close],
+            ),
+            BuyMinutesStep.stillPending || BuyMinutesStep.onTheWay => _Result(
+              icon: Icons.schedule,
+              color: const Color(0xFF24597F),
+              background: AppColors.secondaryLight,
+              title: state.step == BuyMinutesStep.onTheWay
+                  ? 'buy_minutes.on_the_way_title'.tr()
+                  : 'buy_minutes.pending_title'.tr(),
+              text: state.step == BuyMinutesStep.onTheWay
+                  ? 'buy_minutes.on_the_way_body'.tr()
+                  : 'buy_minutes.pending_body'.tr(),
               buttons: [
                 FilledButton(
                   onPressed: cubit.checkAgain,
@@ -389,10 +402,10 @@ class _PackageLine extends StatelessWidget {
         _minutes(package),
         style: TextStyle(fontSize: size, fontWeight: FontWeight.w700),
       ),
-      MoneyText(
-        Money(package.priceHalalas),
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-      ),
+      if (package.storePrice case final price?)
+        Text(price, style: _price)
+      else
+        MoneyText(Money(package.priceHalalas), style: _price),
     ],
   );
 }

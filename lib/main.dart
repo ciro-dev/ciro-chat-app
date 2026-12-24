@@ -20,6 +20,7 @@ import 'core/bloc/app_bloc_observer.dart';
 import 'core/network/dio_client.dart';
 import 'features/auth/presentation/bloc/auth_cubit.dart';
 import 'features/chat/presentation/bloc/chat_cubit.dart';
+import 'features/payment/presentation/bloc/apple_purchases.dart';
 import 'features/chat/presentation/widgets/call_overlay.dart';
 import 'features/status/presentation/bloc/status_cubit.dart';
 import 'features/video_call/presentation/bloc/call_cubit.dart';
@@ -95,6 +96,8 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // From the start: an Apple purchase that was interrupted comes back now.
+    getIt<ApplePurchases>().start();
     // A call that ends while the app is in the background kept the socket
     // up; start the grace period now that nothing needs it.
     _callStateSub = getIt<CallCubit>().stream.listen((callState) {

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../ciro_fuel/data/repositories/repo_test_harness.dart';
+import '../apple_stub.dart';
 
 const _package = MinutesPackage(
   packageId: 'p180',
@@ -20,11 +21,19 @@ const _package = MinutesPackage(
 void main() {
   late RepoHarness h;
   late MinutesRepositoryImpl repo;
+  late FakeAppStore apple;
+
+  /// The same server, from an iPhone.
+  MinutesRepositoryImpl onIPhone() => MinutesRepositoryImpl(
+    MinutesRemoteDataSource(h.client, h.api, const IdempotencyKeyService()),
+    apple = FakeAppStore(),
+  );
 
   setUp(() async {
     h = await RepoHarness.create();
     repo = MinutesRepositoryImpl(
       MinutesRemoteDataSource(h.client, h.api, const IdempotencyKeyService()),
+      apple = FakeAppStore(isHere: false),
     )..inProgressWait = Duration.zero;
   });
   tearDown(() async {
@@ -143,5 +152,77 @@ void main() {
       'status': 'completed',
     });
     expect(right(await repo.status('pay1')), CheckoutStatus.completed);
+  });
+
+  group('on iPhone', () {
+    setUp(() {
+      h.adapter.routes['GET /translation/packages'] = (o) => Reply.ok([
+        {
+          'packageId': 'p60',
+          'minutes': 60,
+          'priceHalalas': 1900,
+          'appleProductId': 'apple.60',
+        },
+        {
+          'packageId': 'p180',
+          'minutes': 180,
+          'priceHalalas': 4950,
+          'appleProductId': 'apple.180',
+        },
+        {'packageId': 'p600', 'minutes': 600, 'priceHalalas': 129900},
+      ]);
+    });
+
+    test("only what Apple sells is for sale, at Apple's price", () async {
+      final repo = onIPhone();
+      apple.sells = {'apple.180': '\$12.99'};
+      expect(right(await repo.packages()), const [
+        MinutesPackage(
+          packageId: 'p180',
+          minutes: 180,
+          priceHalalas: 4950,
+          appleProductId: 'apple.180',
+          storePrice: '\$12.99',
+        ),
+      ]);
+    });
+
+    test('nothing is shown at another price when Apple is away', () async {
+      final repo = onIPhone();
+      apple.failure = Exception('away');
+      expect(
+        left(await repo.packages()).code,
+        FuelErrorCode.checkoutUnavailable,
+      );
+    });
+
+    test('the signed transaction goes to the server', () async {
+      final bodies = <Object?>[];
+      h.adapter.routes['POST /payments/apple/transactions'] = (o) {
+        bodies.add(o.data);
+        return Reply.ok({
+          'paymentId': 'pay1',
+          'status': 'completed',
+          'remainingSeconds': 10800,
+        });
+      };
+      final repo = onIPhone();
+      expect(
+        right(await repo.sendAppleTransaction('jws', paymentId: 'pay1')),
+        CheckoutStatus.completed,
+      );
+      await repo.sendAppleTransaction('jws');
+      expect(bodies, [
+        {'signedTransaction': 'jws', 'paymentId': 'pay1'},
+        {'signedTransaction': 'jws'},
+      ]);
+    });
+
+    test('a refusal keeps its status code', () async {
+      h.adapter.routes['POST /payments/apple/transactions'] = (o) =>
+          Reply.error(403, 'Not your purchase');
+      final failure = left(await onIPhone().sendAppleTransaction('jws'));
+      expect(failure.statusCode, 403);
+    });
   });
 }

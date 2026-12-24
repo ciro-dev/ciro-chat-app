@@ -215,10 +215,13 @@ import '../../features/payment/data/repositories/minutes_repository_impl.dart'
     as _i524;
 import '../../features/payment/data/repositories/top_up_repository_impl.dart'
     as _i933;
+import '../../features/payment/data/services/app_store_impl.dart' as _i501;
 import '../../features/payment/domain/repositories/minutes_repository.dart'
     as _i70;
 import '../../features/payment/domain/repositories/top_up_repository.dart'
     as _i292;
+import '../../features/payment/domain/services/app_store.dart' as _i332;
+import '../../features/payment/presentation/bloc/apple_purchases.dart' as _i598;
 import '../../features/payment/presentation/bloc/buy_minutes_cubit.dart'
     as _i356;
 import '../../features/payment/presentation/bloc/fuel_top_up_cubit.dart'
@@ -411,6 +414,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i830.FuelEvidenceCacheManager>(
       () => _i830.FuelEvidenceCacheManager(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i332.AppStore>(() => _i501.AppStoreImpl());
     gh.lazySingleton<_i64.PushNotificationService>(
       () => _i64.PushNotificationService(gh<_i667.DioClient>()),
     );
@@ -510,6 +514,12 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i334.ProfileRepositoryImpl(
         gh<_i847.ProfileRemoteDataSource>(),
         gh<_i852.AuthLocalDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i70.MinutesRepository>(
+      () => _i524.MinutesRepositoryImpl(
+        gh<_i122.MinutesRemoteDataSource>(),
+        gh<_i332.AppStore>(),
       ),
     );
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
@@ -667,9 +677,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i22.FuelSessionCubit>(
       () => _i22.FuelSessionCubit(gh<_i1036.FuelSessionRepository>()),
     );
-    gh.lazySingleton<_i70.MinutesRepository>(
-      () => _i524.MinutesRepositoryImpl(gh<_i122.MinutesRemoteDataSource>()),
-    );
     gh.lazySingleton<_i171.StatusRepository>(
       () => _i539.StatusRepositoryImpl(
         localDataSource: gh<_i137.StatusLocalDataSource>(),
@@ -805,13 +812,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i659.CarsRepository>(),
       ),
     );
-    gh.factory<_i356.BuyMinutesCubit>(
-      () => _i356.BuyMinutesCubit(
-        gh<_i70.MinutesRepository>(),
-        gh<_i287.MinutesShop>(),
-        gh<_i683.TranslationRepository>(),
-      ),
-    );
     gh.factory<_i697.ChildrenListCubit>(
       () => _i697.ChildrenListCubit(gh<_i881.FamilyRepository>()),
     );
@@ -888,10 +888,26 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i692.BiometricGateService>(),
       ),
     );
+    gh.lazySingleton<_i598.ApplePurchases>(
+      () => _i598.ApplePurchases(
+        gh<_i332.AppStore>(),
+        gh<_i70.MinutesRepository>(),
+        gh<_i52.AuthCubit>(),
+      ),
+      dispose: (i) => i.dispose(),
+    );
     gh.factory<_i677.CarFormCubit>(
       () => _i677.CarFormCubit(
         gh<_i659.CarsRepository>(),
         gh<_i213.CarTagReader>(),
+      ),
+    );
+    gh.factory<_i356.BuyMinutesCubit>(
+      () => _i356.BuyMinutesCubit(
+        gh<_i70.MinutesRepository>(),
+        gh<_i287.MinutesShop>(),
+        gh<_i683.TranslationRepository>(),
+        gh<_i598.ApplePurchases>(),
       ),
     );
     gh.lazySingleton<_i1020.ReelsFeedBloc>(

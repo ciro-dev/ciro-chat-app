@@ -8,6 +8,7 @@ class MinutesPackage extends Equatable {
     required this.minutes,
     required this.priceHalalas,
     this.appleProductId,
+    this.storePrice,
   });
 
   final String packageId;
@@ -15,6 +16,24 @@ class MinutesPackage extends Equatable {
   final int priceHalalas;
   final String? appleProductId;
 
+  /// Apple's own price with its currency. Where it is set, it is what the
+  /// user pays, and [priceHalalas] is not shown.
+  final String? storePrice;
+
+  MinutesPackage soldFor(String storePrice) => MinutesPackage(
+    packageId: packageId,
+    minutes: minutes,
+    priceHalalas: priceHalalas,
+    appleProductId: appleProductId,
+    storePrice: storePrice,
+  );
+
   @override
-  List<Object?> get props => [packageId, minutes, priceHalalas, appleProductId];
+  List<Object?> get props => [
+    packageId,
+    minutes,
+    priceHalalas,
+    appleProductId,
+    storePrice,
+  ];
 }
