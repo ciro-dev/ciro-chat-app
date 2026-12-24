@@ -21,9 +21,8 @@ import '../widgets/audio_route_picker_sheet.dart';
 import '../widgets/minimized_call.dart';
 import '../widgets/call_more_options_sheet.dart';
 import '../utils/camera_switch.dart';
-import '../../../translation/domain/entities/supported_languages.dart';
-import '../../../translation/domain/entities/translation_subscription.dart';
 import '../../../translation/presentation/bloc/translation_cubit.dart';
+import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../../../translation/presentation/widgets/translation_toggle_sheet.dart';
 import '../../../translation/presentation/widgets/subtitle_overlay_widget.dart';
 
@@ -48,6 +47,9 @@ class VideoCallScreen extends StatefulWidget {
   /// the camera from the control bar turns it into a normal video call.
   final bool startWithCamera;
 
+  /// The running translation, handed back when a minimized call is restored.
+  final TranslationCubit? translationCubit;
+
   const VideoCallScreen({
     super.key,
     required this.contactName,
@@ -57,6 +59,7 @@ class VideoCallScreen extends StatefulWidget {
     this.callStartedAt,
     this.roomName = '',
     this.startWithCamera = true,
+    this.translationCubit,
   });
 
   @override
@@ -86,7 +89,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   }
 
   // Live translation (reuses the group-call subsystem for the 1:1 remote party).
-  late final TranslationCubit _translationCubit = getIt<TranslationCubit>();
+  late final TranslationCubit _translationCubit =
+      widget.translationCubit ?? getIt<TranslationCubit>();
+  StreamSubscription<TranslationSideEvent>? _translationSub;
   // Screen share
   StreamSubscription<CallSideEvent>? _sideEventSub;
   StreamSubscription<CallState>? _callStateSub;
@@ -144,6 +149,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _callStartedAt = widget.callStartedAt ?? DateTime.now();
     _uiTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
+    });
+
+    _translationSub = _translationCubit.sideEvents.listen((event) {
+      if (mounted) showTranslationNotice(context, event);
     });
 
     // Resolve local user identity for screen share metadata
@@ -257,7 +266,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     final s = context.read<CallCubit>().state;
     final isSharing = s is CallActive && s.isLocallySharingScreen;
     final isTranslating = _translationCubit.state.subscriptions.values.any(
-      (x) => x.status != TranslationStatus.off,
+      (x) => x.isOn,
     );
     showModalBottomSheet<void>(
       context: context,
@@ -279,8 +288,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     );
   }
 
-  /// Opens [TranslationToggleSheet] for the 1:1 remote participant and applies
-  /// subscribe / changeLanguage / unsubscribe — same flow as group calls.
+  /// Opens [TranslationToggleSheet] for the 1:1 remote participant.
   Future<void> _onTapTranslate() async {
     final remote = _room?.remoteParticipants.values.firstOrNull;
     if (remote == null) {
@@ -291,39 +299,11 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       }
       return;
     }
-    final speakerId = remote.identity;
-    final sub = _translationCubit.state.subscriptions[speakerId];
-    final isEnabled = sub != null && sub.status != TranslationStatus.off;
-    final initialLanguage = _translationCubit.resolveTargetLanguage(
-      speakerId,
-      deviceLanguageCode: context.locale.languageCode,
-      supportedLanguages: kSupportedTranslationLanguages,
+    await TranslationToggleSheet.show(
+      context,
+      cubit: _translationCubit,
+      speakerId: remote.identity,
     );
-    final result = await showModalBottomSheet<TranslationToggleResult>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => TranslationToggleSheet(
-        isEnabled: isEnabled,
-        initialLanguage: initialLanguage,
-      ),
-    );
-    if (result == null || !mounted) return;
-    switch (result) {
-      case TranslationToggleOn(targetLanguage: final lang):
-        if (!isEnabled) {
-          _translationCubit.subscribe(
-            speakerId: speakerId,
-            targetLanguage: lang,
-          );
-        } else if (sub.targetLanguage != lang) {
-          _translationCubit.changeLanguage(
-            speakerId: speakerId,
-            targetLanguage: lang,
-          );
-        }
-      case TranslationToggleOff():
-        if (isEnabled) _translationCubit.unsubscribe(speakerId);
-    }
   }
 
   Future<void> _connectToRoom() async {
@@ -472,11 +452,13 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     _callStateSub?.cancel();
     _routeSub?.cancel();
     _roomEventsListener?.dispose();
-    _translationCubit.detachRoom();
-    _translationCubit.close();
+    _translationSub?.cancel();
     _room?.removeListener(_onRoomUpdate);
-    // Keep the room alive when handing it to the floating minimized window.
+    // Keep the room and the translation alive when handing them to the floating
+    // minimized window.
     if (!_isMinimizing) {
+      _translationCubit.detachRoom();
+      _translationCubit.close();
       getIt<VideoCallRepository>().setCallServiceActive(false);
       getIt<VideoCallRepository>().setExternalRoom(null);
       _disconnectRoom();
@@ -499,6 +481,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       livekitUrl: widget.livekitUrl,
       livekitToken: widget.livekitToken,
       startedAt: _callStartedAt,
+      roomName: widget.roomName,
+      translation: _translationCubit,
     );
     if (Navigator.of(context).canPop()) Navigator.of(context).pop();
   }

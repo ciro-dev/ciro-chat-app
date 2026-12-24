@@ -56,6 +56,15 @@ abstract class TranslationRepository {
     void Function(String speakerId, String reason, bool transient)? cb,
   );
 
+  /// `credits_low` — the balance is about to run out.
+  set onCreditsLow(void Function(String speakerId, int remainingSeconds)? cb);
+
+  /// `credits_exhausted` — the server stopped translating the speaker.
+  set onCreditsExhausted(void Function(String speakerId)? cb);
+
+  /// The seconds of translation the listener has left.
+  Future<Either<Failure, int>> remainingSeconds();
+
   /// FR-016 reconnect auto-resume — forwards `SocketService`'s multicast
   /// reconnect API so the Cubit never touches `SocketService` directly.
   void addReconnectListener(void Function() cb);

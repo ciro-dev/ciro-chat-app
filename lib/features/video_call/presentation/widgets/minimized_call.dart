@@ -8,6 +8,8 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/audio_route_service.dart';
 import '../../../../core/services/call_audio_session_service.dart';
+import '../../../translation/presentation/bloc/translation_cubit.dart';
+import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../bloc/call_cubit.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,6 +33,9 @@ class MinimizedCallController {
   OverlayEntry? _entry;
   Room? _room;
   StreamSubscription<CallState>? _callSub;
+  // Translation goes on while minimized, so it is handed over like the room.
+  TranslationCubit? _translation;
+  StreamSubscription<TranslationSideEvent>? _translationSub;
 
   bool get isActive => _entry != null;
 
@@ -41,6 +46,8 @@ class MinimizedCallController {
     required String livekitUrl,
     required String livekitToken,
     required DateTime startedAt,
+    TranslationCubit? translation,
+    String roomName = '',
     String? groupRoomId,
   }) {
     final overlay = globalNavigatorKey.currentState?.overlay;
@@ -58,12 +65,20 @@ class MinimizedCallController {
           livekitUrl,
           livekitToken,
           startedAt,
+          roomName: roomName,
           groupRoomId: groupRoomId,
         ),
         onEnd: () => getIt<CallCubit>().endCall(),
       ),
     );
     overlay.insert(_entry!);
+
+    _translation = translation;
+    _translationSub?.cancel();
+    _translationSub = translation?.sideEvents.listen((event) {
+      final context = globalNavigatorKey.currentContext;
+      if (context != null) showTranslationNotice(context, event);
+    });
 
     // Own the room while minimized: tear it down when the call ends.
     _callSub?.cancel();
@@ -78,9 +93,14 @@ class MinimizedCallController {
     String url,
     String token,
     DateTime startedAt, {
+    required String roomName,
     String? groupRoomId,
   }) {
     final room = _room;
+    final translation = _translation;
+    _translation = null;
+    _translationSub?.cancel();
+    _translationSub = null;
     _callSub?.cancel();
     _callSub = null;
     _entry?.remove();
@@ -94,7 +114,11 @@ class MinimizedCallController {
     if (groupRoomId != null && groupRoomId.isNotEmpty) {
       ctx.push(
         '/group_call/$groupRoomId',
-        extra: {'externalRoom': room, 'callStartedAt': startedAt},
+        extra: {
+          'externalRoom': room,
+          'callStartedAt': startedAt,
+          'translationCubit': translation,
+        },
       );
       return;
     }
@@ -106,6 +130,8 @@ class MinimizedCallController {
         'livekitToken': token,
         'externalRoom': room,
         'callStartedAt': startedAt,
+        'roomName': roomName,
+        'translationCubit': translation,
       },
     );
   }
@@ -120,6 +146,10 @@ class MinimizedCallController {
     _entry = null;
     final room = _room;
     _room = null;
+    _translationSub?.cancel();
+    _translationSub = null;
+    _translation?.close();
+    _translation = null;
     if (disconnect && room != null) {
       await room.disconnect();
       getIt<CallAudioSessionService>().deactivate();

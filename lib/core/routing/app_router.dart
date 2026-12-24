@@ -33,6 +33,7 @@ import '../../features/video_call/presentation/pages/group_call_screen.dart';
 import '../../features/video_call/presentation/pages/incoming_group_call_screen.dart';
 import '../../features/video_call/presentation/pages/avatar_incoming_call_screen.dart';
 import '../../features/video_call/presentation/pages/avatar_active_call_screen.dart';
+import '../../features/translation/presentation/bloc/translation_cubit.dart';
 import '../../features/video_call/presentation/bloc/call_cubit.dart';
 import '../../features/call_recording/presentation/pages/recordings_list_page.dart';
 import '../../features/call_history/presentation/pages/call_information_screen.dart';
@@ -626,6 +627,7 @@ final GoRouter appRouter = GoRouter(
           callStartedAt: data['callStartedAt'] as DateTime?,
           roomName: data['roomName'] as String? ?? '',
           startWithCamera: data['startWithCamera'] as bool? ?? true,
+          translationCubit: data['translationCubit'] as TranslationCubit?,
         );
         return CustomTransitionPage(
           transitionDuration: const Duration(milliseconds: 500),
@@ -718,6 +720,7 @@ final GoRouter appRouter = GoRouter(
           roomId: roomId,
           externalRoom: data['externalRoom'] as Room?,
           callStartedAt: data['callStartedAt'] as DateTime?,
+          translationCubit: data['translationCubit'] as TranslationCubit?,
         );
       },
     ),

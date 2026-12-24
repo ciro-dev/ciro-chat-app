@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -6,16 +8,19 @@ import '../../../../core/error/failures.dart';
 import '../../domain/entities/caption.dart';
 import '../../domain/repositories/translation_repository.dart';
 import '../datasources/translation_data_channel_datasource.dart';
+import '../datasources/translation_remote_datasource.dart';
 import '../datasources/translation_socket_datasource.dart';
 
 @LazySingleton(as: TranslationRepository)
 class TranslationRepositoryImpl implements TranslationRepository {
   final TranslationDataChannelDataSource _dataChannelDataSource;
   final TranslationSocketDataSource _socketDataSource;
+  final TranslationRemoteDataSource _remoteDataSource;
 
   TranslationRepositoryImpl(
     this._dataChannelDataSource,
     this._socketDataSource,
+    this._remoteDataSource,
   );
 
   @override
@@ -88,6 +93,28 @@ class TranslationRepositoryImpl implements TranslationRepository {
     void Function(String speakerId, String reason, bool transient)? cb,
   ) {
     _socketDataSource.onUnavailable = cb;
+  }
+
+  @override
+  set onCreditsLow(void Function(String speakerId, int remainingSeconds)? cb) {
+    _socketDataSource.onCreditsLow = cb;
+  }
+
+  @override
+  set onCreditsExhausted(void Function(String speakerId)? cb) {
+    _socketDataSource.onCreditsExhausted = cb;
+  }
+
+  @override
+  Future<Either<Failure, int>> remainingSeconds() async {
+    try {
+      return Right(await _remoteDataSource.remainingSeconds());
+    } on DioException catch (e) {
+      return Left(ServerFailure.fromDioException(e));
+    } catch (e) {
+      debugPrint('[TranslationRepository] balance failed: $e');
+      return Left(ServerFailure('$e'));
+    }
   }
 
   @override

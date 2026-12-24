@@ -26,6 +26,24 @@ class TranslationSocketError extends TranslationSideEvent {
   TranslationSocketError(this.speakerId);
 }
 
+/// The server refused to translate (`translation:denied`).
+class TranslationRefused extends TranslationSideEvent {
+  final String reason;
+  TranslationRefused(this.reason);
+}
+
+/// Translation broke after it started; the server may resume it.
+class TranslationInterrupted extends TranslationSideEvent {}
+
+/// The balance is about to run out.
+class TranslationCreditsLow extends TranslationSideEvent {
+  final int remainingSeconds;
+  TranslationCreditsLow(this.remainingSeconds);
+}
+
+/// The balance ran out and the server stopped translating.
+class TranslationCreditsExhausted extends TranslationSideEvent {}
+
 /// Per-speaker high-water mark for FR-012 stale/out-of-order suppression.
 class _SegmentTracker {
   final String segmentId;
@@ -55,12 +73,16 @@ class TranslationCubit extends Cubit<TranslationState> {
 
   final Map<String, _SegmentTracker> _lastApplied = {};
 
+  /// Speakers whose new language the server hasn't answered yet.
+  final Set<String> _changingLanguage = {};
+
   final _sideEventController =
       StreamController<TranslationSideEvent>.broadcast();
   Stream<TranslationSideEvent> get sideEvents => _sideEventController.stream;
 
   TranslationCubit(this._repository) : super(const TranslationState()) {
     _repository.onSubscribed = (speakerId, targetLanguage, remainingSeconds) {
+      _changingLanguage.remove(speakerId);
       _updateSubscription(
         speakerId,
         (sub) => sub.copyWith(
@@ -69,6 +91,7 @@ class TranslationCubit extends Cubit<TranslationState> {
           clearDeniedReason: true,
           clearUnavailableReason: true,
         ),
+        remainingSeconds: remainingSeconds,
       );
     };
 
@@ -78,13 +101,27 @@ class TranslationCubit extends Cubit<TranslationState> {
     };
 
     _repository.onDenied = (speakerId, reason) {
-      _updateSubscription(
-        speakerId,
-        (sub) => sub.copyWith(
-          status: TranslationStatus.denied,
-          deniedReason: reason,
-        ),
-      );
+      if (!_isTranslating(speakerId)) return;
+      // A refused language change leaves the old language running, and charged,
+      // on the server. Here it is off, so end it there too.
+      final roomId = _roomId;
+      if (_changingLanguage.remove(speakerId) && roomId != null) {
+        _repository.unsubscribe(roomId: roomId, speakerId: speakerId);
+      }
+      _stopTranslating(speakerId, reason);
+      _sideEventController.add(TranslationRefused(reason));
+    };
+
+    _repository.onCreditsLow = (speakerId, remainingSeconds) {
+      if (!_isTranslating(speakerId)) return;
+      emit(state.copyWith(remainingSeconds: remainingSeconds));
+      _sideEventController.add(TranslationCreditsLow(remainingSeconds));
+    };
+
+    _repository.onCreditsExhausted = (speakerId) {
+      if (!_isTranslating(speakerId)) return;
+      _stopTranslating(speakerId, 'insufficient_credits', remainingSeconds: 0);
+      _sideEventController.add(TranslationCreditsExhausted());
     };
 
     _repository.onUnavailable = (speakerId, reason, transient) {
@@ -93,7 +130,7 @@ class TranslationCubit extends Cubit<TranslationState> {
       // user never has to manually cycle the button.
       if (reason == 'language_undetected') {
         _scheduleRetry(speakerId);
-      } else {
+      } else if (_isTranslating(speakerId)) {
         _updateSubscription(
           speakerId,
           (sub) => sub.copyWith(
@@ -101,10 +138,42 @@ class TranslationCubit extends Cubit<TranslationState> {
             unavailableReason: reason,
           ),
         );
+        _sideEventController.add(TranslationInterrupted());
       }
     };
 
     _repository.addReconnectListener(_onReconnect);
+  }
+
+  bool _isTranslating(String speakerId) =>
+      !isClosed && (state.subscriptions[speakerId]?.isOn ?? false);
+
+  /// The server no longer translates [speakerId]. The chosen language is kept
+  /// for the next try.
+  void _stopTranslating(
+    String speakerId,
+    String reason, {
+    int? remainingSeconds,
+  }) {
+    _retryTimers.remove(speakerId)?.cancel();
+    _updateSubscription(
+      speakerId,
+      (sub) =>
+          sub.copyWith(status: TranslationStatus.denied, deniedReason: reason),
+      remainingSeconds: remainingSeconds,
+    );
+    _captionNotifiers[speakerId]?.value = null;
+    _forgetCaptions(speakerId);
+  }
+
+  /// Asks the server for the balance, to show it next to the switch.
+  Future<void> refreshBalance() async {
+    final result = await _repository.remainingSeconds();
+    if (isClosed) return;
+    result.match(
+      (_) {},
+      (seconds) => emit(state.copyWith(remainingSeconds: seconds)),
+    );
   }
 
   /// Lazily creates (or returns) the per-speaker caption notifier
@@ -261,6 +330,7 @@ class TranslationCubit extends Cubit<TranslationState> {
             final updated = Map<String, TranslationSubscription>.from(
               state.subscriptions,
             );
+            _changingLanguage.add(speakerId);
             updated[speakerId] = current.copyWith(
               targetLanguage: targetLanguage,
               status: TranslationStatus.pending,
@@ -295,7 +365,7 @@ class TranslationCubit extends Cubit<TranslationState> {
     final sub = state.subscriptions[speakerId];
     if (sub == null) return;
     final roomId = _roomId;
-    if (roomId != null && _isLive(sub.status)) {
+    if (roomId != null && sub.isOn) {
       _repository.unsubscribe(roomId: roomId, speakerId: speakerId);
     }
     _clearSpeaker(speakerId);
@@ -308,6 +378,11 @@ class TranslationCubit extends Cubit<TranslationState> {
     )..remove(speakerId);
     emit(state.copyWith(subscriptions: updated));
     _captionNotifiers.remove(speakerId)?.dispose();
+    _changingLanguage.remove(speakerId);
+    _forgetCaptions(speakerId);
+  }
+
+  void _forgetCaptions(String speakerId) {
     _lastApplied.remove(speakerId);
     final filtered = transcriptList.value
         .where((c) => c.speakerId != speakerId)
@@ -326,7 +401,7 @@ class TranslationCubit extends Cubit<TranslationState> {
     final updated = <String, TranslationSubscription>{};
     for (final entry in state.subscriptions.entries) {
       final sub = entry.value;
-      if (_isLive(sub.status)) {
+      if (sub.isOn) {
         _repository.subscribe(
           roomId: roomId,
           speakerId: entry.key,
@@ -353,7 +428,7 @@ class TranslationCubit extends Cubit<TranslationState> {
       _retryTimers.remove(speakerId);
       final sub = state.subscriptions[speakerId];
       final roomId = _roomId;
-      if (sub == null || roomId == null || !_isLive(sub.status)) return;
+      if (sub == null || roomId == null || !sub.isOn) return;
       _repository
           .subscribe(
             roomId: roomId,
@@ -376,22 +451,23 @@ class TranslationCubit extends Cubit<TranslationState> {
     });
   }
 
-  bool _isLive(TranslationStatus status) =>
-      status == TranslationStatus.pending ||
-      status == TranslationStatus.active ||
-      status == TranslationStatus.unavailable;
-
   void _updateSubscription(
     String speakerId,
-    TranslationSubscription Function(TranslationSubscription) update,
-  ) {
+    TranslationSubscription Function(TranslationSubscription) update, {
+    int? remainingSeconds,
+  }) {
     final current = state.subscriptions[speakerId];
-    if (current == null) return;
+    if (current == null || isClosed) return;
     final updated = Map<String, TranslationSubscription>.from(
       state.subscriptions,
     );
     updated[speakerId] = update(current);
-    emit(state.copyWith(subscriptions: updated));
+    emit(
+      state.copyWith(
+        subscriptions: updated,
+        remainingSeconds: remainingSeconds,
+      ),
+    );
   }
 
   @override
@@ -408,7 +484,7 @@ class TranslationCubit extends Cubit<TranslationState> {
     final roomId = _roomId;
     if (roomId != null) {
       for (final entry in state.subscriptions.entries) {
-        if (_isLive(entry.value.status)) {
+        if (entry.value.isOn) {
           _repository.unsubscribe(roomId: roomId, speakerId: entry.key);
         }
       }

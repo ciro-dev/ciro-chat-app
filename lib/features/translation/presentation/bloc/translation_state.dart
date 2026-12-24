@@ -10,14 +10,25 @@ class TranslationState extends Equatable {
   /// Keyed by `speakerId`. Absence == [TranslationStatus.off].
   final Map<String, TranslationSubscription> subscriptions;
 
-  const TranslationState({this.subscriptions = const {}});
+  /// Seconds of translation left, as last reported by the server. `null` until
+  /// the first report.
+  final int? remainingSeconds;
+
+  const TranslationState({
+    this.subscriptions = const {},
+    this.remainingSeconds,
+  });
 
   TranslationState copyWith({
     Map<String, TranslationSubscription>? subscriptions,
+    int? remainingSeconds,
   }) {
-    return TranslationState(subscriptions: subscriptions ?? this.subscriptions);
+    return TranslationState(
+      subscriptions: subscriptions ?? this.subscriptions,
+      remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+    );
   }
 
   @override
-  List<Object?> get props => [subscriptions];
+  List<Object?> get props => [subscriptions, remainingSeconds];
 }

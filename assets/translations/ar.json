@@ -198,6 +198,18 @@
   "translation_denied_unsupported_language": "الترجمة غير متاحة: اللغة غير مدعومة",
   "translation_denied_unauthenticated": "الترجمة غير متاحة: يرجى تسجيل الدخول مرة أخرى",
   "translation_denied_unknown": "تم رفض طلب الترجمة",
+  "translation_minutes": {
+    "less": "أقل من دقيقة",
+    "one": "دقيقة واحدة",
+    "two": "دقيقتان",
+    "few": "{n} دقائق",
+    "other": "{n} دقيقة"
+  },
+  "translation_minutes_left": "الوقت المتبقي: {minutes}",
+  "translation_group_each_counted": "في المكالمة الجماعية، كل شخص تترجم كلامه يُحسب وحده.",
+  "translation_credits_low": "ستتوقف الترجمة قريبًا. الوقت المتبقي: {minutes}",
+  "translation_credits_exhausted": "توقفت الترجمة: انتهت دقائقك",
+  "translation_no_connection": "لا يوجد اتصال. جرّب الترجمة مرة أخرى بعد قليل.",
   "calls_info_title": "معلومات المكالمة",
   "calls_info_messaging": "الرسائل",
   "calls_info_video_call": "مكالمة فيديو",

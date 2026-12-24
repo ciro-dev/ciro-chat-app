@@ -198,6 +198,18 @@
   "translation_denied_unsupported_language": "Translation unavailable: language not supported",
   "translation_denied_unauthenticated": "Translation unavailable: please sign in again",
   "translation_denied_unknown": "Translation request was denied",
+  "translation_minutes": {
+    "less": "less than a minute",
+    "one": "{n} minute",
+    "two": "{n} minutes",
+    "few": "{n} minutes",
+    "other": "{n} minutes"
+  },
+  "translation_minutes_left": "Time left: {minutes}",
+  "translation_group_each_counted": "In a group call, each person you translate is counted separately.",
+  "translation_credits_low": "Translation will stop soon. Time left: {minutes}",
+  "translation_credits_exhausted": "Translation stopped: you have no minutes left",
+  "translation_no_connection": "No connection. Try translation again in a moment.",
   "calls_info_title": "Call information",
   "calls_info_messaging": "Messaging",
   "calls_info_video_call": "Video call",

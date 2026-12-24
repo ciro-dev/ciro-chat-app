@@ -66,6 +66,14 @@ class TranslationSocketDataSource {
     _socketService.onTranslationUnavailable = cb;
   }
 
+  set onCreditsLow(void Function(String speakerId, int remainingSeconds)? cb) {
+    _socketService.onCreditsLow = cb;
+  }
+
+  set onCreditsExhausted(void Function(String speakerId)? cb) {
+    _socketService.onCreditsExhausted = cb;
+  }
+
   void addReconnectListener(void Function() cb) {
     _socketService.addReconnectListener(cb);
   }

@@ -139,6 +139,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
       livekitUrl: widget.livekitUrl,
       livekitToken: widget.livekitToken,
       startedAt: _callStartedAt,
+      roomName: widget.roomName,
     );
     if (Navigator.of(context).canPop()) Navigator.of(context).pop();
   }
@@ -223,6 +224,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
         'livekitToken': widget.livekitToken,
         'externalRoom': _room,
         'callStartedAt': _callStartedAt,
+        'roomName': widget.roomName,
       },
     );
   }

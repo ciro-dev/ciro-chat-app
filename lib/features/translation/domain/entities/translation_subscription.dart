@@ -37,6 +37,13 @@ class TranslationSubscription extends Equatable {
     this.deniedReason,
   });
 
+  /// Whether translation is on for the listener. A refused one is off, so it
+  /// can be tried again.
+  bool get isOn =>
+      status == TranslationStatus.pending ||
+      status == TranslationStatus.active ||
+      status == TranslationStatus.unavailable;
+
   TranslationSubscription copyWith({
     String? speakerId,
     String? targetLanguage,

@@ -1,0 +1,236 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:ciro_chat_app/features/translation/domain/entities/translation_subscription.dart';
+import 'package:ciro_chat_app/features/translation/presentation/bloc/translation_cubit.dart';
+import 'package:ciro_chat_app/features/translation/presentation/bloc/translation_state.dart';
+import 'package:ciro_chat_app/features/translation/presentation/widgets/translation_notice.dart';
+import 'package:ciro_chat_app/features/translation/presentation/widgets/translation_toggle_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../family_allowance/presentation/ui_test_helpers.dart';
+
+class _MockTranslationCubit extends MockCubit<TranslationState>
+    implements TranslationCubit {}
+
+const _speaker = 'sp1';
+
+TranslationState _state(TranslationStatus? status, {int? seconds}) =>
+    TranslationState(
+      remainingSeconds: seconds,
+      subscriptions: {
+        if (status != null)
+          _speaker: TranslationSubscription(
+            speakerId: _speaker,
+            targetLanguage: 'fr',
+            status: status,
+          ),
+      },
+    );
+
+void main() {
+  setUpAll(initUiTests);
+
+  late _MockTranslationCubit cubit;
+
+  setUp(() {
+    cubit = _MockTranslationCubit();
+    when(() => cubit.refreshBalance()).thenAnswer((_) async {});
+    when(
+      () => cubit.resolveTargetLanguage(
+        any(),
+        deviceLanguageCode: any(named: 'deviceLanguageCode'),
+        supportedLanguages: any(named: 'supportedLanguages'),
+      ),
+    ).thenAnswer(
+      (i) =>
+          cubit.state.subscriptions[_speaker]?.targetLanguage ??
+          i.namedArguments[#deviceLanguageCode] as String,
+    );
+  });
+
+  Future<void> open(
+    WidgetTester tester,
+    TranslationState state, {
+    Locale locale = const Locale('en'),
+    bool isGroupCall = false,
+    double textScale = 1,
+  }) async {
+    stub<TranslationCubit, TranslationState>(cubit, state);
+    await pumpUi(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => TranslationToggleSheet.show(
+            context,
+            cubit: cubit,
+            speakerId: _speaker,
+            isGroupCall: isGroupCall,
+          ),
+          child: const Text('open'),
+        ),
+      ),
+      scaffold: true,
+      locale: locale,
+      textScale: textScale,
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> apply(WidgetTester tester) async {
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(TranslationToggleSheet), findsNothing);
+  }
+
+  for (final locale in kLocales) {
+    group('$locale', () {
+      testWidgets('shows the minutes left, fresh from the server', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          _state(null, seconds: 720),
+          locale: locale,
+          textScale: 2,
+        );
+
+        verify(() => cubit.refreshBalance()).called(1);
+        final minutes = tr(
+          locale,
+          'translation_minutes.other',
+          args: {'n': '12'},
+        );
+        expect(
+          find.text(
+            tr(locale, 'translation_minutes_left', args: {'minutes': minutes}),
+          ),
+          findsOneWidget,
+        );
+        expectNoOverflow(tester);
+      });
+
+      testWidgets('only a group call says each person is counted', (
+        tester,
+      ) async {
+        final note = find.text(tr(locale, 'translation_group_each_counted'));
+        await open(tester, _state(null), locale: locale);
+        expect(note, findsNothing);
+        await apply(tester);
+
+        await open(tester, _state(null), locale: locale, isGroupCall: true);
+        expect(note, findsOneWidget);
+      });
+
+      testWidgets('translates into the language of the app', (tester) async {
+        await open(tester, _state(null), locale: locale);
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        await apply(tester);
+
+        verify(
+          () => cubit.subscribe(
+            speakerId: _speaker,
+            targetLanguage: locale.languageCode,
+          ),
+        ).called(1);
+      });
+    });
+  }
+
+  testWidgets('a refused translation opens as off and can be tried again', (
+    tester,
+  ) async {
+    await open(tester, _state(TranslationStatus.denied));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await apply(tester);
+    verify(
+      () => cubit.subscribe(speakerId: _speaker, targetLanguage: 'fr'),
+    ).called(1);
+  });
+
+  testWidgets('applying nothing new sends nothing', (tester) async {
+    await open(tester, _state(TranslationStatus.active));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    await apply(tester);
+
+    verifyNever(
+      () => cubit.subscribe(
+        speakerId: any(named: 'speakerId'),
+        targetLanguage: any(named: 'targetLanguage'),
+      ),
+    );
+    verifyNever(() => cubit.unsubscribe(any()));
+  });
+
+  testWidgets('switching off ends the translation', (tester) async {
+    await open(tester, _state(TranslationStatus.active));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await apply(tester);
+    verify(() => cubit.unsubscribe(_speaker)).called(1);
+  });
+
+  testWidgets('another language changes the running translation', (
+    tester,
+  ) async {
+    await open(tester, _state(TranslationStatus.active));
+    await tester.tap(find.byType(RadioListTile<String>).first);
+    await tester.pumpAndSettle();
+    await apply(tester);
+    verify(
+      () => cubit.changeLanguage(
+        speakerId: _speaker,
+        targetLanguage: any(named: 'targetLanguage', that: isNot('fr')),
+      ),
+    ).called(1);
+  });
+
+  group('translationMinutes', () {
+    for (final locale in kLocales) {
+      testWidgets('$locale', (tester) async {
+        late BuildContext context;
+        await pumpUi(
+          tester,
+          Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+          scaffold: true,
+          locale: locale,
+        );
+        String form(String key, [int? n]) =>
+            tr(locale, 'translation_minutes.$key', args: {'n': '$n'});
+        expect(translationMinutes(59), form('less'));
+        expect(translationMinutes(60), form('one', 1));
+        expect(translationMinutes(120), form('two', 2));
+        expect(translationMinutes(599), form('few', 9));
+        expect(translationMinutes(660), form('other', 11));
+        expect(translationMinutes(0), form('other', 0));
+
+        for (final (event, text) in [
+          (
+            TranslationRefused('insufficient_credits'),
+            'translation_denied_insufficient_credits',
+          ),
+          (TranslationRefused('something_new'), 'translation_denied_unknown'),
+          (TranslationInterrupted(), 'translation_unavailable_badge'),
+          (TranslationCreditsExhausted(), 'translation_credits_exhausted'),
+          (TranslationSocketError(_speaker), 'translation_no_connection'),
+        ]) {
+          showTranslationNotice(context, event);
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(find.text(tr(locale, text)), findsOneWidget, reason: text);
+        }
+      });
+    }
+  });
+}

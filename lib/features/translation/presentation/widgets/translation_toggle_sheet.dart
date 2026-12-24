@@ -1,48 +1,82 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/supported_languages.dart';
+import '../../domain/entities/translation_subscription.dart';
+import '../bloc/translation_cubit.dart';
+import '../bloc/translation_state.dart';
+import 'translation_notice.dart';
 
-/// Result of [TranslationToggleSheet] — `null` means the sheet was dismissed
-/// without a decision (no change).
-sealed class TranslationToggleResult {}
-
-/// The listener wants translation enabled for [targetLanguage] (T025/US3).
-class TranslationToggleOn extends TranslationToggleResult {
-  final String targetLanguage;
-  TranslationToggleOn(this.targetLanguage);
-}
-
-/// The listener wants translation disabled.
-class TranslationToggleOff extends TranslationToggleResult {}
-
-/// Modal bottom sheet with a CC on/off toggle and a target-language picker
-/// (T025). [isEnabled]/[initialLanguage] seed the initial state from
-/// `TranslationState.subscriptions[speakerId]` / `resolveTargetLanguage` (T026).
+/// Modal bottom sheet with a CC on/off toggle, a target-language picker (T025)
+/// and the minutes left. Apply turns translation of [speakerId] on or off, or
+/// changes its language, on [cubit].
 class TranslationToggleSheet extends StatefulWidget {
-  final bool isEnabled;
-  final String initialLanguage;
+  final TranslationCubit cubit;
+  final String speakerId;
+
+  /// Group calls charge each translated person separately, so the sheet says so.
+  final bool isGroupCall;
 
   const TranslationToggleSheet({
     super.key,
-    required this.isEnabled,
-    required this.initialLanguage,
+    required this.cubit,
+    required this.speakerId,
+    this.isGroupCall = false,
   });
+
+  static Future<void> show(
+    BuildContext context, {
+    required TranslationCubit cubit,
+    required String speakerId,
+    bool isGroupCall = false,
+  }) {
+    cubit.refreshBalance();
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TranslationToggleSheet(
+        cubit: cubit,
+        speakerId: speakerId,
+        isGroupCall: isGroupCall,
+      ),
+    );
+  }
 
   @override
   State<TranslationToggleSheet> createState() => _TranslationToggleSheetState();
 }
 
 class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
-  late bool _enabled;
-  late String _language;
+  late bool _enabled = _current?.isOn ?? false;
+  String? _picked;
 
-  @override
-  void initState() {
-    super.initState();
-    _enabled = widget.isEnabled;
-    _language = widget.initialLanguage;
+  // The app's language, unless this speaker already has another one.
+  String get _language =>
+      _picked ??
+      widget.cubit.resolveTargetLanguage(
+        widget.speakerId,
+        deviceLanguageCode: context.locale.languageCode,
+        supportedLanguages: kSupportedTranslationLanguages,
+      );
+
+  TranslationSubscription? get _current =>
+      widget.cubit.state.subscriptions[widget.speakerId];
+
+  void _apply() {
+    final cubit = widget.cubit;
+    final speakerId = widget.speakerId;
+    final current = _current;
+    final isOn = current?.isOn ?? false;
+    if (!_enabled) {
+      if (isOn) cubit.unsubscribe(speakerId);
+    } else if (!isOn || current?.status == TranslationStatus.unavailable) {
+      cubit.subscribe(speakerId: speakerId, targetLanguage: _language);
+    } else if (current?.targetLanguage != _language) {
+      cubit.changeLanguage(speakerId: speakerId, targetLanguage: _language);
+    }
+    Navigator.of(context).pop();
   }
 
   @override
@@ -72,6 +106,13 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
+            _MinutesLeft(widget.cubit),
+            if (widget.isGroupCall)
+              Text(
+                'translation_group_each_counted'.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -89,8 +130,7 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
                 constraints: const BoxConstraints(maxHeight: 280),
                 child: RadioGroup<String>(
                   groupValue: _language,
-                  onChanged: (value) =>
-                      setState(() => _language = value ?? _language),
+                  onChanged: (value) => setState(() => _picked = value),
                   child: ListView(
                     shrinkWrap: true,
                     children: [
@@ -107,12 +147,7 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
             ],
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () {
-                final result = _enabled
-                    ? TranslationToggleOn(_language)
-                    : TranslationToggleOff();
-                Navigator.of(context).pop(result);
-              },
+              onPressed: _apply,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -124,4 +159,31 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
       ),
     );
   }
+}
+
+class _MinutesLeft extends StatelessWidget {
+  const _MinutesLeft(this.cubit);
+
+  final TranslationCubit cubit;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<TranslationCubit, TranslationState, int?>(
+        bloc: cubit,
+        selector: (state) => state.remainingSeconds,
+        builder: (context, seconds) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            // Keeps its line while the balance loads, so nothing jumps.
+            seconds == null
+                ? ''
+                : 'translation_minutes_left'.tr(
+                    namedArgs: {'minutes': translationMinutes(seconds)},
+                  ),
+            key: const ValueKey('translation-minutes-left'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      );
 }

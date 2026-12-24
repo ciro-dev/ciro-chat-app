@@ -24,12 +24,12 @@ import '../utils/camera_switch.dart';
 import '../../../chat/data/datasources/chat_local_data_source.dart';
 import '../../../call_recording/presentation/bloc/call_recording_cubit.dart';
 import '../../../translation/domain/entities/caption.dart';
-import '../../../translation/domain/entities/supported_languages.dart';
 import '../../../translation/domain/entities/translation_subscription.dart';
 import '../../../translation/presentation/bloc/translation_cubit.dart';
 import '../../../translation/presentation/bloc/translation_state.dart';
 import '../../../translation/presentation/widgets/caption_overlay.dart';
 import '../../../translation/presentation/widgets/subtitle_overlay_widget.dart';
+import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../../../translation/presentation/widgets/translation_toggle_sheet.dart';
 
 import 'dart:ui';
@@ -62,11 +62,15 @@ class GroupCallScreen extends StatefulWidget {
   /// Preserved call start time so the timer keeps counting across minimize.
   final DateTime? callStartedAt;
 
+  /// The running translation, handed back when a minimized call is restored.
+  final TranslationCubit? translationCubit;
+
   const GroupCallScreen({
     super.key,
     required this.roomId,
     this.externalRoom,
     this.callStartedAt,
+    this.translationCubit,
   });
 
   @override
@@ -141,7 +145,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
 
   // Live translation captions (015-live-translation-captions)
   late final TranslationCubit _translationCubit;
-  final Set<String> _shownDeniedFor = {};
+  StreamSubscription<TranslationSideEvent>? _translationSub;
   // Temporary global data-channel tap — confirms the Room is receiving ANY
   // LiveKit data packets before the datasource's topic filter runs.
   // room.events.listen() returns CancelListenFunc, not StreamSubscription.
@@ -150,7 +154,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   @override
   void initState() {
     super.initState();
-    _translationCubit = getIt<TranslationCubit>();
+    _translationCubit = widget.translationCubit ?? getIt<TranslationCubit>();
+    _translationSub = _translationCubit.sideEvents.listen((event) {
+      if (mounted) showTranslationNotice(context, event);
+    });
     _callStartedAt = widget.callStartedAt ?? DateTime.now();
     _uiTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
@@ -381,6 +388,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _sideEventSub?.cancel();
     _callStateSub?.cancel();
     _routeSub?.cancel();
+    _translationSub?.cancel();
     _roomEventsListener?.dispose();
     _rawDataDebugSub?.call();
     _room?.removeListener(_onRoomUpdate);
@@ -411,6 +419,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       livekitToken: '',
       startedAt: _callStartedAt,
       groupRoomId: widget.roomId,
+      translation: _translationCubit,
     );
     if (Navigator.of(context).canPop()) Navigator.of(context).pop();
   }
@@ -449,25 +458,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                   }
                 } else {
                   router.go('/home');
-                }
-              }
-            },
-          ),
-          BlocListener<TranslationCubit, TranslationState>(
-            bloc: _translationCubit,
-            listener: (context, state) {
-              for (final entry in state.subscriptions.entries) {
-                if (entry.value.status == TranslationStatus.denied) {
-                  if (_shownDeniedFor.add(entry.key)) {
-                    final reason = entry.value.deniedReason ?? 'unknown';
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('translation_denied_$reason'.tr()),
-                      ),
-                    );
-                  }
-                } else {
-                  _shownDeniedFor.remove(entry.key);
                 }
               }
             },
@@ -1166,66 +1156,15 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
           videoTrack: videoTrack,
           caption: _translationCubit.captionNotifier(speakerId),
           translationStatus: sub?.status ?? TranslationStatus.off,
-          onTapTranslate: () => _onTapTranslate(speakerId, sub),
+          onTapTranslate: () => TranslationToggleSheet.show(
+            context,
+            cubit: _translationCubit,
+            speakerId: speakerId,
+            isGroupCall: true,
+          ),
         );
       },
     );
-  }
-
-  /// T025/T027 (US3): shows [TranslationToggleSheet] for [speakerId] and
-  /// dispatches subscribe/unsubscribe/changeLanguage based on the result.
-  Future<void> _onTapTranslate(
-    String speakerId,
-    TranslationSubscription? sub,
-  ) async {
-    final isEnabled = sub != null && sub.status != TranslationStatus.off;
-    final initialLanguage = _translationCubit.resolveTargetLanguage(
-      speakerId,
-      deviceLanguageCode: context.locale.languageCode,
-      supportedLanguages: kSupportedTranslationLanguages,
-    );
-
-    final result = await showModalBottomSheet<TranslationToggleResult>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => TranslationToggleSheet(
-        isEnabled: isEnabled,
-        initialLanguage: initialLanguage,
-      ),
-    );
-    if (result == null || !mounted) return;
-
-    switch (result) {
-      case TranslationToggleOn(targetLanguage: final targetLanguage):
-        if (!isEnabled) {
-          debugPrint(
-            '[GroupCallScreen] CC → subscribe(speakerId: $speakerId, targetLanguage: $targetLanguage)',
-          );
-          _translationCubit.subscribe(
-            speakerId: speakerId,
-            targetLanguage: targetLanguage,
-          );
-        } else if (sub.targetLanguage != targetLanguage) {
-          debugPrint(
-            '[GroupCallScreen] CC → changeLanguage(speakerId: $speakerId, targetLanguage: $targetLanguage)',
-          );
-          _translationCubit.changeLanguage(
-            speakerId: speakerId,
-            targetLanguage: targetLanguage,
-          );
-        } else {
-          debugPrint(
-            '[GroupCallScreen] CC → already enabled with same language ($targetLanguage), no-op.',
-          );
-        }
-      case TranslationToggleOff():
-        if (isEnabled) {
-          debugPrint(
-            '[GroupCallScreen] CC → unsubscribe(speakerId: $speakerId)',
-          );
-          _translationCubit.unsubscribe(speakerId);
-        }
-    }
   }
 
   // ── Controls ───────────────────────────────────────────────────────────────

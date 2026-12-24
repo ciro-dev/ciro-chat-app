@@ -258,6 +258,12 @@ class SocketService {
   void Function(String speakerId, String reason, bool transient)?
   onTranslationUnavailable;
 
+  /// `credits_low` — sent once per translation, shortly before it stops.
+  void Function(String speakerId, int remainingSeconds)? onCreditsLow;
+
+  /// `credits_exhausted` — the server stopped translating this speaker.
+  void Function(String speakerId)? onCreditsExhausted;
+
   /// Connects to the NestJS WebSocket Gateway.
   /// ONLY call this after the backend has definitively verified the token
   /// (i.e., inside AuthCubit after checkAuthStatus() or verifyOtp() succeeds).
@@ -728,6 +734,23 @@ class SocketService {
       final transient = map['transient'] == true;
       if (speakerId.isEmpty) return;
       onTranslationUnavailable?.call(speakerId, reason, transient);
+    });
+
+    _socket?.on(SocketEvents.creditsLow, (data) {
+      debugPrint('[TRANSLATION] credits_low: $data');
+      if (data is! Map) return;
+      final speakerId = data['speakerId']?.toString() ?? '';
+      final remaining = data['remainingSeconds'];
+      if (speakerId.isEmpty || remaining is! num) return;
+      onCreditsLow?.call(speakerId, remaining.toInt());
+    });
+
+    _socket?.on(SocketEvents.creditsExhausted, (data) {
+      debugPrint('[TRANSLATION] credits_exhausted: $data');
+      if (data is! Map) return;
+      final speakerId = data['speakerId']?.toString() ?? '';
+      if (speakerId.isEmpty) return;
+      onCreditsExhausted?.call(speakerId);
     });
   }
 

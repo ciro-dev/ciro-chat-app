@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:ciro_chat_app/features/translation/domain/entities/caption.dart';
 import 'package:ciro_chat_app/features/translation/domain/entities/translation_subscription.dart';
 import 'package:ciro_chat_app/features/translation/domain/repositories/translation_repository.dart';
@@ -25,6 +26,8 @@ void main() {
   onSubscribed;
   void Function(String speakerId, String reason)? onDenied;
   void Function(String speakerId, String reason, bool transient)? onUnavailable;
+  void Function(String speakerId, int remainingSeconds)? onCreditsLow;
+  void Function(String speakerId)? onCreditsExhausted;
   void Function()? reconnectListener;
 
   Caption caption({
@@ -55,6 +58,8 @@ void main() {
     onSubscribed = null;
     onDenied = null;
     onUnavailable = null;
+    onCreditsLow = null;
+    onCreditsExhausted = null;
     reconnectListener = null;
 
     when(
@@ -96,6 +101,16 @@ void main() {
     when(() => repo.onUnavailable = any()).thenAnswer((inv) {
       onUnavailable =
           inv.positionalArguments.first as void Function(String, String, bool)?;
+      return null;
+    });
+    when(() => repo.onCreditsLow = any()).thenAnswer((inv) {
+      onCreditsLow =
+          inv.positionalArguments.first as void Function(String, int)?;
+      return null;
+    });
+    when(() => repo.onCreditsExhausted = any()).thenAnswer((inv) {
+      onCreditsExhausted =
+          inv.positionalArguments.first as void Function(String)?;
       return null;
     });
     when(() => repo.addReconnectListener(any())).thenAnswer((inv) {
@@ -560,5 +575,118 @@ void main() {
         await cubit.close();
       },
     );
+  });
+
+  group('balance and refusals', () {
+    late TranslationCubit cubit;
+    late List<TranslationSideEvent> events;
+
+    setUp(() {
+      cubit = build()..attachRoom(room, roomId: 'room1');
+      events = [];
+      cubit.sideEvents.listen(events.add);
+    });
+    tearDown(() => cubit.close());
+
+    void start() {
+      cubit.subscribe(speakerId: 'sp1', targetLanguage: 'en');
+      onSubscribed?.call('sp1', 'en', 600);
+    }
+
+    TranslationSubscription? sub() => cubit.state.subscriptions['sp1'];
+
+    test('translation:subscribed brings the seconds left', () {
+      start();
+      expect(cubit.state.remainingSeconds, 600);
+    });
+
+    test('credits_low keeps translating and tells the user', () async {
+      start();
+      onCreditsLow?.call('sp1', 60);
+      await pumpEventQueue();
+
+      expect(sub()?.isOn, isTrue);
+      expect(cubit.state.remainingSeconds, 60);
+      expect((events.single as TranslationCreditsLow).remainingSeconds, 60);
+    });
+
+    test(
+      'credits_exhausted turns translation off and clears captions',
+      () async {
+        start();
+        captionController.add(caption(speakerId: 'sp1', text: 'Hi', seq: 1));
+        await pumpEventQueue();
+        expect(cubit.transcriptList.value, hasLength(1));
+
+        onCreditsExhausted?.call('sp1');
+        await pumpEventQueue();
+
+        expect(sub()?.isOn, isFalse);
+        expect(cubit.state.remainingSeconds, 0);
+        expect(cubit.captionNotifier('sp1').value, isNull);
+        expect(cubit.transcriptList.value, isEmpty);
+        expect(events.single, isA<TranslationCreditsExhausted>());
+      },
+    );
+
+    test('credit events of a call on another device are ignored', () async {
+      onCreditsLow?.call('someone', 60);
+      onCreditsExhausted?.call('someone');
+      await pumpEventQueue();
+
+      expect(events, isEmpty);
+      expect(cubit.state, const TranslationState());
+    });
+
+    test('a refused translation is off, and can be tried again', () async {
+      cubit.subscribe(speakerId: 'sp1', targetLanguage: 'en');
+      onDenied?.call('sp1', 'insufficient_credits');
+      await pumpEventQueue();
+
+      expect(sub()?.isOn, isFalse);
+      expect(
+        (events.single as TranslationRefused).reason,
+        'insufficient_credits',
+      );
+      // Nothing was running on the server, so there is nothing to end.
+      verifyNever(() => repo.unsubscribe(roomId: 'room1', speakerId: 'sp1'));
+
+      cubit.subscribe(speakerId: 'sp1', targetLanguage: 'en');
+      expect(sub()?.status, TranslationStatus.pending);
+    });
+
+    test('a refused language change ends the old, charged translation', () {
+      start();
+      cubit.changeLanguage(speakerId: 'sp1', targetLanguage: 'fr');
+      onDenied?.call('sp1', 'unsupported_language');
+
+      expect(sub()?.isOn, isFalse);
+      verify(
+        () => repo.unsubscribe(roomId: 'room1', speakerId: 'sp1'),
+      ).called(1);
+    });
+
+    test('refreshBalance reads the balance and ignores a failure', () async {
+      when(repo.remainingSeconds).thenAnswer((_) async => const Right(90));
+      await cubit.refreshBalance();
+      expect(cubit.state.remainingSeconds, 90);
+
+      when(
+        repo.remainingSeconds,
+      ).thenAnswer((_) async => const Left(SocketFailure()));
+      await cubit.refreshBalance();
+      expect(cubit.state.remainingSeconds, 90);
+    });
+
+    test('server events after the call ended do nothing', () async {
+      start();
+      await cubit.close();
+
+      onCreditsLow?.call('sp1', 10);
+      onCreditsExhausted?.call('sp1');
+      onDenied?.call('sp1', 'insufficient_credits');
+      onSubscribed?.call('sp1', 'en', 5);
+      onUnavailable?.call('sp1', 'service_outage', true);
+    });
   });
 }

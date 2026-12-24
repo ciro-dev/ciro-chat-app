@@ -272,6 +272,8 @@ import '../../features/status/presentation/bloc/status_creation_cubit.dart'
 import '../../features/status/presentation/bloc/status_cubit.dart' as _i484;
 import '../../features/translation/data/datasources/translation_data_channel_datasource.dart'
     as _i934;
+import '../../features/translation/data/datasources/translation_remote_datasource.dart'
+    as _i440;
 import '../../features/translation/data/datasources/translation_socket_datasource.dart'
     as _i907;
 import '../../features/translation/data/repositories/translation_repository_impl.dart'
@@ -387,6 +389,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i850.ContactsService>(
       () => _i850.ContactsService(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i440.TranslationRemoteDataSource>(
+      () => _i440.TranslationRemoteDataSource(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i94.ChatLocalDataSource>(
       () => _i94.ChatLocalDataSourceImpl(),
@@ -626,12 +631,6 @@ extension GetItInjectableX on _i174.GetIt {
         chatLocalDataSource: gh<_i94.ChatLocalDataSource>(),
       ),
     );
-    gh.lazySingleton<_i683.TranslationRepository>(
-      () => _i645.TranslationRepositoryImpl(
-        gh<_i934.TranslationDataChannelDataSource>(),
-        gh<_i907.TranslationSocketDataSource>(),
-      ),
-    );
     gh.lazySingleton<_i659.CarsRepository>(
       () => _i882.CarsRepositoryImpl(
         gh<_i460.CarsRemoteDataSource>(),
@@ -657,6 +656,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i420.ChatRepository>(
       () => _i505.ChatRepositoryImpl(gh<_i980.ChatRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i683.TranslationRepository>(
+      () => _i645.TranslationRepositoryImpl(
+        gh<_i934.TranslationDataChannelDataSource>(),
+        gh<_i907.TranslationSocketDataSource>(),
+        gh<_i440.TranslationRemoteDataSource>(),
+      ),
     );
     gh.lazySingleton<_i104.CallCubit>(
       () => _i104.CallCubit(
