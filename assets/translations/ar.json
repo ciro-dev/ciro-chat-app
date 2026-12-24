@@ -198,6 +198,10 @@
   "translation_denied_unsupported_language": "الترجمة غير متاحة: اللغة غير مدعومة",
   "translation_denied_unauthenticated": "الترجمة غير متاحة: يرجى تسجيل الدخول مرة أخرى",
   "translation_denied_unknown": "تم رفض طلب الترجمة",
+  "translation_denied_voice_not_supported": "الترجمة الصوتية غير متاحة في هذه المكالمة. اختر النص بدلًا منها.",
+  "translation_mode_text": "نص",
+  "translation_mode_voice": "صوت",
+  "translation_mode_voice_note": "تسمع الترجمة بدلًا من صوت الشخص الآخر، ويبقى النص على الشاشة.",
   "translation_minutes": {
     "less": "أقل من دقيقة",
     "one": "دقيقة واحدة",

@@ -245,8 +245,7 @@ class SocketService {
 
   // ── Translation callbacks (set by TranslationCubit) ───────────────────────
   /// `translation:subscribed` — `pending -> active`.
-  void Function(String speakerId, String targetLanguage, int remainingSeconds)?
-  onTranslationSubscribed;
+  void Function(Map<String, dynamic> data)? onTranslationSubscribed;
 
   /// `translation:unsubscribed` — confirms `-> off` (informational only).
   void Function(String speakerId)? onTranslationUnsubscribed;
@@ -693,17 +692,8 @@ class SocketService {
       debugPrint('[TRANSLATION] subscribed: $data');
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
-      final speakerId = map['speakerId']?.toString() ?? '';
-      final targetLanguage = map['targetLanguage']?.toString() ?? '';
-      final remainingSeconds = map['remainingSeconds'] is int
-          ? map['remainingSeconds'] as int
-          : 0;
-      if (speakerId.isEmpty) return;
-      onTranslationSubscribed?.call(
-        speakerId,
-        targetLanguage,
-        remainingSeconds,
-      );
+      if ('${map['speakerId'] ?? ''}'.isEmpty) return;
+      onTranslationSubscribed?.call(map);
     });
 
     _socket?.on(SocketEvents.translationUnsubscribed, (data) {
@@ -907,11 +897,13 @@ class SocketService {
     required String roomId,
     required String speakerId,
     required String targetLanguage,
+    required String mode,
   }) {
     _socket?.emit(SocketEvents.translationSubscribe, {
       'roomId': roomId,
       'speakerId': speakerId,
       'targetLanguage': targetLanguage,
+      'mode': mode,
     });
   }
 
@@ -931,11 +923,13 @@ class SocketService {
     required String roomId,
     required String speakerId,
     required String targetLanguage,
+    required String mode,
   }) {
     _socket?.emit(SocketEvents.translationChangeLanguage, {
       'roomId': roomId,
       'speakerId': speakerId,
       'targetLanguage': targetLanguage,
+      'mode': mode,
     });
   }
 

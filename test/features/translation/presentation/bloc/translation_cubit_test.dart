@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -18,6 +19,8 @@ class MockTranslationRepository extends Mock implements TranslationRepository {}
 class MockRoom extends Mock implements Room {}
 
 void main() {
+  setUpAll(() => registerFallbackValue(TranslationMode.captions));
+
   late MockTranslationRepository repo;
   late MockRoom room;
   late StreamController<Caption> captionController;
@@ -71,6 +74,7 @@ void main() {
         roomId: any(named: 'roomId'),
         speakerId: any(named: 'speakerId'),
         targetLanguage: any(named: 'targetLanguage'),
+        mode: any(named: 'mode'),
       ),
     ).thenReturn(const Right(unit));
     when(
@@ -84,6 +88,7 @@ void main() {
         roomId: any(named: 'roomId'),
         speakerId: any(named: 'speakerId'),
         targetLanguage: any(named: 'targetLanguage'),
+        mode: any(named: 'mode'),
       ),
     ).thenReturn(const Right(unit));
 
@@ -342,6 +347,7 @@ void main() {
             roomId: 'room1',
             speakerId: 'sp1',
             targetLanguage: 'en',
+            mode: TranslationMode.captions,
           ),
         ).called(1);
       },
@@ -471,6 +477,7 @@ void main() {
             roomId: 'room1',
             speakerId: 'sp1',
             targetLanguage: 'ar',
+            mode: TranslationMode.captions,
           ),
         ).called(1);
       },
@@ -562,6 +569,7 @@ void main() {
             roomId: 'room1',
             speakerId: 'sp1',
             targetLanguage: 'en',
+            mode: TranslationMode.captions,
           ),
         ).called(1);
         verify(
@@ -569,6 +577,7 @@ void main() {
             roomId: 'room1',
             speakerId: 'sp2',
             targetLanguage: 'fr',
+            mode: TranslationMode.captions,
           ),
         ).called(1);
 
@@ -687,6 +696,135 @@ void main() {
       onDenied?.call('sp1', 'insufficient_credits');
       onSubscribed?.call('sp1', 'en', 5);
       onUnavailable?.call('sp1', 'service_outage', true);
+    });
+  });
+
+  group('text or voice', () {
+    const voice = 'translation-voice:sp1:ar';
+    late TranslationCubit cubit;
+
+    setUp(() => cubit = build()..attachRoom(room, roomId: 'room1'));
+    tearDown(() => cubit.close());
+
+    void startVoice() {
+      cubit.subscribe(
+        speakerId: 'sp1',
+        targetLanguage: 'ar',
+        mode: TranslationMode.voice,
+      );
+      (onSubscribed as Function)(
+        'sp1',
+        'ar',
+        600,
+        mode: TranslationMode.voice,
+        voiceIdentity: voice,
+        model: 'model-x',
+      );
+    }
+
+    void verifyVoice(String? identity) =>
+        verify(() => repo.setTranslatedVoice('sp1', identity)).called(1);
+
+    void verifySent(TranslationMode mode) => verify(
+      () => repo.subscribe(
+        roomId: 'room1',
+        speakerId: 'sp1',
+        targetLanguage: 'ar',
+        mode: mode,
+      ),
+    ).called(1);
+
+    test('text leaves the voice of the speaker alone', () {
+      cubit.subscribe(speakerId: 'sp1', targetLanguage: 'ar');
+      onSubscribed?.call('sp1', 'ar', 600);
+      verifySent(TranslationMode.captions);
+      verifyNever(() => repo.setTranslatedVoice(any(), any()));
+    });
+
+    test('voice replaces the speaker once the server confirms it', () {
+      cubit.subscribe(
+        speakerId: 'sp1',
+        targetLanguage: 'ar',
+        mode: TranslationMode.voice,
+      );
+      verifySent(TranslationMode.voice);
+      verifyNever(() => repo.setTranslatedVoice(any(), any()));
+      clearInteractions(repo);
+
+      startVoice();
+      verifyVoice(voice);
+      expect(cubit.state.subscriptions['sp1']?.model, 'model-x');
+    });
+
+    test('a server without voice mode answers with text', () {
+      cubit.subscribe(
+        speakerId: 'sp1',
+        targetLanguage: 'ar',
+        mode: TranslationMode.voice,
+      );
+      onSubscribed?.call('sp1', 'ar', 600);
+      expect(cubit.state.subscriptions['sp1']?.mode, TranslationMode.captions);
+    });
+
+    for (final (name, end) in <(String, void Function())>[
+      ('switched off', () => cubit.unsubscribe('sp1')),
+      ('refused', () => onDenied?.call('sp1', 'voice_not_supported')),
+      ('unavailable', () => onUnavailable?.call('sp1', 'service_outage', true)),
+      ('out of minutes', () => onCreditsExhausted?.call('sp1')),
+      ('the speaker left', () => cubit.removeSpeaker('sp1')),
+      (
+        'a new language is on its way',
+        () {
+          cubit.changeLanguage(
+            speakerId: 'sp1',
+            targetLanguage: 'fr',
+            mode: TranslationMode.voice,
+          );
+        },
+      ),
+      ('the call ended', () => cubit.close()),
+    ]) {
+      test('the own voice is back: $name', () {
+        startVoice();
+        clearInteractions(repo);
+        end();
+        verifyVoice(null);
+      });
+    }
+
+    test('a reconnect asks for voice again, not for text', () {
+      startVoice();
+      clearInteractions(repo);
+      reconnectListener?.call();
+      verifySent(TranslationMode.voice);
+    });
+
+    test('a retry after silence asks for voice again', () {
+      fakeAsync((async) {
+        startVoice();
+        clearInteractions(repo);
+        onUnavailable?.call('sp1', 'language_undetected', true);
+        async.elapse(const Duration(seconds: 3));
+        verifySent(TranslationMode.voice);
+      });
+    });
+
+    test('switching between text and voice changes the running one', () {
+      cubit.subscribe(speakerId: 'sp1', targetLanguage: 'ar');
+      onSubscribed?.call('sp1', 'ar', 600);
+      cubit.changeLanguage(
+        speakerId: 'sp1',
+        targetLanguage: 'ar',
+        mode: TranslationMode.voice,
+      );
+      verify(
+        () => repo.changeLanguage(
+          roomId: 'room1',
+          speakerId: 'sp1',
+          targetLanguage: 'ar',
+          mode: TranslationMode.voice,
+        ),
+      ).called(1);
     });
   });
 }

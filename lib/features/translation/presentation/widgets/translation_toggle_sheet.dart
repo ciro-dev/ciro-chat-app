@@ -52,6 +52,7 @@ class TranslationToggleSheet extends StatefulWidget {
 class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
   late bool _enabled = _current?.isOn ?? false;
   String? _picked;
+  late TranslationMode _mode = _current?.mode ?? TranslationMode.captions;
 
   // The app's language, unless this speaker already has another one.
   String get _language =>
@@ -73,9 +74,17 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
     if (!_enabled) {
       if (isOn) cubit.unsubscribe(speakerId);
     } else if (!isOn || current?.status == TranslationStatus.unavailable) {
-      cubit.subscribe(speakerId: speakerId, targetLanguage: _language);
-    } else if (current?.targetLanguage != _language) {
-      cubit.changeLanguage(speakerId: speakerId, targetLanguage: _language);
+      cubit.subscribe(
+        speakerId: speakerId,
+        targetLanguage: _language,
+        mode: _mode,
+      );
+    } else if (current?.targetLanguage != _language || current?.mode != _mode) {
+      cubit.changeLanguage(
+        speakerId: speakerId,
+        targetLanguage: _language,
+        mode: _mode,
+      );
     }
     Navigator.of(context).pop();
   }
@@ -83,7 +92,7 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -108,6 +117,15 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
               textAlign: TextAlign.center,
             ),
             _MinutesLeft(widget.cubit),
+            if (_current?.model case final model?)
+              Text(
+                model,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             BuyMinutesLink(
               from: BuyMinutesFrom.call,
               builder: (context, open) => TextButton(
@@ -132,6 +150,36 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
               onChanged: (value) => setState(() => _enabled = value),
             ),
             if (_enabled) ...[
+              // The server translates to a voice in 1:1 calls only.
+              if (!widget.isGroupCall) ...[
+                SegmentedButton<TranslationMode>(
+                  segments: [
+                    ButtonSegment(
+                      value: TranslationMode.captions,
+                      icon: const Icon(Icons.closed_caption_outlined),
+                      label: Text('translation_mode_text'.tr()),
+                    ),
+                    ButtonSegment(
+                      value: TranslationMode.voice,
+                      icon: const Icon(Icons.record_voice_over_outlined),
+                      label: Text('translation_mode_voice'.tr()),
+                    ),
+                  ],
+                  selected: {_mode},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (picked) =>
+                      setState(() => _mode = picked.single),
+                ),
+                if (_mode == TranslationMode.voice)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'translation_mode_voice_note'.tr(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 8),
               Text(
                 'translation_language_picker_title'.tr(),

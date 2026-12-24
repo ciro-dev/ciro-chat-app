@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:livekit_client/livekit_client.dart';
 import '../../../../core/error/failures.dart';
 import '../entities/caption.dart';
+import '../entities/translation_subscription.dart';
 
 /// Translation feature data boundary (Constitution I) — the presentation
 /// layer only ever sees [Caption] entities and [Either]/callback results,
@@ -20,6 +21,7 @@ abstract class TranslationRepository {
     required String roomId,
     required String speakerId,
     required String targetLanguage,
+    required TranslationMode mode,
   });
 
   /// Sends `translation:unsubscribe`.
@@ -33,6 +35,7 @@ abstract class TranslationRepository {
     required String roomId,
     required String speakerId,
     required String targetLanguage,
+    required TranslationMode mode,
   });
 
   /// `translation:subscribed` — `pending -> active`.
@@ -40,10 +43,17 @@ abstract class TranslationRepository {
     void Function(
       String speakerId,
       String targetLanguage,
-      int remainingSeconds,
-    )?
+      int remainingSeconds, {
+      TranslationMode mode,
+      String? voiceIdentity,
+      String? model,
+    })?
     cb,
   );
+
+  /// Plays [voiceIdentity] in place of [speakerId]'s own voice, on this phone
+  /// only. `null` brings the own voice back.
+  void setTranslatedVoice(String speakerId, String? voiceIdentity);
 
   /// `translation:unsubscribed` — confirms `-> off` (informational only).
   set onUnsubscribed(void Function(String speakerId)? cb);

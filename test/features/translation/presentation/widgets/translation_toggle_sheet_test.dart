@@ -31,7 +31,10 @@ TranslationState _state(TranslationStatus? status, {int? seconds}) =>
     );
 
 void main() {
-  setUpAll(initUiTests);
+  setUpAll(() async {
+    await initUiTests();
+    registerFallbackValue(TranslationMode.captions);
+  });
 
   late _MockTranslationCubit cubit;
 
@@ -145,6 +148,63 @@ void main() {
     });
   }
 
+  group('text or voice', () {
+    for (final locale in kLocales) {
+      testWidgets('a 1:1 call can have the translated voice ($locale)', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          _state(TranslationStatus.active),
+          locale: locale,
+          textScale: 2,
+        );
+        final note = find.text(tr(locale, 'translation_mode_voice_note'));
+        expect(note, findsNothing);
+        await tester.tap(find.text(tr(locale, 'translation_mode_voice')));
+        await tester.pumpAndSettle();
+        expect(note, findsOneWidget);
+        expectNoOverflow(tester);
+
+        await apply(tester);
+        verify(
+          () => cubit.changeLanguage(
+            speakerId: _speaker,
+            targetLanguage: 'fr',
+            mode: TranslationMode.voice,
+          ),
+        ).called(1);
+      });
+    }
+
+    testWidgets('a group call has text only', (tester) async {
+      await open(tester, _state(TranslationStatus.active), isGroupCall: true);
+      expect(find.byType(SegmentedButton<TranslationMode>), findsNothing);
+    });
+
+    testWidgets('the model shows only when the server names it', (
+      tester,
+    ) async {
+      await open(tester, _state(TranslationStatus.active));
+      expect(find.text('model-x'), findsNothing);
+      await apply(tester);
+      await open(
+        tester,
+        const TranslationState(
+          subscriptions: {
+            _speaker: TranslationSubscription(
+              speakerId: _speaker,
+              targetLanguage: 'fr',
+              status: TranslationStatus.active,
+              model: 'model-x',
+            ),
+          },
+        ),
+      );
+      expect(find.text('model-x'), findsOneWidget);
+    });
+  });
+
   testWidgets('sells minutes only while there are packages', (tester) async {
     final link = find.text(tr(const Locale('en'), 'buy_minutes.link'));
     await open(tester, _state(null, seconds: 0));
@@ -214,6 +274,7 @@ void main() {
       () => cubit.subscribe(
         speakerId: any(named: 'speakerId'),
         targetLanguage: any(named: 'targetLanguage'),
+        mode: any(named: 'mode'),
       ),
     );
     verifyNever(() => cubit.unsubscribe(any()));
@@ -270,6 +331,10 @@ void main() {
           (
             TranslationRefused('insufficient_credits'),
             'translation_denied_insufficient_credits',
+          ),
+          (
+            TranslationRefused('voice_not_supported'),
+            'translation_denied_voice_not_supported',
           ),
           (TranslationRefused('something_new'), 'translation_denied_unknown'),
           (TranslationInterrupted(), 'translation_unavailable_badge'),

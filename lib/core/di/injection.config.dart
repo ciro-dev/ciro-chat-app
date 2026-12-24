@@ -285,6 +285,8 @@ import '../../features/translation/data/datasources/translation_remote_datasourc
     as _i440;
 import '../../features/translation/data/datasources/translation_socket_datasource.dart'
     as _i907;
+import '../../features/translation/data/datasources/translation_voice_datasource.dart'
+    as _i664;
 import '../../features/translation/data/repositories/translation_repository_impl.dart'
     as _i645;
 import '../../features/translation/domain/repositories/translation_repository.dart'
@@ -328,6 +330,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i63.CaptureCubit>(() => _i63.CaptureCubit());
     gh.factory<_i934.TranslationDataChannelDataSource>(
       () => _i934.TranslationDataChannelDataSource(),
+    );
+    gh.factory<_i664.TranslationVoiceDataSource>(
+      () => _i664.TranslationVoiceDataSource(),
     );
     gh.lazySingleton<_i361.Dio>(() => appModule.dio);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
@@ -546,6 +551,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i560.FuelLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i683.TranslationRepository>(
+      () => _i645.TranslationRepositoryImpl(
+        gh<_i934.TranslationDataChannelDataSource>(),
+        gh<_i907.TranslationSocketDataSource>(),
+        gh<_i440.TranslationRemoteDataSource>(),
+        gh<_i664.TranslationVoiceDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i750.RecordingsLocalDataSource>(
       () => _i750.RecordingsLocalDataSourceImpl(gh<_i94.ChatLocalDataSource>()),
     );
@@ -675,13 +688,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i420.ChatRepository>(
       () => _i505.ChatRepositoryImpl(gh<_i980.ChatRemoteDataSource>()),
-    );
-    gh.lazySingleton<_i683.TranslationRepository>(
-      () => _i645.TranslationRepositoryImpl(
-        gh<_i934.TranslationDataChannelDataSource>(),
-        gh<_i907.TranslationSocketDataSource>(),
-        gh<_i440.TranslationRemoteDataSource>(),
-      ),
     );
     gh.lazySingleton<_i287.MinutesShop>(
       () => _i287.MinutesShop(gh<_i70.MinutesRepository>()),

@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/network/socket_service.dart';
+import '../../domain/entities/translation_subscription.dart';
 
 /// Wraps [SocketService] so `TranslationCubit` never touches it directly
 /// (Constitution IV — one singleton `SocketService`).
@@ -14,11 +15,13 @@ class TranslationSocketDataSource {
     required String roomId,
     required String speakerId,
     required String targetLanguage,
+    required TranslationMode mode,
   }) {
     _socketService.emitTranslationSubscribe(
       roomId: roomId,
       speakerId: speakerId,
       targetLanguage: targetLanguage,
+      mode: mode.name,
     );
   }
 
@@ -33,11 +36,13 @@ class TranslationSocketDataSource {
     required String roomId,
     required String speakerId,
     required String targetLanguage,
+    required TranslationMode mode,
   }) {
     _socketService.emitTranslationChangeLanguage(
       roomId: roomId,
       speakerId: speakerId,
       targetLanguage: targetLanguage,
+      mode: mode.name,
     );
   }
 
@@ -45,11 +50,23 @@ class TranslationSocketDataSource {
     void Function(
       String speakerId,
       String targetLanguage,
-      int remainingSeconds,
-    )?
+      int remainingSeconds, {
+      TranslationMode mode,
+      String? voiceIdentity,
+      String? model,
+    })?
     cb,
   ) {
-    _socketService.onTranslationSubscribed = cb;
+    _socketService.onTranslationSubscribed = cb == null
+        ? null
+        : (data) => cb(
+            '${data['speakerId'] ?? ''}',
+            '${data['targetLanguage'] ?? ''}',
+            data['remainingSeconds'] is int ? data['remainingSeconds'] : 0,
+            mode: TranslationMode.fromWire(data['mode']),
+            voiceIdentity: data['voiceIdentity']?.toString(),
+            model: data['model']?.toString(),
+          );
   }
 
   set onUnsubscribed(void Function(String speakerId)? cb) {

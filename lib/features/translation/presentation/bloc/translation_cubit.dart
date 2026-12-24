@@ -81,19 +81,30 @@ class TranslationCubit extends Cubit<TranslationState> {
   Stream<TranslationSideEvent> get sideEvents => _sideEventController.stream;
 
   TranslationCubit(this._repository) : super(const TranslationState()) {
-    _repository.onSubscribed = (speakerId, targetLanguage, remainingSeconds) {
-      _changingLanguage.remove(speakerId);
-      _updateSubscription(
-        speakerId,
-        (sub) => sub.copyWith(
-          status: TranslationStatus.active,
-          targetLanguage: targetLanguage,
-          clearDeniedReason: true,
-          clearUnavailableReason: true,
-        ),
-        remainingSeconds: remainingSeconds,
-      );
-    };
+    _repository.onSubscribed =
+        (
+          speakerId,
+          targetLanguage,
+          remainingSeconds, {
+          mode = TranslationMode.captions,
+          voiceIdentity,
+          model,
+        }) {
+          _changingLanguage.remove(speakerId);
+          _updateSubscription(
+            speakerId,
+            (sub) => sub.copyWith(
+              status: TranslationStatus.active,
+              targetLanguage: targetLanguage,
+              mode: mode,
+              voiceIdentity: voiceIdentity,
+              model: model,
+              clearDeniedReason: true,
+              clearUnavailableReason: true,
+            ),
+            remainingSeconds: remainingSeconds,
+          );
+        };
 
     _repository.onUnsubscribed = (_) {
       // Informational only — local state already transitioned to `off` in
@@ -164,6 +175,21 @@ class TranslationCubit extends Cubit<TranslationState> {
     );
     _captionNotifiers[speakerId]?.value = null;
     _forgetCaptions(speakerId);
+  }
+
+  /// The translated voice replaces the speaker's only while the translation is
+  /// active. Whatever ends it brings the speaker's own voice back.
+  @override
+  void onChange(Change<TranslationState> change) {
+    super.onChange(change);
+    final before = change.currentState.subscriptions;
+    final now = change.nextState.subscriptions;
+    for (final speakerId in {...before.keys, ...now.keys}) {
+      final voice = now[speakerId]?.activeVoice;
+      if (voice != before[speakerId]?.activeVoice) {
+        _repository.setTranslatedVoice(speakerId, voice);
+      }
+    }
   }
 
   /// Asks the server for the balance, to show it next to the switch.
@@ -271,7 +297,11 @@ class TranslationCubit extends Cubit<TranslationState> {
   /// Advances to `pending` only on a successful dispatch (`Right`); on
   /// `Left` the prior status is left unchanged and a [TranslationSocketError]
   /// side event is emitted (Constitution VII).
-  void subscribe({required String speakerId, required String targetLanguage}) {
+  void subscribe({
+    required String speakerId,
+    required String targetLanguage,
+    TranslationMode mode = TranslationMode.captions,
+  }) {
     final roomId = _roomId;
     if (roomId == null) return;
     _repository
@@ -279,6 +309,7 @@ class TranslationCubit extends Cubit<TranslationState> {
           roomId: roomId,
           speakerId: speakerId,
           targetLanguage: targetLanguage,
+          mode: mode,
         )
         .match(
           (_) => _sideEventController.add(TranslationSocketError(speakerId)),
@@ -290,6 +321,7 @@ class TranslationCubit extends Cubit<TranslationState> {
               speakerId: speakerId,
               targetLanguage: targetLanguage,
               status: TranslationStatus.pending,
+              mode: mode,
             );
             emit(state.copyWith(subscriptions: updated));
           },
@@ -309,11 +341,13 @@ class TranslationCubit extends Cubit<TranslationState> {
         );
   }
 
-  /// US3: re-points [speakerId]'s translation to [targetLanguage], re-entering
-  /// `pending` until the next `translation:subscribed`.
+  /// US3: re-points [speakerId]'s translation to [targetLanguage], or switches
+  /// between text and voice, re-entering `pending` until the next
+  /// `translation:subscribed`.
   void changeLanguage({
     required String speakerId,
     required String targetLanguage,
+    TranslationMode mode = TranslationMode.captions,
   }) {
     final roomId = _roomId;
     final current = state.subscriptions[speakerId];
@@ -323,6 +357,7 @@ class TranslationCubit extends Cubit<TranslationState> {
           roomId: roomId,
           speakerId: speakerId,
           targetLanguage: targetLanguage,
+          mode: mode,
         )
         .match(
           (_) => _sideEventController.add(TranslationSocketError(speakerId)),
@@ -334,6 +369,7 @@ class TranslationCubit extends Cubit<TranslationState> {
             updated[speakerId] = current.copyWith(
               targetLanguage: targetLanguage,
               status: TranslationStatus.pending,
+              mode: mode,
               clearDeniedReason: true,
               clearUnavailableReason: true,
             );
@@ -406,6 +442,7 @@ class TranslationCubit extends Cubit<TranslationState> {
           roomId: roomId,
           speakerId: entry.key,
           targetLanguage: sub.targetLanguage,
+          mode: sub.mode,
         );
         updated[entry.key] = sub.copyWith(
           status: TranslationStatus.pending,
@@ -434,6 +471,7 @@ class TranslationCubit extends Cubit<TranslationState> {
             roomId: roomId,
             speakerId: speakerId,
             targetLanguage: sub.targetLanguage,
+            mode: sub.mode,
           )
           .fold(
             (_) => _updateSubscription(
@@ -486,6 +524,9 @@ class TranslationCubit extends Cubit<TranslationState> {
       for (final entry in state.subscriptions.entries) {
         if (entry.value.isOn) {
           _repository.unsubscribe(roomId: roomId, speakerId: entry.key);
+        }
+        if (entry.value.activeVoice != null) {
+          _repository.setTranslatedVoice(entry.key, null);
         }
       }
     }

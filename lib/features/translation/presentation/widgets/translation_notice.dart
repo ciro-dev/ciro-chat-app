@@ -23,6 +23,7 @@ const _deniedReasons = {
   'not_a_participant',
   'unsupported_language',
   'unauthenticated',
+  'voice_not_supported',
 };
 
 String _noticeText(TranslationSideEvent event) => switch (event) {

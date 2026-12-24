@@ -198,6 +198,10 @@
   "translation_denied_unsupported_language": "Translation unavailable: language not supported",
   "translation_denied_unauthenticated": "Translation unavailable: please sign in again",
   "translation_denied_unknown": "Translation request was denied",
+  "translation_denied_voice_not_supported": "A translated voice isn't available in this call. Choose text instead.",
+  "translation_mode_text": "Text",
+  "translation_mode_voice": "Voice",
+  "translation_mode_voice_note": "You hear the translation instead of the other person's voice. The text stays on screen.",
   "translation_minutes": {
     "less": "less than a minute",
     "one": "{n} minute",
