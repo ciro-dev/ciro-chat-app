@@ -17,7 +17,7 @@ import '../bloc/buy_minutes_cubit.dart';
 import '../widgets/buy_minutes_link.dart';
 import 'checkout_webview_page.dart';
 
-const _bodyText = Color(0xFF424242);
+const _bodyText = TranslationPage.bodyText;
 const _selectedFill = Color(0xFFF1F9ED);
 const _choiceBorder = Color(0xFFD5D9DC);
 
@@ -138,7 +138,13 @@ class BuyMinutesPage extends StatelessWidget {
         child: Text('buy_minutes.back_to_call'.tr()),
       ),
     ],
-    BuyMinutesFrom.profile => [
+    BuyMinutesFrom.profile || BuyMinutesFrom.talkTranslate => [
+      FilledButton(
+        onPressed: () => from == BuyMinutesFrom.talkTranslate
+            ? context.popIfCurrent()
+            : context.pushReplacement(AppRouterName.talkTranslate),
+        child: Text('buy_minutes.start_translating'.tr()),
+      ),
       OutlinedButton(
         onPressed: () => context.go(AppRouterName.home),
         child: Text('buy_minutes.back_to_chats'.tr()),

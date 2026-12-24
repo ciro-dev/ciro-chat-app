@@ -74,4 +74,15 @@ class SocketEvents {
   static const String translationUnavailable = 'translation_unavailable';
   static const String creditsLow = 'credits_low';
   static const String creditsExhausted = 'credits_exhausted';
+
+  // Talk and translate. `voiceTranslate:audio` goes both ways: the microphone
+  // up, the translation's voice down.
+  static const String voiceTranslateStart = 'voiceTranslate:start';
+  static const String voiceTranslateAudio = 'voiceTranslate:audio';
+  static const String voiceTranslateStop = 'voiceTranslate:stop';
+  static const String voiceTranslateCancel = 'voiceTranslate:cancel';
+  static const String voiceTranslateReady = 'voiceTranslate:ready';
+  static const String voiceTranslateText = 'voiceTranslate:text';
+  static const String voiceTranslateDone = 'voiceTranslate:done';
+  static const String voiceTranslateError = 'voiceTranslate:error';
 }

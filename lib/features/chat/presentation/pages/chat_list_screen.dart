@@ -66,43 +66,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
               titleSpacing: 0, // Shift the entire logo to the left
               title: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: ChatListAppBar(),
+                // Three buttons leave little room on a narrow phone.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ChatListAppBar(),
+                ),
               ),
-              actions: [
-                // Ciro Fuel shortcut: opens the owner's fuel home.
-                Padding(
-                  padding: EdgeInsets.only(left: 20.resW),
-                  child: CircleAvatar(
-                    backgroundColor: AppColors.primary,
-                    radius: 18.resR,
-                    child: IconButton(
-                      icon: Icon(
-                        Icons.local_gas_station_rounded,
-                        color: Colors.white,
-                        size: 20.resW,
-                      ),
-                      onPressed: () {
-                        context.push(AppRouterName.fuelHome);
-                      },
-                      padding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(right: 20.resW, left: 10.resW),
-                  child: CircleAvatar(
-                    backgroundColor: AppColors.primary,
-                    radius: 18.resR,
-                    child: IconButton(
-                      icon: Icon(Icons.add, color: Colors.white, size: 20.resW),
-                      onPressed: () {
-                        context.push(AppRouterName.contacts);
-                      },
-                      padding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-              ],
+              actions: const [ChatsTopBarActions()],
             )
           : null,
 
@@ -387,6 +358,66 @@ class _ChatListScreenState extends State<ChatListScreen> {
       ],
     );
   }
+}
+
+/// What the user can open from the top of Chats and Updates.
+class ChatsTopBarActions extends StatelessWidget {
+  const ChatsTopBarActions({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    context.locale; // Subscribe to locale changes
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _TopBarButton(
+          icon: Icons.translate_rounded,
+          label: 'talk_translate.title'.tr(),
+          onTap: () => context.push(AppRouterName.talkTranslate),
+        ),
+        // Ciro Fuel shortcut: opens the owner's fuel home.
+        _TopBarButton(
+          icon: Icons.local_gas_station_rounded,
+          label: 'fuel.common.title'.tr(),
+          onTap: () => context.push(AppRouterName.fuelHome),
+        ),
+        _TopBarButton(
+          icon: Icons.add_rounded,
+          label: 'chats_new'.tr(),
+          onTap: () => context.push(AppRouterName.contacts),
+        ),
+        const SizedBox(width: 6),
+      ],
+    );
+  }
+}
+
+class _TopBarButton extends StatelessWidget {
+  const _TopBarButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: 10),
+    child: IconButton(
+      onPressed: onTap,
+      tooltip: label,
+      iconSize: 24,
+      style: IconButton.styleFrom(
+        fixedSize: const Size.square(44),
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: Colors.white,
+      ),
+      icon: Icon(icon),
+    ),
+  );
 }
 
 class ChatListAppBar extends StatelessWidget {

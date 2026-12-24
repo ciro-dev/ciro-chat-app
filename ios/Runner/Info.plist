@@ -58,7 +58,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>We need your location to send location messages, show you on the map, and confirm you are at a Ciro Fuel station.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>We need microphone access for audio calls and to record reels.</string>
+	<string>We need microphone access for audio calls, to record reels, and to translate what you say.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>We need access to your photo library to allow you to send photos and videos in chats.</string>
 	<key>RTCAppGroupIdentifier</key>

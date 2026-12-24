@@ -24,6 +24,8 @@ import 'package:ciro_chat_app/features/status/presentation/pages/story_viewer_sc
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../features/call_history/presentation/pages/calls_history_screen.dart';
+import '../../features/talk_translate/presentation/bloc/talk_translate_cubit.dart';
+import '../../features/talk_translate/presentation/pages/talk_translate_page.dart';
 import '../../features/video_call/presentation/pages/video_call_screen.dart';
 import '../../features/video_call/presentation/pages/voice_call_screen.dart';
 import '../../features/video_call/presentation/pages/incoming_call_screen.dart';
@@ -270,6 +272,7 @@ class AppRouterName {
   static const String fuelStations = '/wallet/fuel/stations';
   static const String fuelTopUp = '/wallet/fuel/top-up';
   static const String buyMinutes = '/translation/minutes';
+  static const String talkTranslate = '/translation/talk';
   static const String fuelRequest = '/wallet/fuel/requests/:requestId';
   static const String fuelSmartCameraLab = '/wallet/fuel/dev/smart-camera-lab';
 
@@ -1169,6 +1172,13 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => BlocProvider(
         create: (_) => getIt<StationsCubit>()..open(),
         child: const StationsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.talkTranslate,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<TalkTranslateCubit>(),
+        child: const TalkTranslatePage(),
       ),
     ),
     GoRoute(

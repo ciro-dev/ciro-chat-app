@@ -279,6 +279,17 @@ import '../../features/status/presentation/bloc/music_cubit.dart' as _i208;
 import '../../features/status/presentation/bloc/status_creation_cubit.dart'
     as _i451;
 import '../../features/status/presentation/bloc/status_cubit.dart' as _i484;
+import '../../features/talk_translate/data/repositories/talk_translate_repository_impl.dart'
+    as _i919;
+import '../../features/talk_translate/data/services/mic_talk_recorder.dart'
+    as _i568;
+import '../../features/talk_translate/data/services/stream_talk_player.dart'
+    as _i544;
+import '../../features/talk_translate/domain/repositories/talk_translate_repository.dart'
+    as _i652;
+import '../../features/talk_translate/domain/services/talk_audio.dart' as _i235;
+import '../../features/talk_translate/presentation/bloc/talk_translate_cubit.dart'
+    as _i143;
 import '../../features/translation/data/datasources/translation_data_channel_datasource.dart'
     as _i934;
 import '../../features/translation/data/datasources/translation_remote_datasource.dart'
@@ -372,12 +383,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i192.ReelsPrefetchService(),
     );
     gh.lazySingleton<_i210.ReelsPlayerPool>(() => _i210.ReelsPlayerPool());
+    gh.factory<_i235.TalkRecorder>(() => _i568.MicTalkRecorder());
     gh.lazySingleton<_i137.StatusLocalDataSource>(
       () => _i137.StatusLocalDataSourceImpl(),
     );
     gh.factory<_i900.CurrentPositionReader>(
       () => _i108.GeolocatorPositionReader(),
     );
+    gh.factory<_i235.TalkPlayer>(() => _i544.StreamTalkPlayer());
     gh.factory<_i213.CarTagReader>(() => _i269.NfcCarTagReader());
     gh.lazySingleton<_i852.AuthLocalDataSource>(
       () => _i852.AuthLocalDataSourceImpl(gh<_i558.FlutterSecureStorage>()),
@@ -489,6 +502,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i536.FuelApi>(),
         gh<_i81.IdempotencyKeyService>(),
       ),
+    );
+    gh.lazySingleton<_i652.TalkTranslateRepository>(
+      () => _i919.TalkTranslateRepositoryImpl(gh<_i917.SocketService>()),
     );
     gh.lazySingleton<_i894.ProfileRepository>(
       () => _i334.ProfileRepositoryImpl(
@@ -908,6 +924,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i659.CarsRepository>(),
         gh<_i1018.StationsRepository>(),
         gh<_i428.DriversRepository>(),
+      ),
+    );
+    gh.factory<_i143.TalkTranslateCubit>(
+      () => _i143.TalkTranslateCubit(
+        gh<_i652.TalkTranslateRepository>(),
+        gh<_i235.TalkRecorder>(),
+        gh<_i235.TalkPlayer>(),
+        gh<_i683.TranslationRepository>(),
+        gh<_i104.CallCubit>(),
       ),
     );
     gh.factory<_i1028.InvitationsCubit>(

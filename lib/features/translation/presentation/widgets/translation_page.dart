@@ -20,6 +20,9 @@ class TranslationPage extends StatelessWidget {
   final List<Widget>? actions;
   final Widget body;
 
+  /// Text that is not a title.
+  static const bodyText = Color(0xFF424242);
+
   // Arabic joins its letters, so any letter spacing breaks the words.
   static const _button = TextStyle(
     fontFamily: _font,

@@ -243,6 +243,9 @@ class SocketService {
   /// be parsed by the same `MapUserModel.fromJson`.
   void Function(Map<String, dynamic> json)? onExploreStatusAdded;
 
+  /// Every `voiceTranslate:*` event the server sends, by event name.
+  void Function(String event, Map<String, dynamic> data)? onVoiceTranslate;
+
   // ── Translation callbacks (set by TranslationCubit) ───────────────────────
   /// `translation:subscribed` — `pending -> active`.
   void Function(Map<String, dynamic> data)? onTranslationSubscribed;
@@ -687,6 +690,20 @@ class SocketService {
       (data) => _dispatch(_familyLinkClaimedListeners, data),
     );
 
+    // ── Talk and translate events ─────────────────────────────────────────
+    for (final event in const [
+      SocketEvents.voiceTranslateReady,
+      SocketEvents.voiceTranslateText,
+      SocketEvents.voiceTranslateAudio,
+      SocketEvents.voiceTranslateDone,
+      SocketEvents.voiceTranslateError,
+    ]) {
+      _socket?.on(event, (data) {
+        if (data is! Map) return;
+        onVoiceTranslate?.call(event, Map<String, dynamic>.from(data));
+      });
+    }
+
     // ── Translation events ────────────────────────────────────────────────
     _socket?.on(SocketEvents.translationSubscribed, (data) {
       debugPrint('[TRANSLATION] subscribed: $data');
@@ -888,6 +905,13 @@ class SocketService {
       'isSharing': isSharing,
       'withAudio': withAudio,
     });
+  }
+
+  /// Sends a `voiceTranslate:*` event. Nothing is sent while disconnected: the
+  /// client would keep it and send old speech after it reconnects.
+  void emitVoiceTranslate(String event, Map<String, dynamic> payload) {
+    if (!isConnected) return;
+    _socket?.emit(event, payload);
   }
 
   // ── Translation emitters ──────────────────────────────────────────────────

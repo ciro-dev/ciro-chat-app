@@ -66,6 +66,7 @@ void main() {
       height: 1500,
       extraRoutes: {
         AppRouterName.home: (_) => const Text('chats'),
+        AppRouterName.talkTranslate: (_) => const Text('talk'),
         AppRouterName.buyMinutes: (_) => BlocProvider<BuyMinutesCubit>.value(
           value: cubit,
           child: BuyMinutesPage(from: from),
@@ -255,5 +256,28 @@ void main() {
     await tester.tap(text(en, 'back_to_chats'));
     await tester.pumpAndSettle();
     expect(find.text('chats'), findsOneWidget);
+  });
+
+  testWidgets('from the profile, the new minutes can be used at once', (
+    tester,
+  ) async {
+    await pump(tester, choosing.to(BuyMinutesStep.done));
+    await tester.tap(text(en, 'start_translating'));
+    await tester.pumpAndSettle();
+    expect(find.text('talk'), findsOneWidget);
+  });
+
+  testWidgets('from talk and translate, it goes back to the conversation', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      choosing.to(BuyMinutesStep.done),
+      from: BuyMinutesFrom.talkTranslate,
+    );
+    await tester.tap(text(en, 'start_translating'));
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+    expect(find.text('talk'), findsNothing);
   });
 }
