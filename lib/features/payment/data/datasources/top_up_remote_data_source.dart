@@ -1,8 +1,8 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/services/idempotency_key_service.dart';
-import 'fuel_api.dart';
-import 'fuel_error_mapper.dart';
+import '../../../ciro_fuel/data/datasources/fuel_api.dart';
+import '../../../ciro_fuel/data/datasources/fuel_error_mapper.dart';
 
 /// `POST /ciro-fuel-payment/checkout` and `GET /ciro-fuel-payment/:id`
 /// (contracts §8).

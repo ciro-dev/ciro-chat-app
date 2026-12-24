@@ -1,8 +1,8 @@
-import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
+import 'package:ciro_chat_app/features/payment/domain/entities/payment.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/top_up.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/top_up_repository.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart';
+import 'package:ciro_chat_app/features/payment/domain/entities/top_up.dart';
+import 'package:ciro_chat_app/features/payment/domain/repositories/top_up_repository.dart';
+import 'package:ciro_chat_app/features/payment/presentation/bloc/fuel_top_up_cubit.dart';
 import 'package:ciro_chat_app/features/family_allowance/domain/entities/family_role.dart';
 import 'package:ciro_chat_app/features/family_allowance/domain/entities/money.dart';
 import 'package:ciro_chat_app/features/family_allowance/domain/repositories/allowance_repository.dart';
@@ -21,7 +21,7 @@ void main() {
   var keyCounter = 0;
 
   TopUpCheckout checkout(
-    TopUpStatus s, {
+    CheckoutStatus s, {
     String? redirect = 'https://pay.edfapay.com/x',
   }) => TopUpCheckout(
     paymentId: 'p1',
@@ -40,7 +40,8 @@ void main() {
       (_) async =>
           right(ParentWallet(accountId: 'a', balance: const Money(1000))),
     );
-    cubit = FuelTopUpCubit(repo, wallet)
+    cubit = FuelTopUpCubit(repo, wallet);
+    cubit.flow
       ..pollDelays = const [Duration(milliseconds: 5)]
       ..confirmFor = const Duration(milliseconds: 300);
   });
@@ -113,7 +114,7 @@ void main() {
 
   group('checkout', () {
     test('an https edfapay.com redirect opens the payment page', () async {
-      stubCheckout(() async => good(checkout(TopUpStatus.pending)));
+      stubCheckout(() async => good(checkout(CheckoutStatus.pending)));
       typeAmount('50');
       await cubit.pay();
       expect(cubit.state.step, TopUpStep.paying);
@@ -127,7 +128,7 @@ void main() {
         null,
       ]) {
         stubCheckout(
-          () async => good(checkout(TopUpStatus.pending, redirect: url)),
+          () async => good(checkout(CheckoutStatus.pending, redirect: url)),
         );
         final c = FuelTopUpCubit(repo, wallet)
           ..typeDigit('5')
@@ -143,7 +144,7 @@ void main() {
     test('a double tap makes one checkout', () async {
       stubCheckout(() async {
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        return good(checkout(TopUpStatus.pending));
+        return good(checkout(CheckoutStatus.pending));
       });
       typeAmount('50');
       final first = cubit.pay();
@@ -163,7 +164,7 @@ void main() {
       stubCheckout(
         () async => ++n == 1
             ? bad(const FuelFailure(FuelErrorCode.checkoutEmailRequired))
-            : good(checkout(TopUpStatus.pending)),
+            : good(checkout(CheckoutStatus.pending)),
       );
       typeAmount('50');
       await cubit.pay();
@@ -222,7 +223,7 @@ void main() {
 
     test('an immediate completed refreshes the wallet and is done', () async {
       stubCheckout(
-        () async => good(checkout(TopUpStatus.completed, redirect: null)),
+        () async => good(checkout(CheckoutStatus.completed, redirect: null)),
       );
       typeAmount('50');
       await cubit.pay();
@@ -232,7 +233,7 @@ void main() {
 
     test('an immediate failed is failed', () async {
       stubCheckout(
-        () async => good(checkout(TopUpStatus.failed, redirect: null)),
+        () async => good(checkout(CheckoutStatus.failed, redirect: null)),
       );
       typeAmount('50');
       await cubit.pay();
@@ -248,7 +249,7 @@ void main() {
         ),
       );
       when(() => repo.status('p9')).thenAnswer(
-        (_) async => good(checkout(TopUpStatus.completed, redirect: null)),
+        (_) async => good(checkout(CheckoutStatus.completed, redirect: null)),
       );
       typeAmount('50');
       await cubit.pay();
@@ -271,7 +272,7 @@ void main() {
 
   group('after the payment page', () {
     Future<void> openPage() async {
-      stubCheckout(() async => good(checkout(TopUpStatus.pending)));
+      stubCheckout(() async => good(checkout(CheckoutStatus.pending)));
       typeAmount('50');
       await cubit.pay();
     }
@@ -284,12 +285,12 @@ void main() {
         when(() => repo.status('p1')).thenAnswer(
           (_) async => good(
             checkout(
-              ++calls < 3 ? TopUpStatus.pending : TopUpStatus.completed,
+              ++calls < 3 ? CheckoutStatus.pending : CheckoutStatus.completed,
               redirect: null,
             ),
           ),
         );
-        cubit.onReturnUrl();
+        cubit.onPayPageClosed();
         expect(cubit.state.step, TopUpStep.confirming);
         await Future<void>.delayed(const Duration(milliseconds: 120));
         expect(cubit.state.step, TopUpStep.done);
@@ -300,9 +301,9 @@ void main() {
     test('closing the page also confirms with the server', () async {
       await openPage();
       when(() => repo.status('p1')).thenAnswer(
-        (_) async => good(checkout(TopUpStatus.failed, redirect: null)),
+        (_) async => good(checkout(CheckoutStatus.failed, redirect: null)),
       );
-      cubit.onWebViewClosed();
+      cubit.onPayPageClosed();
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(cubit.state.step, TopUpStep.failed);
     });
@@ -310,9 +311,9 @@ void main() {
     test('the return URL alone never completes a top-up', () async {
       await openPage();
       when(() => repo.status('p1')).thenAnswer(
-        (_) async => good(checkout(TopUpStatus.pending, redirect: null)),
+        (_) async => good(checkout(CheckoutStatus.pending, redirect: null)),
       );
-      cubit.onReturnUrl();
+      cubit.onPayPageClosed();
       await Future<void>.delayed(const Duration(milliseconds: 40));
       expect(cubit.state.step, TopUpStep.confirming);
       verifyNever(() => wallet.refreshMyWallet());
@@ -323,14 +324,14 @@ void main() {
       () async {
         await openPage();
         when(() => repo.status('p1')).thenAnswer(
-          (_) async => good(checkout(TopUpStatus.pending, redirect: null)),
+          (_) async => good(checkout(CheckoutStatus.pending, redirect: null)),
         );
-        cubit.onReturnUrl();
+        cubit.onPayPageClosed();
         await Future<void>.delayed(const Duration(milliseconds: 400));
         expect(cubit.state.step, TopUpStep.stillPending);
 
         when(() => repo.status('p1')).thenAnswer(
-          (_) async => good(checkout(TopUpStatus.completed, redirect: null)),
+          (_) async => good(checkout(CheckoutStatus.completed, redirect: null)),
         );
         cubit.checkAgain();
         await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -344,9 +345,9 @@ void main() {
       when(() => repo.status('p1')).thenAnswer(
         (_) async => ++calls < 3
             ? bad(const FuelFailure(FuelErrorCode.offline))
-            : good(checkout(TopUpStatus.completed, redirect: null)),
+            : good(checkout(CheckoutStatus.completed, redirect: null)),
       );
-      cubit.onReturnUrl();
+      cubit.onPayPageClosed();
       await Future<void>.delayed(const Duration(milliseconds: 120));
       expect(cubit.state.step, TopUpStep.done);
     });
@@ -354,9 +355,9 @@ void main() {
     test('retry after a failure starts again with a new key', () async {
       await openPage();
       when(() => repo.status('p1')).thenAnswer(
-        (_) async => good(checkout(TopUpStatus.failed, redirect: null)),
+        (_) async => good(checkout(CheckoutStatus.failed, redirect: null)),
       );
-      cubit.onReturnUrl();
+      cubit.onPayPageClosed();
       await Future<void>.delayed(const Duration(milliseconds: 40));
       cubit.retry();
       expect(cubit.state.step, TopUpStep.amount);
@@ -369,9 +370,9 @@ void main() {
       var calls = 0;
       when(() => repo.status('p1')).thenAnswer((_) async {
         calls++;
-        return good(checkout(TopUpStatus.pending, redirect: null));
+        return good(checkout(CheckoutStatus.pending, redirect: null));
       });
-      cubit.onReturnUrl();
+      cubit.onPayPageClosed();
       await Future<void>.delayed(const Duration(milliseconds: 30));
       await cubit.close();
       final seen = calls;

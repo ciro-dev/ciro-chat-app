@@ -98,7 +98,7 @@ import '../../features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/car_detail_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
-import '../../features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart';
+import '../../features/payment/presentation/bloc/fuel_top_up_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_prices_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_transaction_detail_cubit.dart';
@@ -115,7 +115,7 @@ import '../../features/ciro_fuel/presentation/pages/cars/invite_driver_page.dart
 import '../../features/ciro_fuel/presentation/pages/driver/invitations_page.dart';
 import '../../features/ciro_fuel/presentation/pages/cars/car_detail_page.dart';
 import '../../features/ciro_fuel/presentation/pages/cars/car_form_page.dart';
-import '../../features/ciro_fuel/presentation/pages/top_up/fuel_top_up_page.dart';
+import '../../features/payment/presentation/pages/fuel_top_up_page.dart';
 import '../../features/ciro_fuel/domain/repositories/cars_repository.dart';
 import '../../features/ciro_fuel/presentation/pages/session/fuel_session_page.dart';
 import '../../features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart';

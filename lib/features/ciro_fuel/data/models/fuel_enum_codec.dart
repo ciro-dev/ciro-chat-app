@@ -78,12 +78,6 @@ class FuelEnumCodec {
     InvitationStatus.rejected: 'rejected',
     InvitationStatus.expired: 'expired',
   };
-  static const _topUp = {
-    TopUpStatus.initiating: 'initiating',
-    TopUpStatus.pending: 'pending',
-    TopUpStatus.completed: 'completed',
-    TopUpStatus.failed: 'failed',
-  };
 
   static T? _decode<T>(Map<T, String> map, Object? wire, String what) {
     if (wire == null) return null;
@@ -129,6 +123,4 @@ class FuelEnumCodec {
   static InvitationStatus? invitation(Object? w) =>
       _decode(_invitation, w, 'invitationStatus');
   static String invitationToWire(InvitationStatus t) => _invitation[t]!;
-
-  static TopUpStatus? topUp(Object? w) => _decode(_topUp, w, 'topUpStatus');
 }

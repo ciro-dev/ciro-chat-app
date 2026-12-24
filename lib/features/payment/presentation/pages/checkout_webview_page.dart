@@ -3,15 +3,16 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../widgets/fuel_assets.dart';
-import '../../widgets/fuel_page_text.dart';
-import '../../widgets/fuel_style.dart';
+import '../../../../core/theme/app_constants.dart';
+import '../../../ciro_fuel/presentation/widgets/fuel_assets.dart';
+import '../../../ciro_fuel/presentation/widgets/fuel_page_text.dart';
+import '../../../ciro_fuel/presentation/widgets/fuel_style.dart';
 
 /// The EdfaPay checkout in a webview (R22). It shows the page's host and a
-/// lock, closes by itself on a return URL (`true`) and can be closed by the
-/// user at any time (`false`). It decides nothing about the payment.
-class FuelCheckoutWebViewPage extends StatefulWidget {
-  const FuelCheckoutWebViewPage({
+/// lock, closes by itself on a return URL and can be closed by the user at any
+/// time. It decides nothing about the payment.
+class CheckoutWebViewPage extends StatefulWidget {
+  const CheckoutWebViewPage({
     super.key,
     required this.url,
     required this.returnPrefixes,
@@ -19,6 +20,23 @@ class FuelCheckoutWebViewPage extends StatefulWidget {
 
   final Uri url;
   final List<String> returnPrefixes;
+
+  /// Opens [url] and completes when the page closes. How it closed says
+  /// nothing about the payment: ask the server.
+  static Future<void> open(
+    BuildContext context,
+    Uri url, {
+    List<String>? returnPrefixes,
+  }) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => CheckoutWebViewPage(
+        url: url,
+        returnPrefixes:
+            returnPrefixes ?? AppConstants.fuelCheckoutReturnUrlPrefixes,
+      ),
+    ),
+  );
 
   /// True when [url] starts with one of the configured return prefixes.
   static bool isReturnUrl(String url, List<String> prefixes) =>
@@ -29,19 +47,18 @@ class FuelCheckoutWebViewPage extends StatefulWidget {
       uri.scheme != 'http' && uri.scheme != 'https' && uri.scheme != 'about';
 
   @override
-  State<FuelCheckoutWebViewPage> createState() =>
-      _FuelCheckoutWebViewPageState();
+  State<CheckoutWebViewPage> createState() => _CheckoutWebViewPageState();
 }
 
-class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
+class _CheckoutWebViewPageState extends State<CheckoutWebViewPage> {
   late final WebViewController _controller;
   bool _loading = true;
   bool _closed = false;
 
-  void _close(bool returned) {
+  void _close() {
     if (_closed || !mounted) return;
     _closed = true;
-    Navigator.of(context).pop(returned);
+    Navigator.of(context).pop();
   }
 
   @override
@@ -55,15 +72,15 @@ class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
             if (mounted) setState(() => _loading = false);
           },
           onNavigationRequest: (request) {
-            if (FuelCheckoutWebViewPage.isReturnUrl(
+            if (CheckoutWebViewPage.isReturnUrl(
               request.url,
               widget.returnPrefixes,
             )) {
-              _close(true);
+              _close();
               return NavigationDecision.prevent;
             }
             final uri = Uri.tryParse(request.url);
-            if (uri != null && FuelCheckoutWebViewPage.isExternal(uri)) {
+            if (uri != null && CheckoutWebViewPage.isExternal(uri)) {
               launchUrl(uri, mode: LaunchMode.externalApplication);
               return NavigationDecision.prevent;
             }
@@ -79,7 +96,7 @@ class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close(false);
+        if (!didPop) _close();
       },
       child: Scaffold(
         backgroundColor: FuelColors.background,
@@ -95,7 +112,7 @@ class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
                 BlendMode.srcIn,
               ),
             ),
-            onPressed: () => _close(false),
+            onPressed: () => _close(),
           ),
           title: Row(
             children: [

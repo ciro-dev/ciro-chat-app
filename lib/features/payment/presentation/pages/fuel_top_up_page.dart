@@ -2,45 +2,27 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../../core/routing/safe_pop.dart';
 
-import '../../../../../core/routing/app_router.dart';
-import '../../../../../core/theme/app_constants.dart';
-import '../../../../family_allowance/domain/entities/money.dart';
-import '../../../../family_allowance/presentation/widgets/money_text.dart';
-import '../../../../payment/presentation/widgets/wallet_numpad.dart';
-import '../../../domain/entities/fuel_failure.dart';
-import '../../bloc/fuel_top_up_cubit.dart';
-import '../../widgets/fuel_error_text.dart';
-import '../../widgets/fuel_page_text.dart';
-import '../../widgets/fuel_style.dart';
-import 'fuel_checkout_webview_page.dart';
+import '../../../../core/routing/app_router.dart';
+import '../../../../core/routing/safe_pop.dart';
+import '../../../ciro_fuel/domain/entities/fuel_failure.dart';
+import '../../../ciro_fuel/presentation/widgets/fuel_error_text.dart';
+import '../../../ciro_fuel/presentation/widgets/fuel_page_text.dart';
+import '../../../ciro_fuel/presentation/widgets/fuel_style.dart';
+import '../../../family_allowance/domain/entities/money.dart';
+import '../../../family_allowance/presentation/widgets/money_text.dart';
+import '../bloc/fuel_top_up_cubit.dart';
+import '../widgets/wallet_numpad.dart';
+import 'checkout_webview_page.dart';
 
 /// Top up the wallet by EdfaPay checkout (R22).
 class FuelTopUpPage extends StatelessWidget {
-  const FuelTopUpPage({super.key, this.returnPrefixes});
-
-  /// Overridable in tests; defaults to the app configuration.
-  final List<String>? returnPrefixes;
+  const FuelTopUpPage({super.key});
 
   Future<void> _openCheckout(BuildContext context, Uri url) async {
     final cubit = context.read<FuelTopUpCubit>();
-    final returned = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => FuelCheckoutWebViewPage(
-          url: url,
-          returnPrefixes:
-              returnPrefixes ?? AppConstants.fuelCheckoutReturnUrlPrefixes,
-        ),
-      ),
-    );
-    if (cubit.isClosed) return;
-    if (returned == true) {
-      cubit.onReturnUrl();
-    } else {
-      cubit.onWebViewClosed();
-    }
+    await CheckoutWebViewPage.open(context, url);
+    if (!cubit.isClosed) cubit.onPayPageClosed();
   }
 
   @override

@@ -1,6 +1,6 @@
 import 'package:fpdart/fpdart.dart';
 
-import '../entities/fuel_failure.dart';
+import '../../../ciro_fuel/domain/entities/fuel_failure.dart';
 import '../entities/top_up.dart';
 
 /// Wallet top-up by EdfaPay checkout (R22). The result is only ever read from

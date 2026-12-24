@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'fuel_enums.dart';
+import 'payment.dart';
 
 /// `POST /ciro-fuel-payment/checkout` and `GET /ciro-fuel-payment/:id`.
 class TopUpCheckout extends Equatable {
@@ -15,10 +15,18 @@ class TopUpCheckout extends Equatable {
   final String paymentId;
   final String orderId;
   final int amountHalalas;
-  final TopUpStatus status;
+  final CheckoutStatus status;
 
   /// Only set while the checkout is open.
   final Uri? redirectUrl;
+
+  /// A top-up is always paid on EdfaPay's page, so an open one without a page
+  /// is a page that can't be trusted, never "nothing to pay".
+  StartedPayment get started => StartedPayment(
+    paymentId: paymentId,
+    status: status,
+    next: PaymentRedirect(redirectUrl),
+  );
 
   @override
   List<Object?> get props => [

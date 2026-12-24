@@ -67,8 +67,6 @@ enum InvitationStatus { sent, accepted, rejected, expired }
 
 enum InvitationDirection { sent, received }
 
-enum TopUpStatus { initiating, pending, completed, failed }
-
 enum GaugePosition {
   empty(0),
   quarter(1),

@@ -1,17 +1,12 @@
-import 'dart:async';
-
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/utils/backoff_poller.dart';
+import '../../../ciro_fuel/domain/entities/fuel_failure.dart';
 import '../../../family_allowance/domain/repositories/allowance_repository.dart';
-import '../../data/models/top_up_checkout_model.dart';
-import '../../domain/entities/fuel_enums.dart';
-import '../../domain/entities/fuel_failure.dart';
-import '../../domain/entities/top_up.dart';
 import '../../domain/repositories/top_up_repository.dart';
+import 'payment_flow.dart';
 
 enum TopUpStep {
   /// Typing the amount.
@@ -31,7 +26,7 @@ enum TopUpStep {
   done,
   failed,
 
-  /// Still pending after [FuelTopUpCubit.confirmFor].
+  /// Still pending after [PaymentFlow.confirmFor].
   stillPending,
 }
 
@@ -98,9 +93,8 @@ class FuelTopUpState extends Equatable {
   ];
 }
 
-/// Wallet top-up by EdfaPay checkout (R22). One Idempotency-Key per Pay
-/// intent: a retry for the same amount (after the email prompt, say) reuses it,
-/// a new amount gets a new one, so a double tap makes one checkout.
+/// Wallet top-up by EdfaPay checkout (R22): the amount, the email prompt and
+/// the wallet's balance. [PaymentFlow] does the rest.
 @injectable
 class FuelTopUpCubit extends Cubit<FuelTopUpState> {
   FuelTopUpCubit(this._repository, this._wallet)
@@ -113,17 +107,13 @@ class FuelTopUpCubit extends Cubit<FuelTopUpState> {
   final TopUpRepository _repository;
   final AllowanceRepository _wallet;
 
-  /// How long to wait for a result before "still pending".
   @visibleForTesting
-  Duration confirmFor = const Duration(minutes: 3);
-
-  @visibleForTesting
-  List<Duration> pollDelays = BackoffPoller.defaultDelays;
-
-  String? _key;
-  int? _keyAmount;
-  BackoffPoller? _poller;
-  Timer? _giveUp;
+  late final PaymentFlow flow = PaymentFlow(
+    newKey: _repository.newKey,
+    readStatus: (id) async =>
+        (await _repository.status(id)).fold((_) => null, (c) => c.status),
+    onStage: _onStage,
+  );
 
   void typeDigit(String digit) {
     if (state.busy || state.step == TopUpStep.needsEmail) return;
@@ -169,131 +159,84 @@ class FuelTopUpCubit extends Cubit<FuelTopUpState> {
   Future<void> _start({required String? email}) async {
     if (state.step == TopUpStep.creating || !state.amountValid) return;
     final halalas = state.amountHalalas!;
-    if (_key == null || _keyAmount != halalas) {
-      _key = _repository.newKey();
-      _keyAmount = halalas;
-    }
+    final key = flow.keyFor(halalas);
     emit(state.copyWith(step: TopUpStep.creating, clearError: true));
     final result = await _repository.checkout(
       amountHalalas: halalas,
-      idempotencyKey: _key!,
+      idempotencyKey: key,
       email: email,
     );
     if (isClosed) return;
-    await result.fold(_onCheckoutFailure, _onCheckout);
+    await result.fold(
+      (f) async => _onCheckoutFailure(f),
+      (c) => flow.begin(c.started),
+    );
   }
 
-  Future<void> _onCheckout(TopUpCheckout c) async {
-    switch (c.status) {
-      case TopUpStatus.completed:
-        await _finish();
-      case TopUpStatus.failed:
-        emit(state.copyWith(step: TopUpStep.failed, paymentId: c.paymentId));
-      case TopUpStatus.initiating:
-      case TopUpStatus.pending:
-        if (TopUpCheckoutModel.isTrustedRedirect(c.redirectUrl)) {
-          emit(
-            state.copyWith(
-              step: TopUpStep.paying,
-              redirectUrl: c.redirectUrl,
-              paymentId: c.paymentId,
-            ),
-          );
-        } else {
-          // An open checkout with no page we trust: never open it.
-          emit(
-            state.copyWith(
-              step: TopUpStep.amount,
-              error: FuelErrorCode.checkoutUnavailable,
-            ),
-          );
-        }
+  Future<void> _onStage(PaymentStage stage) async {
+    switch (stage) {
+      case PaymentStage.paying:
+        emit(
+          state.copyWith(
+            step: TopUpStep.paying,
+            redirectUrl: flow.payPage,
+            paymentId: flow.paymentId,
+          ),
+        );
+      case PaymentStage.confirming:
+        emit(
+          state.copyWith(
+            step: TopUpStep.confirming,
+            paymentId: flow.paymentId,
+            clearRedirect: true,
+            clearError: true,
+          ),
+        );
+      case PaymentStage.completed:
+        // The balance is read from the server (the webhook credits it); the
+        // home card follows the cached wallet.
+        await _wallet.refreshMyWallet();
+        if (isClosed) return;
+        emit(state.copyWith(step: TopUpStep.done, clearError: true));
+      case PaymentStage.failed:
+        emit(state.copyWith(step: TopUpStep.failed, paymentId: flow.paymentId));
+      case PaymentStage.stillPending:
+        emit(state.copyWith(step: TopUpStep.stillPending));
+      case PaymentStage.unavailable:
+        emit(
+          state.copyWith(
+            step: TopUpStep.amount,
+            error: FuelErrorCode.checkoutUnavailable,
+          ),
+        );
     }
   }
 
-  Future<void> _onCheckoutFailure(FuelFailure f) async {
-    switch (f.code) {
-      case FuelErrorCode.checkoutEmailRequired:
-        emit(state.copyWith(step: TopUpStep.needsEmail, error: f.code));
-      case FuelErrorCode.checkoutUncertain:
-        if (f.paymentId != null) {
-          emit(state.copyWith(paymentId: f.paymentId));
-          _confirm();
-        } else {
-          emit(state.copyWith(step: TopUpStep.amount, error: f.code));
-        }
-      default:
-        emit(state.copyWith(step: TopUpStep.amount, error: f.code));
-    }
-  }
-
-  /// The webview reached a return URL.
-  void onReturnUrl() => _confirm();
-
-  /// The user closed the webview. The payment may still have gone through.
-  void onWebViewClosed() {
-    if (state.step == TopUpStep.paying) _confirm();
-  }
-
-  void _confirm() {
-    final id = state.paymentId;
-    if (id == null) {
-      emit(state.copyWith(step: TopUpStep.amount));
+  void _onCheckoutFailure(FuelFailure f) {
+    final paymentId = f.paymentId;
+    if (f.code == FuelErrorCode.checkoutUncertain && paymentId != null) {
+      flow.confirm(paymentId);
       return;
     }
     emit(
       state.copyWith(
-        step: TopUpStep.confirming,
-        clearRedirect: true,
-        clearError: true,
+        step: f.code == FuelErrorCode.checkoutEmailRequired
+            ? TopUpStep.needsEmail
+            : TopUpStep.amount,
+        error: f.code,
       ),
     );
-    _poller?.dispose();
-    _poller = BackoffPoller(poll: () => _poll(id), delays: pollDelays)..start();
-    _giveUp?.cancel();
-    _giveUp = Timer(confirmFor, () {
-      if (isClosed || state.step != TopUpStep.confirming) return;
-      _poller?.stop();
-      emit(state.copyWith(step: TopUpStep.stillPending));
-    });
-    unawaited(_poll(id));
   }
+
+  /// The pay page closed, by itself or by the user.
+  void onPayPageClosed() => flow.payPageClosed();
 
   /// The user taps Check again on "still pending".
-  void checkAgain() {
-    if (state.paymentId != null) _confirm();
-  }
-
-  Future<bool> _poll(String id) async {
-    final result = await _repository.status(id);
-    if (isClosed || state.step != TopUpStep.confirming) return true;
-    return result.fold((_) => false, (c) {
-      switch (c.status) {
-        case TopUpStatus.completed:
-          unawaited(_finish());
-          return true;
-        case TopUpStatus.failed:
-          _stopWaiting();
-          emit(state.copyWith(step: TopUpStep.failed));
-          return true;
-        default:
-          return false;
-      }
-    });
-  }
-
-  Future<void> _finish() async {
-    _stopWaiting();
-    // The balance is read from the server (the webhook credits it); the home
-    // card follows the cached wallet.
-    await _wallet.refreshMyWallet();
-    if (isClosed) return;
-    emit(state.copyWith(step: TopUpStep.done, clearError: true));
-  }
+  void checkAgain() => flow.checkAgain();
 
   /// Starts over after a failure.
   void retry() {
-    _key = null;
+    flow.forgetKey();
     emit(
       state.copyWith(
         step: TopUpStep.amount,
@@ -303,16 +246,9 @@ class FuelTopUpCubit extends Cubit<FuelTopUpState> {
     );
   }
 
-  void _stopWaiting() {
-    _poller?.dispose();
-    _poller = null;
-    _giveUp?.cancel();
-    _giveUp = null;
-  }
-
   @override
   Future<void> close() {
-    _stopWaiting();
+    flow.dispose();
     return super.close();
   }
 }

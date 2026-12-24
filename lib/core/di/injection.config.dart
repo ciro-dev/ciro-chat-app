@@ -64,8 +64,6 @@ import '../../features/ciro_fuel/data/datasources/session_remote_data_source.dar
     as _i13;
 import '../../features/ciro_fuel/data/datasources/stations_remote_data_source.dart'
     as _i253;
-import '../../features/ciro_fuel/data/datasources/top_up_remote_data_source.dart'
-    as _i578;
 import '../../features/ciro_fuel/data/datasources/transactions_remote_data_source.dart'
     as _i255;
 import '../../features/ciro_fuel/data/devices/geolocator_position_reader.dart'
@@ -90,8 +88,6 @@ import '../../features/ciro_fuel/data/repositories/fuel_transactions_repository_
     as _i36;
 import '../../features/ciro_fuel/data/repositories/stations_repository_impl.dart'
     as _i787;
-import '../../features/ciro_fuel/data/repositories/top_up_repository_impl.dart'
-    as _i222;
 import '../../features/ciro_fuel/domain/entities/fuel_enums.dart' as _i252;
 import '../../features/ciro_fuel/domain/repositories/cars_repository.dart'
     as _i659;
@@ -105,8 +101,6 @@ import '../../features/ciro_fuel/domain/repositories/fuel_transactions_repositor
     as _i754;
 import '../../features/ciro_fuel/domain/repositories/stations_repository.dart'
     as _i1018;
-import '../../features/ciro_fuel/domain/repositories/top_up_repository.dart'
-    as _i96;
 import '../../features/ciro_fuel/domain/services/car_tag_reader.dart' as _i213;
 import '../../features/ciro_fuel/domain/services/current_position_reader.dart'
     as _i900;
@@ -115,7 +109,7 @@ import '../../features/ciro_fuel/domain/services/dashboard_reader.dart'
 import '../../features/ciro_fuel/domain/services/pump_reader.dart' as _i3;
 import '../../features/ciro_fuel/domain/services/qr_image_reader.dart' as _i175;
 import '../../features/ciro_fuel/presentation/bloc/car_detail_cubit.dart'
-    as _i789;
+    as _i790;
 import '../../features/ciro_fuel/presentation/bloc/car_form_cubit.dart'
     as _i677;
 import '../../features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart'
@@ -132,8 +126,6 @@ import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart'
     as _i867;
 import '../../features/ciro_fuel/presentation/bloc/fuel_to_ask_cubit.dart'
     as _i34;
-import '../../features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart'
-    as _i544;
 import '../../features/ciro_fuel/presentation/bloc/fuel_transaction_detail_cubit.dart'
     as _i300;
 import '../../features/ciro_fuel/presentation/bloc/fuel_transactions_cubit.dart'
@@ -141,7 +133,7 @@ import '../../features/ciro_fuel/presentation/bloc/fuel_transactions_cubit.dart'
 import '../../features/ciro_fuel/presentation/bloc/invitations_cubit.dart'
     as _i1028;
 import '../../features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart'
-    as _i790;
+    as _i791;
 import '../../features/ciro_fuel/presentation/bloc/pump_capture_cubit.dart'
     as _i930;
 import '../../features/ciro_fuel/presentation/bloc/reading_lock_feedback.dart'
@@ -215,6 +207,14 @@ import '../../features/map/domain/repositories/map_repository.dart' as _i973;
 import '../../features/map/presentation/bloc/map_cubit.dart' as _i301;
 import '../../features/map/presentation/utils/marker_icon_factory.dart'
     as _i548;
+import '../../features/payment/data/datasources/top_up_remote_data_source.dart'
+    as _i408;
+import '../../features/payment/data/repositories/top_up_repository_impl.dart'
+    as _i933;
+import '../../features/payment/domain/repositories/top_up_repository.dart'
+    as _i292;
+import '../../features/payment/presentation/bloc/fuel_top_up_cubit.dart'
+    as _i789;
 import '../../features/profile/data/datasources/profile_remote_data_source.dart'
     as _i847;
 import '../../features/profile/data/repositories/profile_repository_impl.dart'
@@ -410,14 +410,11 @@ extension GetItInjectableX on _i174.GetIt {
           _i291.CallHistoryLocalDataSourceImpl(gh<_i94.ChatLocalDataSource>()),
     );
     gh.lazySingleton<_i527.CallKitService>(() => _i527.CallKitServiceImpl());
-    gh.lazySingleton<_i578.TopUpRemoteDataSource>(
-      () => _i578.TopUpRemoteDataSource(
+    gh.lazySingleton<_i408.TopUpRemoteDataSource>(
+      () => _i408.TopUpRemoteDataSource(
         gh<_i536.FuelApi>(),
         gh<_i81.IdempotencyKeyService>(),
       ),
-    );
-    gh.lazySingleton<_i96.TopUpRepository>(
-      () => _i222.TopUpRepositoryImpl(gh<_i578.TopUpRemoteDataSource>()),
     );
     gh.lazySingleton<_i454.CallHistoryRepository>(
       () => _i62.CallHistoryRepositoryImpl(
@@ -565,6 +562,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.RecordingsRepository>(
       () =>
           _i771.RecordingsRepositoryImpl(gh<_i750.RecordingsLocalDataSource>()),
+    );
+    gh.lazySingleton<_i292.TopUpRepository>(
+      () => _i933.TopUpRepositoryImpl(gh<_i408.TopUpRemoteDataSource>()),
     );
     gh.lazySingleton<_i52.AuthCubit>(
       () => _i52.AuthCubit(
@@ -728,6 +728,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1018.StationsRepository>(),
       ),
     );
+    gh.factory<_i789.FuelTopUpCubit>(
+      () => _i789.FuelTopUpCubit(
+        gh<_i292.TopUpRepository>(),
+        gh<_i681.AllowanceRepository>(),
+      ),
+    );
     gh.lazySingleton<_i853.ReelsInteractionCubit>(
       () => _i853.ReelsInteractionCubit(gh<_i695.ReelsRepository>()),
     );
@@ -848,12 +854,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i850.ContactsService>(),
       ),
     );
-    gh.factory<_i544.FuelTopUpCubit>(
-      () => _i544.FuelTopUpCubit(
-        gh<_i96.TopUpRepository>(),
-        gh<_i681.AllowanceRepository>(),
-      ),
-    );
     gh.lazySingleton<_i428.DriversRepository>(
       () => _i257.DriversRepositoryImpl(
         gh<_i1058.DriversRemoteDataSource>(),
@@ -882,8 +882,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i864.FuelPreferencesRepository>(),
       ),
     );
-    gh.factory<_i789.CarDetailCubit>(
-      () => _i789.CarDetailCubit(
+    gh.factory<_i790.CarDetailCubit>(
+      () => _i790.CarDetailCubit(
         gh<_i659.CarsRepository>(),
         gh<_i428.DriversRepository>(),
         gh<_i754.FuelTransactionsRepository>(),
@@ -895,8 +895,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i692.BiometricGateService>(),
       ),
     );
-    gh.factory<_i790.InviteDriverCubit>(
-      () => _i790.InviteDriverCubit(
+    gh.factory<_i791.InviteDriverCubit>(
+      () => _i791.InviteDriverCubit(
         gh<_i850.ContactsService>(),
         gh<_i428.DriversRepository>(),
         gh<_i659.CarsRepository>(),

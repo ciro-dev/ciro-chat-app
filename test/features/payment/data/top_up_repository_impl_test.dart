@@ -1,12 +1,12 @@
 import 'package:ciro_chat_app/core/services/idempotency_key_service.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/top_up_remote_data_source.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/data/repositories/top_up_repository_impl.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
+import 'package:ciro_chat_app/features/payment/data/datasources/top_up_remote_data_source.dart';
+import 'package:ciro_chat_app/features/payment/data/repositories/top_up_repository_impl.dart';
+import 'package:ciro_chat_app/features/payment/domain/entities/payment.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/top_up.dart';
+import 'package:ciro_chat_app/features/payment/domain/entities/top_up.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'repo_test_harness.dart';
+import '../../ciro_fuel/data/repositories/repo_test_harness.dart';
 
 Map<String, dynamic> ok(String status, {String? redirect}) => {
   'paymentId': 'p1',
@@ -115,7 +115,7 @@ void main() {
     final c = checkoutOf(
       await repo.checkout(amountHalalas: 5000, idempotencyKey: 'old'),
     );
-    expect(c.status, TopUpStatus.pending);
+    expect(c.status, CheckoutStatus.pending);
     expect(keys.first, 'old');
     expect(keys.last, isNot('old'));
   });
@@ -196,7 +196,10 @@ void main() {
       h.adapter.on('GET /ciro-fuel-payment/p1', Reply.offline());
       expect(failureOf(await repo.status('p1')).code, FuelErrorCode.offline);
       h.adapter.on('GET /ciro-fuel-payment/p1', Reply.ok(ok('completed')));
-      expect(checkoutOf(await repo.status('p1')).status, TopUpStatus.completed);
+      expect(
+        checkoutOf(await repo.status('p1')).status,
+        CheckoutStatus.completed,
+      );
     },
   );
 

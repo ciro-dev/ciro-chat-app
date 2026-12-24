@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../domain/entities/fuel_failure.dart';
+import '../../../ciro_fuel/data/datasources/fuel_error_messages.dart';
+import '../../../ciro_fuel/domain/entities/fuel_failure.dart';
 import '../../domain/entities/top_up.dart';
 import '../../domain/repositories/top_up_repository.dart';
-import '../datasources/fuel_error_messages.dart';
 import '../datasources/top_up_remote_data_source.dart';
 import '../models/top_up_checkout_model.dart';
 

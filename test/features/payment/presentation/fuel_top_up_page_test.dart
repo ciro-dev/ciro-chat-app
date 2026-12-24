@@ -1,14 +1,14 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/presentation/pages/top_up/fuel_checkout_webview_page.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/presentation/pages/top_up/fuel_top_up_page.dart';
+import 'package:ciro_chat_app/features/payment/presentation/bloc/fuel_top_up_cubit.dart';
+import 'package:ciro_chat_app/features/payment/presentation/pages/checkout_webview_page.dart';
+import 'package:ciro_chat_app/features/payment/presentation/pages/fuel_top_up_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../fuel_ui_test_helpers.dart';
+import '../../ciro_fuel/presentation/fuel_ui_test_helpers.dart';
 
 class _MockTopUp extends MockCubit<FuelTopUpState> implements FuelTopUpCubit {}
 
@@ -222,31 +222,22 @@ void main() {
         'https://app.ciro.test/pay/failure',
       ];
       expect(
-        FuelCheckoutWebViewPage.isReturnUrl(
+        CheckoutWebViewPage.isReturnUrl(
           'https://app.ciro.test/pay/success?id=1',
           prefixes,
         ),
         isTrue,
       );
       expect(
-        FuelCheckoutWebViewPage.isReturnUrl(
-          'https://pay.edfapay.com/x',
-          prefixes,
-        ),
+        CheckoutWebViewPage.isReturnUrl('https://pay.edfapay.com/x', prefixes),
         isFalse,
       );
-      expect(
-        FuelCheckoutWebViewPage.isReturnUrl('https://x', const []),
-        isFalse,
-      );
-      expect(
-        FuelCheckoutWebViewPage.isReturnUrl('https://x', const ['']),
-        isFalse,
-      );
+      expect(CheckoutWebViewPage.isReturnUrl('https://x', const []), isFalse);
+      expect(CheckoutWebViewPage.isReturnUrl('https://x', const ['']), isFalse);
     });
 
     test('only non-http links leave the app', () {
-      bool ext(String u) => FuelCheckoutWebViewPage.isExternal(Uri.parse(u));
+      bool ext(String u) => CheckoutWebViewPage.isExternal(Uri.parse(u));
       expect(ext('https://pay.edfapay.com'), isFalse);
       expect(ext('http://pay.edfapay.com'), isFalse);
       expect(ext('about:blank'), isFalse);
