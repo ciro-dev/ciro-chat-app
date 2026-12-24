@@ -5,6 +5,7 @@ import 'package:pinput/pinput.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_constants.dart';
+import '../widgets/auth_error_text.dart';
 import '../widgets/primary_button.dart';
 import '../bloc/auth_cubit.dart';
 
@@ -56,7 +57,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         if (state is AuthError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.failure.message),
+              content: Text(authErrorText(state.failure)),
               backgroundColor: AppColors.error,
             ),
           );

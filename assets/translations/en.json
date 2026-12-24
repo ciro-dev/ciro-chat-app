@@ -380,6 +380,7 @@
   "profile_retry": "Try again",
   "profile_error_generic": "Something went wrong. Please try again.",
   "profile_error_offline": "We couldn't reach Ciro. Check your connection and try again.",
+  "auth_too_many_attempts": "Too many attempts. Wait 15 minutes and try again.",
   "profile_error_too_many": "Too many attempts. Wait a minute and try again.",
   "profile_error_photo_too_large": "This photo is larger than 5 MB. Choose a smaller one.",
   "profile_error_photo_type": "This file type isn't supported. Choose another photo.",

@@ -380,6 +380,7 @@
   "profile_retry": "إعادة المحاولة",
   "profile_error_generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
   "profile_error_offline": "تعذّر الاتصال بـ Ciro. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+  "auth_too_many_attempts": "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.",
   "profile_error_too_many": "محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.",
   "profile_error_photo_too_large": "حجم الصورة أكبر من 5 ميجابايت. اختر صورة أصغر.",
   "profile_error_photo_type": "نوع الملف غير مدعوم. اختر صورة أخرى.",

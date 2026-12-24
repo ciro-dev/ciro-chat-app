@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../widgets/auth_error_text.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/phone_field_widget.dart';
 import '../bloc/auth_cubit.dart';
@@ -47,7 +48,7 @@ class _MobileNumberScreenState extends State<MobileNumberScreen>
         if (state is AuthError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.failure.message),
+              content: Text(authErrorText(state.failure)),
               backgroundColor: AppColors.error,
             ),
           );

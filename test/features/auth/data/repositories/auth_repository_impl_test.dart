@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:fpdart/fpdart.dart';
@@ -127,6 +128,30 @@ void main() {
 
       // assert
       expect(result, isA<Left<Failure, Map<String, dynamic>>>());
+    });
+
+    test('a refused code keeps its status, not the raw exception', () async {
+      Future<ServerFailure> refusedWith(int status, String message) async {
+        final request = RequestOptions(path: '/auth/verify-otp');
+        when(() => mockRemoteDataSource.verifyOtp(any(), any())).thenThrow(
+          DioException.badResponse(
+            statusCode: status,
+            requestOptions: request,
+            response: Response<dynamic>(
+              requestOptions: request,
+              statusCode: status,
+              data: {'success': false, 'message': message},
+            ),
+          ),
+        );
+        final result = await repository.verifyOtp(tPhone, tCode);
+        return result.fold((l) => l, (r) => null)! as ServerFailure;
+      }
+
+      expect((await refusedWith(429, 'Too many attempts.')).statusCode, 429);
+      final wrongCode = await refusedWith(401, 'Invalid or expired OTP');
+      expect(wrongCode.statusCode, 401);
+      expect(wrongCode.message, 'Invalid or expired OTP');
     });
   });
 

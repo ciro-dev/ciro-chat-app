@@ -61,6 +61,8 @@ class AuthRepositoryImpl implements AuthRepository {
           AuthFailure('Invalid token payload. Expected "accessToken"'),
         );
       }
+    } on DioException catch (e) {
+      return Left(ServerFailure.fromDioException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
