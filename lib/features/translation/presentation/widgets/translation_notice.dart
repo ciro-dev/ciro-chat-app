@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../payment/presentation/widgets/buy_minutes_link.dart';
 import '../bloc/translation_cubit.dart';
 
 /// [seconds] of translation as whole minutes, the unit they are sold in.
@@ -37,9 +38,37 @@ String _noticeText(TranslationSideEvent event) => switch (event) {
   TranslationCreditsExhausted() => 'translation_credits_exhausted'.tr(),
 };
 
-/// Tells the listener why translation stopped or is about to.
+bool _outOfMinutes(TranslationSideEvent event) =>
+    event is TranslationCreditsExhausted ||
+    event is TranslationRefused && event.reason == 'insufficient_credits';
+
+/// Tells the listener why translation stopped or is about to, with a way to buy
+/// minutes when they ran out.
 void showTranslationNotice(BuildContext context, TranslationSideEvent event) {
-  ScaffoldMessenger.maybeOf(context)
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final text = Text(_noticeText(event));
+  messenger
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(_noticeText(event))));
+    ..showSnackBar(
+      _outOfMinutes(event)
+          ? SnackBar(
+              duration: const Duration(seconds: 10),
+              content: Row(
+                children: [
+                  Expanded(child: text),
+                  BuyMinutesLink(
+                    from: BuyMinutesFrom.call,
+                    builder: (context, open) => TextButton(
+                      onPressed: () {
+                        messenger.hideCurrentSnackBar();
+                        open();
+                      },
+                      child: Text('buy_minutes.link'.tr()),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : SnackBar(content: text),
+    );
 }

@@ -91,10 +91,11 @@ class FakeAdapter implements HttpClientAdapter {
 }
 
 class RepoHarness {
-  RepoHarness._(this.adapter, this.local, this.api, this.tmp);
+  RepoHarness._(this.adapter, this.local, this.client, this.api, this.tmp);
 
   final FakeAdapter adapter;
   final FuelLocalDataSource local;
+  final DioClient client;
   final FuelApi api;
   final Directory tmp;
 
@@ -123,7 +124,7 @@ class RepoHarness {
       clearEvidenceCache: () async {},
       tempDir: () async => tmp,
     );
-    return RepoHarness._(adapter, local, FuelApi(client), tmp);
+    return RepoHarness._(adapter, local, client, FuelApi(client), tmp);
   }
 
   File evidenceFile(String name) =>

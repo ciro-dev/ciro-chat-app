@@ -32,3 +32,33 @@ extension SafePop on BuildContext {
     }
   }
 }
+
+/// For a screen that ends by itself, maybe while another page covers it: a call
+/// can end during a purchase, and that purchase must stay open.
+mixin LeavesOnce<T extends StatefulWidget> on State<T> {
+  bool _leaving = false;
+  late String _fallback;
+
+  /// Closes this screen, once. Under another page it waits until it is back on
+  /// top. Goes to [fallback] when nothing is under it.
+  void leave({required String fallback}) {
+    if (_leaving || !mounted) return;
+    _leaving = true;
+    _fallback = fallback;
+    // Sheets and dialogs over this screen belong to it.
+    final own = ModalRoute.of(context);
+    Navigator.of(context).popUntil((r) => r == own || r is! PopupRoute);
+    context.popOrGo(fallback);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // [ModalRoute.of] notifies when the page above goes away.
+    if (_leaving && context.isRouteCurrent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.popOrGo(_fallback);
+      });
+    }
+  }
+}

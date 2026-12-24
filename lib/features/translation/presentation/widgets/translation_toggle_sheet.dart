@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../payment/presentation/widgets/buy_minutes_link.dart';
 import '../../domain/entities/supported_languages.dart';
 import '../../domain/entities/translation_subscription.dart';
 import '../bloc/translation_cubit.dart';
@@ -107,6 +108,16 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
               textAlign: TextAlign.center,
             ),
             _MinutesLeft(widget.cubit),
+            BuyMinutesLink(
+              from: BuyMinutesFrom.call,
+              builder: (context, open) => TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  open();
+                },
+                child: Text('buy_minutes.link'.tr()),
+              ),
+            ),
             if (widget.isGroupCall)
               Text(
                 'translation_group_each_counted'.tr(),

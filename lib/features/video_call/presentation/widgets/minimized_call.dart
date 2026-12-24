@@ -11,6 +11,7 @@ import '../../../../core/services/call_audio_session_service.dart';
 import '../../../translation/presentation/bloc/translation_cubit.dart';
 import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../bloc/call_cubit.dart';
+import '../utils/room_people.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MinimizedCallController
@@ -216,7 +217,7 @@ class _MinimizedCallWindowState extends State<MinimizedCallWindow> {
   }
 
   VideoTrack? get _remoteVideo {
-    for (final p in widget.room.remoteParticipants.values) {
+    for (final p in widget.room.people) {
       for (final pub in p.videoTrackPublications) {
         final t = pub.track;
         if (pub.subscribed && !pub.muted && t is VideoTrack) return t;

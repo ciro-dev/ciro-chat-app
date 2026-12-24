@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
+import 'package:ciro_chat_app/core/routing/safe_pop.dart';
 import 'package:ciro_chat_app/core/services/call_audio_config.dart';
 import 'package:ciro_chat_app/core/services/call_audio_session_service.dart';
 import 'package:ciro_chat_app/core/services/audio_route_service.dart';
@@ -15,6 +16,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../bloc/call_cubit.dart';
 import '../widgets/audio_route_picker_sheet.dart';
 import '../widgets/minimized_call.dart';
+import '../utils/room_people.dart';
 
 class VoiceCallScreen extends StatefulWidget {
   final String contactName;
@@ -53,7 +55,7 @@ class VoiceCallScreen extends StatefulWidget {
   State<VoiceCallScreen> createState() => _VoiceCallScreenState();
 }
 
-class _VoiceCallScreenState extends State<VoiceCallScreen> {
+class _VoiceCallScreenState extends State<VoiceCallScreen> with LeavesOnce {
   Room? _room;
   EventsListener<RoomEvent>? _roomEventsListener;
   bool _isConnecting = true;
@@ -231,7 +233,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
 
   void _onRoomUpdate() {
     if (mounted) {
-      if (_room != null && _room!.remoteParticipants.isNotEmpty) {
+      if (_room != null && _room!.people.isNotEmpty) {
         _hasRemoteParticipantJoined = true;
       }
 
@@ -239,13 +241,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
           _room?.connectionState == ConnectionState.disconnected;
 
       if (_room != null && !_isConnecting) {
-        if ((_room!.remoteParticipants.isEmpty &&
-                _hasRemoteParticipantJoined) ||
+        if ((_room!.people.isEmpty && _hasRemoteParticipantJoined) ||
             isDisconnected) {
           _room?.disconnect();
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
+          leave(fallback: AppRouterName.home);
           return;
         }
       }

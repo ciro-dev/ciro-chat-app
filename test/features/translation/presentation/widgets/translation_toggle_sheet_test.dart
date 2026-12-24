@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/features/translation/domain/entities/translation_subscription.dart';
 import 'package:ciro_chat_app/features/translation/presentation/bloc/translation_cubit.dart';
 import 'package:ciro_chat_app/features/translation/presentation/bloc/translation_state.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../family_allowance/presentation/ui_test_helpers.dart';
+import '../../../payment/minutes_shop_stub.dart';
 
 class _MockTranslationCubit extends MockCubit<TranslationState>
     implements TranslationCubit {}
@@ -34,6 +36,7 @@ void main() {
   late _MockTranslationCubit cubit;
 
   setUp(() {
+    registerMinutesShop();
     cubit = _MockTranslationCubit();
     when(() => cubit.refreshBalance()).thenAnswer((_) async {});
     when(
@@ -73,6 +76,9 @@ void main() {
       scaffold: true,
       locale: locale,
       textScale: textScale,
+      extraRoutes: {
+        AppRouterName.buyMinutes: (_) => const Text('buy minutes page'),
+      },
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -138,6 +144,52 @@ void main() {
       });
     });
   }
+
+  testWidgets('sells minutes only while there are packages', (tester) async {
+    final link = find.text(tr(const Locale('en'), 'buy_minutes.link'));
+    await open(tester, _state(null, seconds: 0));
+    expect(link, findsNothing);
+    await apply(tester);
+
+    registerMinutesShop(kMinutesPackages);
+    await open(tester, _state(null, seconds: 0));
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.text('buy minutes page'), findsOneWidget);
+    expect(find.byType(TranslationToggleSheet), findsNothing);
+  });
+
+  testWidgets('the out of minutes message leads to the buy screen', (
+    tester,
+  ) async {
+    registerMinutesShop(kMinutesPackages);
+    late BuildContext context;
+    await pumpUi(
+      tester,
+      Builder(
+        builder: (c) {
+          context = c;
+          return const SizedBox();
+        },
+      ),
+      scaffold: true,
+      extraRoutes: {
+        AppRouterName.buyMinutes: (_) => const Text('buy minutes page'),
+      },
+    );
+    final link = find.text(tr(const Locale('en'), 'buy_minutes.link'));
+
+    showTranslationNotice(context, TranslationInterrupted());
+    await tester.pump(const Duration(seconds: 1));
+    expect(link, findsNothing);
+
+    showTranslationNotice(context, TranslationCreditsExhausted());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.text('buy minutes page'), findsOneWidget);
+  });
 
   testWidgets('a refused translation opens as off and can be tried again', (
     tester,

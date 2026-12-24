@@ -182,7 +182,9 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
           // chat) push so the chat screen underneath is preserved.
           final replace = _lobbyWasPushed;
           _lobbyWasPushed = false;
-          _callRouteOnStack = true;
+          // The call screens close themselves: another page can cover them, or
+          // the call can be minimized, so the top page may not be theirs.
+          _callRouteOnStack = false;
 
           if (state.isGroupCall) {
             final route = '/group_call/${state.chatRoomId}';

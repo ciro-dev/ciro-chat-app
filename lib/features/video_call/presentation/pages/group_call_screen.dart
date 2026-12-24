@@ -7,6 +7,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
+import 'package:ciro_chat_app/core/routing/app_router.dart';
+import 'package:ciro_chat_app/core/routing/safe_pop.dart';
 import 'package:ciro_chat_app/core/services/audio_route_service.dart';
 import 'package:ciro_chat_app/core/services/call_audio_config.dart';
 import 'package:ciro_chat_app/core/services/call_audio_session_service.dart';
@@ -31,6 +33,7 @@ import '../../../translation/presentation/widgets/caption_overlay.dart';
 import '../../../translation/presentation/widgets/subtitle_overlay_widget.dart';
 import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../../../translation/presentation/widgets/translation_toggle_sheet.dart';
+import '../utils/room_people.dart';
 
 import 'dart:ui';
 
@@ -77,7 +80,7 @@ class GroupCallScreen extends StatefulWidget {
   State<GroupCallScreen> createState() => _GroupCallScreenState();
 }
 
-class _GroupCallScreenState extends State<GroupCallScreen> {
+class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
   Room? _room;
   EventsListener<RoomEvent>? _roomEventsListener;
   // Resolved group display name (falls back to roomId until loaded).
@@ -364,22 +367,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Future<void> _endCall() async {
     final recCubit = context.read<CallRecordingCubit>();
     final callCubit = context.read<CallCubit>();
-    final router = GoRouter.of(context);
-    final canPop = context.canPop();
     if (recCubit.state is RecordingActive) await recCubit.stop();
     await callCubit.leaveGroupCall();
     _disconnectRoom();
-    if (mounted) {
-      if (canPop) {
-        try {
-          router.pop();
-        } catch (_) {
-          router.go('/home');
-        }
-      } else {
-        router.go('/home');
-      }
-    }
+    leave(fallback: AppRouterName.home);
   }
 
   @override
@@ -443,22 +434,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         listeners: [
           BlocListener<CallCubit, CallState>(
             listener: (context, state) {
-              if (state is CallIdle || state is CallEnded) {
-                final router = GoRouter.of(context);
-                final canPop = context.canPop();
+              if ((state is CallIdle || state is CallEnded) && !_isMinimizing) {
                 _disconnectRoom();
-                // _endCall and this listener can both fire for the same CallIdle —
-                // whichever pops second hits "nothing to pop". Guard with try/catch
-                // and fall back to /home if the stack has already unwound.
-                if (canPop) {
-                  try {
-                    router.pop();
-                  } catch (_) {
-                    router.go('/home');
-                  }
-                } else {
-                  router.go('/home');
-                }
+                leave(fallback: AppRouterName.home);
               }
             },
           ),
@@ -508,8 +486,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         // than exposing the raw room id.
         final groupName = _groupName.isNotEmpty ? _groupName : 'Group Call';
 
-        final remoteParticipants =
-            _room?.remoteParticipants.values.toList() ?? [];
+        final remoteParticipants = _room?.people ?? [];
         final participantCount = remoteParticipants.length + 1; // +1 for local
 
         // Resolve remote screen-share track

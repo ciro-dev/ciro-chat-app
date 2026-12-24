@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
+import '../../../payment/presentation/widgets/buy_minutes_link.dart';
 import '../bloc/profile_cubit.dart';
 import '../widgets/profile_completion_bar.dart';
 import '../widgets/profile_header.dart';
@@ -99,6 +100,15 @@ class _ProfileMainViewState extends State<ProfileMainView> {
               icon: Icons.call_outlined,
               title: 'nav_calls'.tr(),
               onTap: () => context.push(AppRouterName.calls),
+            ),
+            BuyMinutesLink(
+              from: BuyMinutesFrom.profile,
+              builder: (_, open) => _buildSettingsItem(
+                icon: Icons.translate,
+                title: 'buy_minutes.profile_title'.tr(),
+                subtitle: 'buy_minutes.profile_subtitle'.tr(),
+                onTap: open,
+              ),
             ),
             _buildSettingsItem(
               icon: Icons.palette_outlined,

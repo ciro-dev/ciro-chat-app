@@ -16,6 +16,8 @@ import 'package:go_router/go_router.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../payment/minutes_shop_stub.dart';
+
 class _MockRoom extends Mock implements Room {}
 
 class _MockCallCubit extends MockCubit<CallState> implements CallCubit {}
@@ -63,6 +65,7 @@ void main() {
       ..registerSingleton<CallCubit>(calls)
       ..registerSingleton<CallAudioSessionService>(audio)
       ..registerSingleton<AudioRouteService>(route);
+    registerMinutesShop();
   });
 
   tearDown(() async {

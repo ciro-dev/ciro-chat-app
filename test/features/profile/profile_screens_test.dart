@@ -38,6 +38,7 @@ import 'package:pinput/pinput.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../family_allowance/presentation/ui_test_helpers.dart';
+import '../payment/minutes_shop_stub.dart';
 
 class _Repository extends Mock implements ProfileRepository {}
 
@@ -211,6 +212,42 @@ void main() {
   });
 
   group('ProfileMainView', () {
+    setUp(registerMinutesShop);
+
+    testWidgets('sells translation minutes only while there are packages', (
+      tester,
+    ) async {
+      const locale = Locale('en');
+      serverHas(const Right(_sara));
+      final shop = registerMinutesShop(kMinutesPackages);
+      await pumpUi(
+        tester,
+        const ProfileMainView(),
+        height: 2600,
+        providers: [
+          BlocProvider<ProfileCubit>.value(value: profile),
+          BlocProvider<ParentWalletCubit>.value(
+            value: stub(_Wallet(), const ParentWalletState(loaded: true)),
+          ),
+        ],
+        extraRoutes: {
+          AppRouterName.buyMinutes: (_) => const Text('buy minutes page'),
+        },
+      );
+      final row = find.text(tr(locale, 'buy_minutes.profile_title'));
+      expect(row, findsOneWidget);
+
+      shop.emit(const []);
+      await tester.pump();
+      expect(row, findsNothing);
+
+      shop.emit(kMinutesPackages);
+      await tester.pump();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text('buy minutes page'), findsOneWidget);
+    });
+
     for (final locale in kLocales) {
       testWidgets('shows the server data ($locale)', (tester) async {
         serverHas(const Right(_sara));

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:ciro_chat_app/core/di/injection.dart';
+import 'package:ciro_chat_app/core/routing/safe_pop.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/core/services/audio_route_service.dart';
 import 'package:ciro_chat_app/core/services/call_audio_config.dart';
@@ -16,7 +17,6 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../domain/repositories/video_call_repository.dart';
 import '../bloc/call_cubit.dart';
-import 'package:easy_localization/easy_localization.dart';
 import '../widgets/audio_route_picker_sheet.dart';
 import '../widgets/minimized_call.dart';
 import '../widgets/call_more_options_sheet.dart';
@@ -25,6 +25,7 @@ import '../../../translation/presentation/bloc/translation_cubit.dart';
 import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../../../translation/presentation/widgets/translation_toggle_sheet.dart';
 import '../../../translation/presentation/widgets/subtitle_overlay_widget.dart';
+import '../utils/room_people.dart';
 
 class VideoCallScreen extends StatefulWidget {
   final String contactName;
@@ -66,7 +67,7 @@ class VideoCallScreen extends StatefulWidget {
   State<VideoCallScreen> createState() => _VideoCallScreenState();
 }
 
-class _VideoCallScreenState extends State<VideoCallScreen> {
+class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
   Room? _room;
   EventsListener<RoomEvent>? _roomEventsListener;
   bool _isConnecting = true;
@@ -213,6 +214,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
       // T027 — notify when a remote participant starts sharing (FR-011)
       _callStateSub = cubit.stream.listen((state) {
         if (!mounted) return;
+        if (state is CallEnded || state is CallIdle) {
+          _endAndLeave();
+          return;
+        }
         final newId = state is CallActive ? state.activeSharerUserId : '';
         if (newId.isNotEmpty &&
             newId != _localUserId &&
@@ -290,7 +295,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
 
   /// Opens [TranslationToggleSheet] for the 1:1 remote participant.
   Future<void> _onTapTranslate() async {
-    final remote = _room?.remoteParticipants.values.firstOrNull;
+    final remote = _room?.people.firstOrNull;
     if (remote == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -416,10 +421,17 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     }
   }
 
+  /// The call is over: the room closes now, the screen as soon as it is on top.
+  void _endAndLeave() {
+    if (_isMinimizing) return;
+    _disconnectRoom();
+    leave(fallback: AppRouterName.home);
+  }
+
   void _onRoomUpdate() {
     if (mounted) {
       // Track if they joined at least once
-      if (_room != null && _room!.remoteParticipants.isNotEmpty) {
+      if (_room != null && _room!.people.isNotEmpty) {
         _hasRemoteParticipantJoined = true;
       }
 
@@ -430,13 +442,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         // Disconnect and pop ONLY if:
         // 1. The remote participant was here and left (isEmpty + joined flag) OR
         // 2. The entire room connection itself dropped.
-        if ((_room!.remoteParticipants.isEmpty &&
-                _hasRemoteParticipantJoined) ||
+        if ((_room!.people.isEmpty && _hasRemoteParticipantJoined) ||
             isDisconnected) {
-          _disconnectRoom();
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
+          _endAndLeave();
           return;
         }
       }
@@ -516,15 +524,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     }
 
     final localParticipant = _room!.localParticipant;
-    final remoteParticipant = _room!.remoteParticipants.values.firstOrNull;
+    final remoteParticipant = _room!.people.firstOrNull;
 
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) async {
         // Skip while minimizing — the room must stay alive for the floating window.
         if (didPop || _isMinimizing) return;
-        _disconnectRoom();
-        if (context.mounted) Navigator.of(context).pop();
+        _endAndLeave();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF000000),
@@ -538,7 +545,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
             VideoTrack? remoteShareTrack;
             bool remoteSharerHasAudio = false;
             if (_room != null) {
-              for (final p in _room!.remoteParticipants.values) {
+              for (final p in _room!.people) {
                 final videoPub = p.videoTrackPublications
                     .where((pub) => pub.source == TrackSource.screenShareVideo)
                     .firstOrNull;
@@ -813,9 +820,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
                           child: IgnorePointer(
                             child: SubtitleOverlayWidget(
                               transcript: _translationCubit.transcriptList,
-                              participants:
-                                  _room?.remoteParticipants.values.toList() ??
-                                  const [],
+                              participants: _room?.people ?? const [],
                             ),
                           ),
                         ),

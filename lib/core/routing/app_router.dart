@@ -100,6 +100,9 @@ import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/car_detail_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
 import '../../features/payment/presentation/bloc/fuel_top_up_cubit.dart';
+import '../../features/payment/presentation/bloc/buy_minutes_cubit.dart';
+import '../../features/payment/presentation/pages/buy_minutes_page.dart';
+import '../../features/payment/presentation/widgets/buy_minutes_link.dart';
 import '../../features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_prices_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_transaction_detail_cubit.dart';
@@ -266,6 +269,7 @@ class AppRouterName {
   static const String fuelPrices = '/wallet/fuel/prices';
   static const String fuelStations = '/wallet/fuel/stations';
   static const String fuelTopUp = '/wallet/fuel/top-up';
+  static const String buyMinutes = '/translation/minutes';
   static const String fuelRequest = '/wallet/fuel/requests/:requestId';
   static const String fuelSmartCameraLab = '/wallet/fuel/dev/smart-camera-lab';
 
@@ -1165,6 +1169,15 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => BlocProvider(
         create: (_) => getIt<StationsCubit>()..open(),
         child: const StationsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.buyMinutes,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<BuyMinutesCubit>()..load(),
+        child: BuyMinutesPage(
+          from: state.extra as BuyMinutesFrom? ?? BuyMinutesFrom.profile,
+        ),
       ),
     ),
     GoRoute(

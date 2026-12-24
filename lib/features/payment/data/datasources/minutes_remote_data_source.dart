@@ -1,0 +1,61 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:injectable/injectable.dart';
+
+import '../../../../core/network/dio_client.dart';
+import '../../../../core/services/idempotency_key_service.dart';
+import '../../../ciro_fuel/data/datasources/fuel_api.dart';
+import '../../../ciro_fuel/data/datasources/fuel_error_mapper.dart';
+import '../../../ciro_fuel/data/models/fuel_json.dart';
+
+/// `/translation/packages`, `/translation/purchases` and `/payments/:id`.
+@lazySingleton
+class MinutesRemoteDataSource {
+  MinutesRemoteDataSource(this._client, this._api, this._keys);
+
+  final DioClient _client;
+  final FuelApi _api;
+  final IdempotencyKeyService _keys;
+
+  String newKey() => _keys.next();
+
+  Future<List<Map<String, dynamic>>> packages() async => readMapList(
+    await _api.get(
+      '/translation/packages',
+      query: {
+        if (defaultTargetPlatform == TargetPlatform.iOS) 'platform': 'ios',
+      },
+    ),
+  );
+
+  /// Starts a purchase, or returns `null` when the server answers
+  /// `price_changed`.
+  Future<Map<String, dynamic>?> buy({
+    required String packageId,
+    required int shownPriceHalalas,
+    required String idempotencyKey,
+  }) async {
+    try {
+      final response = await _client.dio.post<dynamic>(
+        '/translation/purchases',
+        data: {'packageId': packageId, 'shownPriceHalalas': shownPriceHalalas},
+        options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+      );
+      return readMap(
+            FuelApi.unwrap(response.data, op: FuelOperation.checkout),
+          ) ??
+          const {};
+    } on DioException catch (e) {
+      final response = e.response;
+      if (response?.statusCode == 409 &&
+          '${response?.data}'.contains('price_changed')) {
+        return null;
+      }
+      throw FuelErrorMapper.fromDio(e, op: FuelOperation.checkout);
+    }
+  }
+
+  Future<Map<String, dynamic>?> payment(String paymentId) async => readMap(
+    await _api.get('/payments/$paymentId', op: FuelOperation.checkout),
+  );
+}
