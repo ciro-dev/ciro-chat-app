@@ -20,14 +20,13 @@ class MinutesRemoteDataSource {
 
   String newKey() => _keys.next();
 
-  Future<List<Map<String, dynamic>>> packages() async => readMapList(
-    await _api.get(
-      '/translation/packages',
-      query: {
-        if (defaultTargetPlatform == TargetPlatform.iOS) 'platform': 'ios',
-      },
-    ),
-  );
+  /// An iPhone names itself, so the server sells through Apple.
+  static Map<String, String> get _platform => {
+    if (defaultTargetPlatform == TargetPlatform.iOS) 'platform': 'ios',
+  };
+
+  Future<List<Map<String, dynamic>>> packages() async =>
+      readMapList(await _api.get('/translation/packages', query: _platform));
 
   /// Starts a purchase, or returns `null` when the server answers
   /// `price_changed`.
@@ -39,7 +38,11 @@ class MinutesRemoteDataSource {
     try {
       final response = await _client.dio.post<dynamic>(
         '/translation/purchases',
-        data: {'packageId': packageId, 'shownPriceHalalas': shownPriceHalalas},
+        data: {
+          'packageId': packageId,
+          'shownPriceHalalas': shownPriceHalalas,
+          ..._platform,
+        },
         options: Options(headers: {'Idempotency-Key': idempotencyKey}),
       );
       return readMap(

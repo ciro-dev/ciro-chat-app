@@ -103,6 +103,23 @@ void main() {
     );
   });
 
+  test('buy: an iPhone names itself, Android does not', () async {
+    final platforms = <Object?>[];
+    h.adapter.routes['POST /translation/purchases'] = (o) {
+      platforms.add((o.data as Map)['platform']);
+      return Reply.ok({
+        'paymentId': 'pay1',
+        'status': 'pending',
+        'next': {'kind': 'none'},
+      });
+    };
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    right(await repo.buy(_package, idempotencyKey: 'k1'));
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    right(await repo.buy(_package, idempotencyKey: 'k2'));
+    expect(platforms, [null, 'ios']);
+  });
+
   test('buy: price_changed is an answer, not a failure', () async {
     h.adapter.routes['POST /translation/purchases'] = (_) =>
         Reply.error(409, 'price_changed');
