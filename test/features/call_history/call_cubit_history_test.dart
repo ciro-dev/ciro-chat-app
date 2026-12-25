@@ -324,7 +324,7 @@ void main() {
       expect(captured.isGroup, true);
       expect(captured.outcome, CallOutcome.declined);
 
-      verify(() => callKit.endCall(any())).called(1);
+      verify(() => callKit.endAllCalls()).called(1);
       await cubit.close();
     },
   );

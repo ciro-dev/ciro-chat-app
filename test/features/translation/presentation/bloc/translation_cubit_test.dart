@@ -507,7 +507,7 @@ void main() {
         cubit.unsubscribe('sp1');
 
         expect(cubit.state.subscriptions.containsKey('sp1'), isFalse);
-        expect(() => notifier.addListener(() {}), throwsFlutterError);
+        expect(() => notifier.addListener(() {}), throwsStateError);
         expect(cubit.captionNotifier('sp1'), isNot(same(notifier)));
 
         verify(
@@ -544,7 +544,7 @@ void main() {
         ).called(1);
         verifyNever(() => repo.unsubscribe(roomId: 'room1', speakerId: 'sp3'));
 
-        expect(() => sp1Notifier.addListener(() {}), throwsFlutterError);
+        expect(() => sp1Notifier.addListener(() {}), throwsStateError);
       },
     );
 

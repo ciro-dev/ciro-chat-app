@@ -58,19 +58,21 @@ class MapAvatarMarker extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 28,
                     backgroundColor: MapColorUtils.forId(user.id),
-                    backgroundImage: resolvedAvatarUrl.isNotEmpty
+                    foregroundImage: resolvedAvatarUrl.isNotEmpty
                         ? CachedNetworkImageProvider(resolvedAvatarUrl)
                         : null,
-                    child: resolvedAvatarUrl.isEmpty
-                        ? Text(
-                            user.initial,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          )
+                    // The letter below shows while there is no picture.
+                    onForegroundImageError: resolvedAvatarUrl.isNotEmpty
+                        ? (_, _) {}
                         : null,
+                    child: Text(
+                      user.initial,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),

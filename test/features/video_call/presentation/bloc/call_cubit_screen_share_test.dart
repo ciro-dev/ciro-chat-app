@@ -90,6 +90,7 @@ void main() {
     when(
       () => callKit.actions,
     ).thenAnswer((_) => const Stream<CallKitAction>.empty());
+    when(() => callKit.endAllCalls()).thenAnswer((_) async {});
     when(
       () => historyRepo.add(any()),
     ).thenAnswer((_) async => const Right(unit));

@@ -20,11 +20,10 @@ class ChildrenSection extends StatelessWidget {
     return BlocBuilder<ChildrenListCubit, ChildrenListState>(
       builder: (context, state) {
         final children = state.children;
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-          ),
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

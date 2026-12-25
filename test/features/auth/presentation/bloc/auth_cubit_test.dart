@@ -10,11 +10,43 @@ import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.dart';
 import 'package:ciro_chat_app/features/chat/data/datasources/chat_local_data_source.dart';
 
+import 'package:ciro_chat_app/core/services/notification_action_service.dart';
+import 'package:ciro_chat_app/core/services/push_notification_service.dart';
+import 'package:ciro_chat_app/core/services/watch_session_service.dart';
+import 'package:ciro_chat_app/features/call_recording/presentation/bloc/call_recording_cubit.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_data_source.dart';
+import 'package:ciro_chat_app/features/family_allowance/data/datasources/allowance_local_data_source.dart';
+import 'package:ciro_chat_app/features/family_allowance/data/realtime/allowance_realtime_sync.dart';
+import 'package:ciro_chat_app/features/map/presentation/bloc/map_cubit.dart';
+import 'package:ciro_chat_app/features/profile/presentation/bloc/profile_cubit.dart';
+import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_feed_bloc.dart';
+import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_interaction_cubit.dart';
 
 import '../../mocks.dart';
 
 class _MockFuelLocal extends Mock implements FuelLocalDataSource {}
+
+class _MockPush extends Mock implements PushNotificationService {}
+
+class _MockProfileCubit extends Mock implements ProfileCubit {}
+
+class _MockMapCubit extends Mock implements MapCubit {}
+
+class _MockRecordingCubit extends Mock implements CallRecordingCubit {}
+
+class _MockReelsFeedBloc extends Mock implements ReelsFeedBloc {}
+
+class _MockReelsInteractionCubit extends Mock
+    implements ReelsInteractionCubit {}
+
+class _MockAllowanceSync extends Mock implements AllowanceRealtimeSync {}
+
+class _MockNotificationActions extends Mock
+    implements NotificationActionService {}
+
+class _MockWatchSession extends Mock implements WatchSessionService {}
+
+class _MockAllowanceLocal extends Mock implements AllowanceLocalDataSource {}
 
 void main() {
   late AuthCubit cubit;
@@ -24,6 +56,12 @@ void main() {
   late MockChatCubit mockChatCubit;
   late MockCallCubit mockCallCubit;
   late MockChatLocalDataSource mockChatLocalDataSource;
+  late _MockFuelLocal mockFuelLocal;
+  late _MockPush mockPush;
+  late _MockProfileCubit mockProfileCubit;
+  late _MockMapCubit mockMapCubit;
+  late _MockWatchSession mockWatchSession;
+  late _MockAllowanceLocal mockAllowanceLocal;
 
   setUpAll(() {
     mockSocketService = MockSocketService();
@@ -35,18 +73,47 @@ void main() {
     getIt.registerSingleton<ChatCubit>(mockChatCubit);
     getIt.registerSingleton<CallCubit>(mockCallCubit);
     getIt.registerSingleton<ChatLocalDataSource>(mockChatLocalDataSource);
+
+    mockPush = _MockPush();
+    mockProfileCubit = _MockProfileCubit();
+    mockMapCubit = _MockMapCubit();
+    mockWatchSession = _MockWatchSession();
+    mockAllowanceLocal = _MockAllowanceLocal();
+    final recordingCubit = _MockRecordingCubit();
+    when(() => recordingCubit.state).thenReturn(const RecordingIdle());
+
+    getIt.registerSingleton<PushNotificationService>(mockPush);
+    getIt.registerSingleton<ProfileCubit>(mockProfileCubit);
+    getIt.registerSingleton<MapCubit>(mockMapCubit);
+    getIt.registerSingleton<WatchSessionService>(mockWatchSession);
+    getIt.registerSingleton<AllowanceLocalDataSource>(mockAllowanceLocal);
+    getIt.registerSingleton<CallRecordingCubit>(recordingCubit);
+    getIt.registerSingleton<ReelsFeedBloc>(_MockReelsFeedBloc());
+    getIt.registerSingleton<ReelsInteractionCubit>(
+      _MockReelsInteractionCubit(),
+    );
+    getIt.registerSingleton<AllowanceRealtimeSync>(_MockAllowanceSync());
+    getIt.registerSingleton<NotificationActionService>(
+      _MockNotificationActions(),
+    );
   });
 
   setUp(() {
     mockRepository = MockAuthRepository();
     mockLocalDataSource = MockAuthLocalDataSource();
-    cubit = AuthCubit(mockRepository, mockLocalDataSource, _MockFuelLocal());
+    mockFuelLocal = _MockFuelLocal();
+    cubit = AuthCubit(mockRepository, mockLocalDataSource, mockFuelLocal);
 
     // Reset interactions on singletons registered in getIt
     clearInteractions(mockSocketService);
     clearInteractions(mockChatCubit);
     clearInteractions(mockCallCubit);
     clearInteractions(mockChatLocalDataSource);
+    clearInteractions(mockPush);
+    clearInteractions(mockProfileCubit);
+    clearInteractions(mockMapCubit);
+    clearInteractions(mockWatchSession);
+    clearInteractions(mockAllowanceLocal);
 
     // Default setups
     when(() => mockSocketService.connect(any())).thenReturn(null);
@@ -59,6 +126,14 @@ void main() {
     when(
       () => mockChatLocalDataSource.clearAllData(),
     ).thenAnswer((_) async => {});
+    when(() => mockPush.init()).thenAnswer((_) async {});
+    when(() => mockPush.dispose()).thenAnswer((_) async {});
+    when(() => mockProfileCubit.load()).thenAnswer((_) async {});
+    when(() => mockMapCubit.refreshSession()).thenAnswer((_) async {});
+    when(() => mockMapCubit.reset()).thenAnswer((_) async {});
+    when(() => mockWatchSession.revokeAndClear()).thenAnswer((_) async {});
+    when(() => mockAllowanceLocal.clearAll()).thenAnswer((_) async {});
+    when(() => mockFuelLocal.clearAll()).thenAnswer((_) async {});
   });
 
   tearDown(() {
@@ -177,7 +252,11 @@ void main() {
         verify(() => mockChatCubit.reset()).called(1);
         verify(() => mockCallCubit.reset()).called(1);
         verify(() => mockSocketService.disconnect()).called(1);
+        verify(() => mockPush.dispose()).called(1);
+        verify(() => mockWatchSession.revokeAndClear()).called(1);
         verify(() => mockChatLocalDataSource.clearAllData()).called(1);
+        verify(() => mockAllowanceLocal.clearAll()).called(1);
+        verify(() => mockFuelLocal.clearAll()).called(1);
         verify(() => mockRepository.logout()).called(1);
       },
     );

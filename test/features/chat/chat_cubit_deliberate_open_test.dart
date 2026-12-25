@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ciro_chat_app/features/chat/data/datasources/chat_local_data_source.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/message.dart';
@@ -54,6 +55,19 @@ void main() {
     mockAuthLocalDataSource = MockAuthLocalDataSource();
 
     // Default mock behaviors
+    when(() => mockLocalDataSource.initDB()).thenAnswer((_) async {});
+    when(
+      () => mockLocalDataSource.clearOnlineStatuses(),
+    ).thenAnswer((_) async {});
+    when(
+      () => mockAuthLocalDataSource.getUserId(),
+    ).thenAnswer((_) async => 'me');
+    when(
+      () => mockAuthLocalDataSource.getUserPhone(),
+    ).thenAnswer((_) async => '');
+    when(
+      () => mockRepository.fetchRoomMessages(any()),
+    ).thenAnswer((_) async => const Right([]));
     when(
       () => mockLocalDataSource.getRoomMessages(any()),
     ).thenAnswer((_) async => []);
@@ -240,31 +254,36 @@ void main() {
       },
     );
 
-    // T-DO-6: Re-opening restores flag and re-emits read
+    // T-DO-6: Coming back to the app restores the flag and emits read
     test(
-      'T-DO-6: Re-opening room restores flag and calls markRead again',
+      'T-DO-6: resumeDeliberateOpen() marks what arrived meanwhile as read',
       () async {
-        // Setup: open, suspend
-        when(
-          () => mockLocalDataSource.getRoomMessages('R1'),
-        ).thenAnswer((_) async => []);
-
         chatCubit.openRoom('R1');
         await Future.delayed(Duration.zero);
         chatCubit.suspendDeliberateOpen();
         clearInteractions(mockSocketService);
+        when(() => mockLocalDataSource.getRoomMessages('R1')).thenAnswer(
+          (_) async => [
+            Message(
+              id: 'msg-1',
+              clientMessageId: 'client-1',
+              roomId: 'R1',
+              senderId: 'other-user',
+              text: 'Hello',
+              status: MessageStatus.delivered,
+              timestamp: DateTime.now(),
+            ),
+          ],
+        );
 
-        // Act: re-open the room
-        chatCubit.openRoom('R1');
-        await Future.delayed(Duration.zero);
+        await chatCubit.resumeDeliberateOpen();
 
-        // Assert: markRead should be called again (flag restored to true)
         verify(
           () => mockSocketService.markRead(
             roomId: 'R1',
-            messageIds: any(named: 'messageIds'),
+            messageIds: ['client-1'],
           ),
-        ).called(greaterThan(0));
+        ).called(1);
       },
     );
   });
