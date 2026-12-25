@@ -31,7 +31,6 @@
 		6C31B8F52FC4998800B4588D /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C31B8F42FC4998800B4588D /* UIKit.framework */; };
 		6C31B8FC2FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C31B8F22FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6C31B8FF2FC4998800B4588D /* ScreenShareBroadcast.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C31B8E72FC4998700B4588D /* ScreenShareBroadcast.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		6C735F9030AEE4320072107B /* CiroWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 6C735F8630AEE42C0072107B /* CiroWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6D0B8182F53C3D4E72554158 /* KeychainTokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		86A6E03CD28EC6B3A2E123FF /* TransactionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */; };
@@ -55,6 +54,7 @@
 		E8D89C1CA9CB94E1BAE4805E /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BEC8316312FFEB53F5F872D2 /* Pods_RunnerTests.framework */; };
 		F7E2B5DDA1D03F789F1422EA /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C12BAD617C02361C38AA0A /* SnapshotStore.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		C1505C0000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1505C0000000000000000A1 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -85,13 +85,6 @@
 			proxyType = 1;
 			remoteGlobalIDString = 6C31B8E62FC4998700B4588D;
 			remoteInfo = ScreenShareBroadcast;
-		};
-		6C735F8E30AEE4320072107B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 6C735F8530AEE42C0072107B;
-			remoteInfo = "CiroWatch Watch App";
 		};
 		867227B394C5AB24D28E45D8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -124,17 +117,6 @@
 				6C31B8FC2FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		6C735F9130AEE4320072107B /* Embed Watch Content */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
-			dstSubfolderSpec = 16;
-			files = (
-				6C735F9030AEE4320072107B /* CiroWatch Watch App.app in Embed Watch Content */,
-			);
-			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
@@ -215,6 +197,8 @@
 		F893B8B0386BF9D58AAB8B39 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FEBF19831C370ED5EA907938 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
+		C1505C0000000000000000A1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C1505C0000000000000000A3 /* ScreenShare.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = ScreenShare.xcconfig; path = Flutter/ScreenShare.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -432,6 +416,7 @@
 				3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */,
 				9740EEB21CF90195004384FC /* Debug.xcconfig */,
 				7AFA3C8E1D35360C0083082E /* Release.xcconfig */,
+				C1505C0000000000000000A3 /* ScreenShare.xcconfig */,
 				9740EEB31CF90195004384FC /* Generated.xcconfig */,
 			);
 			name = Flutter;
@@ -483,6 +468,7 @@
 				52AE63624F52264005C4A485 /* WatchSessionBridge.swift */,
 				B92E60A72B467C565FC39AE6 /* NotificationActionBridge.swift */,
 				AF4191028814BFA9D27E5190 /* InfoPlist.strings */,
+				C1505C0000000000000000A1 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -648,7 +634,6 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				6C31B9002FC4998800B4588D /* Embed Foundation Extensions */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
-				6C735F9130AEE4320072107B /* Embed Watch Content */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				65FF9E9B18CE04D2A4B1893E /* [CP] Embed Pods Frameworks */,
 				22293430A740BEF9307E9573 /* [CP] Copy Pods Resources */,
@@ -658,7 +643,6 @@
 			dependencies = (
 				6C31B8FB2FC4998800B4588D /* PBXTargetDependency */,
 				6C31B8FE2FC4998800B4588D /* PBXTargetDependency */,
-				6C735F8F30AEE4320072107B /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -806,6 +790,7 @@
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				950DD400BF827F8E31700AAF /* GoogleService-Info.plist in Resources */,
 				59FBA77E9FD2D36AEA89252C /* InfoPlist.strings in Resources */,
+				C1505C0000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1032,11 +1017,6 @@
 			target = 6C31B8E62FC4998700B4588D /* ScreenShareBroadcast */;
 			targetProxy = 6C31B8FD2FC4998800B4588D /* PBXContainerItemProxy */;
 		};
-		6C735F8F30AEE4320072107B /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 6C735F8530AEE42C0072107B /* CiroWatch Watch App */;
-			targetProxy = 6C735F8E30AEE4320072107B /* PBXContainerItemProxy */;
-		};
 		DE680FFC1DC92CB46513A952 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = CiroComplication;
@@ -1149,7 +1129,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Profile;
@@ -1261,6 +1241,7 @@
 		};
 		6C31B9012FC4998800B4588D /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C1505C0000000000000000A3 /* ScreenShare.xcconfig */;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -1271,7 +1252,6 @@
 				CODE_SIGN_ENTITLEMENTS = ScreenShareBroadcast/ScreenShareBroadcast.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1286,7 +1266,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcast;
@@ -1300,12 +1279,13 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		6C31B9022FC4998800B4588D /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C1505C0000000000000000A3 /* ScreenShare.xcconfig */;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -1316,7 +1296,6 @@
 				CODE_SIGN_ENTITLEMENTS = ScreenShareBroadcast/ScreenShareBroadcast.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1331,7 +1310,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcast;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1342,12 +1320,13 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
 		6C31B9032FC4998800B4588D /* Profile */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C1505C0000000000000000A3 /* ScreenShare.xcconfig */;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -1358,7 +1337,6 @@
 				CODE_SIGN_ENTITLEMENTS = ScreenShareBroadcast/ScreenShareBroadcast.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1373,7 +1351,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcast;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1384,12 +1361,13 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Profile;
 		};
 		6C31B9042FC4998800B4588D /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C1505C0000000000000000A3 /* ScreenShare.xcconfig */;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -1399,7 +1377,6 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1414,7 +1391,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcastSetupUI;
@@ -1428,12 +1404,13 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		6C31B9052FC4998800B4588D /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C1505C0000000000000000A3 /* ScreenShare.xcconfig */;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -1443,7 +1420,6 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1458,7 +1434,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcastSetupUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1469,12 +1444,13 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
 		6C31B9062FC4998800B4588D /* Profile */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C1505C0000000000000000A3 /* ScreenShare.xcconfig */;
 			buildSettings = {
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -1484,7 +1460,6 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -1499,7 +1474,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcastSetupUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1510,7 +1484,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Profile;
 		};
@@ -1739,7 +1713,7 @@
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -1792,7 +1766,7 @@
 				SUPPORTED_PLATFORMS = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;

@@ -1,0 +1,6 @@
+// Shared by the two screen share extensions. Their version follows the app:
+// App Store validation rejects an extension whose version differs from it.
+#include "Generated.xcconfig"
+
+MARKETING_VERSION = $(FLUTTER_BUILD_NAME)
+CURRENT_PROJECT_VERSION = $(FLUTTER_BUILD_NUMBER)

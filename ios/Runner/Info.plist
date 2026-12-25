@@ -26,41 +26,22 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NFCReaderUsageDescription</key>
-	<string>Ciro Fuel reads your car's NFC tag to start fueling.</string>
-	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>
-	<array>
-		<string>D2760000850101</string>
-		<string>D2760000850100</string>
-		<string>A0000006472F0001</string>
-	</array>
-	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
-	<dict>
-		<key>CiroFuelStation</key>
-		<string>Ciro Fuel needs your precise location once to confirm you are at the station.</string>
-	</dict>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>We need access to your media library to allow you to send media files in chats.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>We use Face ID to confirm money actions such as allowance top-ups and settings changes.</string>
+	<string>Ciro uses Face ID to check that it is you before a protected action.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>We need camera access for video calls, to record reels, and to read your car's dashboard and the fuel pump display in Ciro Fuel.</string>
+	<string>We need camera access for video calls, to take photos and videos, to record reels, and to scan QR codes.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>If you agree, Ciro sends the phone numbers in your contacts to its server to find friends who use Ciro. The names stay on your phone.</string>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>com.cirochat.zooz.chinaparts.task</string>
-	</array>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>We need your location in the background so your contacts can keep seeing you on the map while sharing is on, even when the app isn&apos;t in the foreground.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>We need your location in the background so your contacts can keep seeing you on the map while sharing is on, even when the app isn&apos;t in the foreground.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>We need your location to send location messages, show you on the map, and confirm you are at a Ciro Fuel station.</string>
+	<string>We need your location to send location messages and to show you to your contacts on the map. If you start sharing, it continues while you use other apps, until you stop it.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>We need microphone access for audio calls, to record reels, and to translate what you say.</string>
+	<string>We need microphone access for calls, voice messages, to record reels, and to translate what you say.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Ciro saves the video calls that you record to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>We need access to your photo library to allow you to send photos and videos in chats.</string>
+	<string>We need access to your photo library so that you can choose photos and videos for chats, statuses, reels and your profile.</string>
 	<key>RTCAppGroupIdentifier</key>
 	<string>group.com.cirochat.zeyad.chinaparts.shared</string>
 	<key>RTCScreenSharingExtension</key>
@@ -91,7 +72,7 @@
 		<string>location</string>
 		<string>audio</string>
 		<string>voip</string>
-		<string>processing</string>
+		<string>remote-notification</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
@@ -116,13 +97,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>

@@ -47,7 +47,9 @@ post_install do |installer|
         'PERMISSION_CONTACTS=1',
         'PERMISSION_CAMERA=1',
         'PERMISSION_MICROPHONE=1',
-        'PERMISSION_LOCATION=1',
+        # While the app is used, never "Always" (P9).
+        'PERMISSION_LOCATION_WHENINUSE=1',
+        'BYPASS_PERMISSION_LOCATION_ALWAYS=1',
         'PERMISSION_PHOTOS=1',
         'PERMISSION_NOTIFICATIONS=1',
         'PERMISSION_MEDIA_LIBRARY=1'
