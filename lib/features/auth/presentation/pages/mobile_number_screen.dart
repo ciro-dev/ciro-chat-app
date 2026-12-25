@@ -63,80 +63,73 @@ class _MobileNumberScreenState extends State<MobileNumberScreen> {
               padding: EdgeInsets.all(AppConstants.defaultScreenPadding),
               child: Form(
                 key: _formKey,
-                child: CustomScrollView(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SizedBox(height: 48.resH), // Spacing from top
-                          // Centered Logo
-                          const AppLogoWidget(
-                            size: 180,
-                            showText: false, // Icon only on auth screen
-                          ),
-
-                          SizedBox(height: 32.resH),
-
-                          // Instruction Text
-                          Text(
-                            'auth_number_intro'.tr(),
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body1.copyWith(
-                              color: AppColors.textSecondary,
+                // The terms and the button stay above the keyboard.
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SizedBox(height: 48.resH), // Spacing from top
+                            // Centered Logo
+                            const AppLogoWidget(
+                              size: 180,
+                              showText: false, // Icon only on auth screen
                             ),
-                          ),
 
-                          SizedBox(height: 48.resH),
+                            SizedBox(height: 32.resH),
 
-                          // Mobile Number Label
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              'auth_number_label'.tr(),
-                              style: AppTypography.subtitle1.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w600,
+                            // Instruction Text
+                            Text(
+                              'auth_number_intro'.tr(),
+                              textAlign: TextAlign.center,
+                              style: AppTypography.body1.copyWith(
+                                color: AppColors.textSecondary,
                               ),
                             ),
-                          ),
 
-                          const SizedBox(height: 8),
+                            SizedBox(height: 48.resH),
 
-                          // Phone Input
-                          CiroPhoneField(
-                            onChanged: (fullNumber, isValid) {
-                              setState(() {
-                                _phoneNumber = fullNumber;
-                                _isValid = isValid;
-                              });
-                            },
-                          ),
-
-                          SizedBox(height: 32.resH),
-                        ],
-                      ),
-                    ),
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Container(
-                        alignment: Alignment.bottomCenter,
-                        padding: EdgeInsets.only(bottom: 16.resH),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const AcceptTermsText(),
-                            SizedBox(height: 16.resH),
-                            PrimaryButton(
-                              text: 'profile_change_phone_btn'.tr(),
-                              isLoading: isLoading,
-                              // The button is only enabled when the length is valid
-                              onPressed: _isValid ? () => _onSendCode() : null,
+                            // Mobile Number Label
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                'auth_number_label'.tr(),
+                                style: AppTypography.subtitle1.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
+
+                            const SizedBox(height: 8),
+
+                            // Phone Input
+                            CiroPhoneField(
+                              onChanged: (fullNumber, isValid) {
+                                setState(() {
+                                  _phoneNumber = fullNumber;
+                                  _isValid = isValid;
+                                });
+                              },
+                            ),
+
+                            SizedBox(height: 32.resH),
                           ],
                         ),
                       ),
                     ),
+                    SizedBox(height: 8.resH),
+                    const AcceptTermsText(),
+                    SizedBox(height: 16.resH),
+                    PrimaryButton(
+                      text: 'profile_change_phone_btn'.tr(),
+                      isLoading: isLoading,
+                      // The button is only enabled when the length is valid
+                      onPressed: _isValid ? () => _onSendCode() : null,
+                    ),
+                    SizedBox(height: 16.resH),
                   ],
                 ),
               ),
