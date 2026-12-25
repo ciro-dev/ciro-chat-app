@@ -1,4 +1,4 @@
-package com.example.ciro_chat_app
+package com.cirochat.app
 
 import android.app.PendingIntent
 import android.app.Service
@@ -15,8 +15,8 @@ class ScreenShareForegroundService : Service() {
     companion object {
         const val CHANNEL_ID = "screen_share_channel"
         const val NOTIFICATION_ID = 9001
-        const val ACTION_STOP = "com.example.ciro_chat_app.STOP_SCREEN_SHARE"
-        const val ACTION_FGS_READY = "com.example.ciro_chat_app.SCREEN_SHARE_FGS_READY"
+        const val ACTION_STOP = "com.cirochat.app.STOP_SCREEN_SHARE"
+        const val ACTION_FGS_READY = "com.cirochat.app.SCREEN_SHARE_FGS_READY"
 
         /** Set by MainActivity; called when the user taps STOP in the notification. */
         var onStopFromNotification: (() -> Unit)? = null

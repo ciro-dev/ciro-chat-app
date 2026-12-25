@@ -1,4 +1,4 @@
-package com.example.ciro_chat_app
+package com.cirochat.app
 
 import android.Manifest
 import android.app.PendingIntent

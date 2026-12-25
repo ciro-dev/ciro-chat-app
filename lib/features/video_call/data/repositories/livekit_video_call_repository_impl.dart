@@ -13,7 +13,7 @@ import '../datasources/video_call_remote_data_source.dart';
 @LazySingleton(as: VideoCallRepository)
 class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
   static const _screenShareChannel = MethodChannel(
-    'com.example.ciro_chat_app/screen_share_service',
+    'com.cirochat.app/screen_share_service',
   );
 
   final VideoCallRemoteDataSource _remoteDataSource;

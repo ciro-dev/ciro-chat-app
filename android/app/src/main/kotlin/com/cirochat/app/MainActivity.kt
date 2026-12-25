@@ -1,4 +1,4 @@
-package com.example.ciro_chat_app
+package com.cirochat.app
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -18,7 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
 
     companion object {
-        const val CHANNEL = "com.example.ciro_chat_app/screen_share_service"
+        const val CHANNEL = "com.cirochat.app/screen_share_service"
 
         // 026 kids allowance. Android has no Apple Watch and no notification
         // action buttons, so both channels are answered with "nothing here".

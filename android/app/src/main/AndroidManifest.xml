@@ -140,13 +140,13 @@
 
         <!-- Screen share foreground service (T032) -->
         <service
-            android:name="com.example.ciro_chat_app.ScreenShareForegroundService"
+            android:name="com.cirochat.app.ScreenShareForegroundService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
         <!-- Call foreground service — keeps WebRTC alive while screen is locked -->
         <service
-            android:name="com.example.ciro_chat_app.CallForegroundService"
+            android:name="com.cirochat.app.CallForegroundService"
             android:exported="false"
             android:foregroundServiceType="microphone|camera" />
     </application>
