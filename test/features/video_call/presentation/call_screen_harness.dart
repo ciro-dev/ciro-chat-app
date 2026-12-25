@@ -200,6 +200,16 @@ class CallScreenHarness {
     double textScale = 1,
     bool group = false,
   }) async {
+    if (group) {
+      when(() => calls.state).thenReturn(
+        const CallActive(
+          livekitToken: 'token',
+          livekitUrl: 'wss://call.test',
+          contactName: 'Family',
+          chatRoomId: 'group-1',
+        ),
+      );
+    }
     await pumpUi(
       tester,
       Builder(
