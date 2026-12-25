@@ -44,6 +44,7 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
     final picked = await picker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 80,
+      requestFullMetadata: false,
     );
     if (picked == null) return;
     if (!mounted) return;

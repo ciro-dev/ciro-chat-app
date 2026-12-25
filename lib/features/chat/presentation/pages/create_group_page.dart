@@ -48,6 +48,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       final picked = await _picker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 85,
+        requestFullMetadata: false,
       );
       if (picked == null) return;
 

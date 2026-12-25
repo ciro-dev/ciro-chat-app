@@ -124,6 +124,17 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen> {
             title: LegalText.terms.titleKey.tr(),
             onTap: () => LegalPage.open(context, LegalText.terms),
           ),
+          // The licences of the packages ask for this list, for example the
+          // LGPL of ffmpeg.
+          _HelpCard(
+            icon: Icons.code,
+            title: 'help_licenses'.tr(),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'Ciro',
+              applicationVersion: _version,
+            ),
+          ),
           _HelpCard(
             icon: Icons.info_outline_rounded,
             title: 'help_app_info'.tr(),

@@ -71,6 +71,15 @@ void main() {
       expect(saved.name, 'Badr');
     });
 
+    test('finds the private chat with a person', () async {
+      await source.initDB();
+      await source.saveRoom(_chat());
+
+      expect((await source.getPrivateRoomWith('badr-id'))?.id, 'room');
+      expect(await source.getPrivateRoomWith('somebody'), isNull);
+      expect(await source.getPrivateRoomWith(''), isNull);
+    });
+
     test('has a column after an update of the app', () async {
       final old = await databaseFactory.openDatabase(
         join(folder.path, 'ciro_chat.db_v1'),
@@ -139,6 +148,14 @@ void main() {
     expect(await source.getMessageStatus('waiting'), MessageStatus.error);
     expect(await source.getMessageStatus('sent'), MessageStatus.sent);
     expect(await source.getPendingMessages(), isEmpty);
+  });
+
+  test('the list shows every chat', () async {
+    await source.initDB();
+    for (var i = 0; i < 25; i++) {
+      await source.saveRoom(_chat(id: 'room $i'));
+    }
+    expect(await source.watchRecentChats().first, hasLength(25));
   });
 
   test('forgets the contacts, but not the chats', () async {

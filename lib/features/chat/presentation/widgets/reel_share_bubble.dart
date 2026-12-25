@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
@@ -66,7 +67,7 @@ class ReelShareBubble extends StatelessWidget {
                     child: thumbnailUrl.isEmpty
                         ? Container(color: AppColors.background)
                         : CachedNetworkImage(
-                            imageUrl: thumbnailUrl,
+                            imageUrl: UrlUtils.resolveMediaUrl(thumbnailUrl),
                             fit: BoxFit.cover,
                             errorWidget: (context, url, error) =>
                                 Container(color: AppColors.background),

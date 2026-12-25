@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -118,11 +119,18 @@ class AttachmentSheetWidget extends StatelessWidget {
 
     // Request contacts permission first.
     final status = await Permission.contacts.request();
-    if (!status.isGranted) {
+    // Limited: the user chose some contacts on an iPhone.
+    if (!status.isGranted && !status.isLimited) {
       if (host.mounted) {
-        ScaffoldMessenger.of(
-          host,
-        ).showSnackBar(SnackBar(content: Text('Contacts permission denied')));
+        ScaffoldMessenger.of(host).showSnackBar(
+          SnackBar(
+            content: Text('permission_contacts'.tr()),
+            action: SnackBarAction(
+              label: 'calls_open_settings'.tr(),
+              onPressed: openAppSettings,
+            ),
+          ),
+        );
       }
       return;
     }
@@ -135,10 +143,11 @@ class AttachmentSheetWidget extends StatelessWidget {
       );
       contacts = contacts.where((c) => c.phones.isNotEmpty).toList();
     } catch (e) {
+      debugPrint('[AttachmentSheet] contacts failed: $e');
       if (host.mounted) {
         ScaffoldMessenger.of(
           host,
-        ).showSnackBar(SnackBar(content: Text('Could not load contacts: $e')));
+        ).showSnackBar(SnackBar(content: Text('chat_contacts_failed'.tr())));
       }
       return;
     }
@@ -149,7 +158,7 @@ class AttachmentSheetWidget extends StatelessWidget {
     final Contact? picked = await showDialog<Contact>(
       context: host,
       builder: (ctx) => AlertDialog(
-        title: const Text('Pick a contact'),
+        title: Text('chat_pick_contact'.tr()),
         contentPadding: const EdgeInsets.symmetric(vertical: 8),
         content: SizedBox(
           width: double.maxFinite,

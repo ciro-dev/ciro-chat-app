@@ -34,4 +34,10 @@ void main() {
       expect(MessageStatus.error.canBecome(to), isTrue, reason: to.name);
     }
   });
+
+  test('a message that was deleted for everyone comes deleted from the '
+      'server', () {
+    expect(Message.fromNetworkMap({'isDeleted': true}).isDeleted, isTrue);
+    expect(Message.fromNetworkMap(const {}).isDeleted, isFalse);
+  });
 }

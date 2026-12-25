@@ -11,7 +11,7 @@ import 'package:injectable/injectable.dart';
 import 'package:uuid/uuid.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:ciro_chat_app/core/utils/url_utils.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/message.dart';
 import 'package:ciro_chat_app/features/chat/data/datasources/chat_local_data_source.dart';
 import 'package:ciro_chat_app/core/network/socket_service.dart';
@@ -440,6 +440,13 @@ class ChatCubit extends Cubit<ChatState> {
       _pendingContact = contact;
       _activeRoomId = null;
       emit(ChatRoomActive('', const [], blockedUserIds: _blockedUserIds));
+      if (contact == null) return;
+      final known = await _localDataSource.getPrivateRoomWith(
+        contact.contactUserId,
+      );
+      // Not if the user left, or sent a message in the meantime.
+      if (known == null || !identical(_pendingContact, contact)) return;
+      openRoom(known.id, room: known);
       return;
     }
 
@@ -754,6 +761,7 @@ class ChatCubit extends Cubit<ChatState> {
     final XFile? picked = await _imagePicker.pickImage(
       source: ImageSource.camera,
       imageQuality: 85,
+      requestFullMetadata: false,
     );
     if (picked == null) return;
 
@@ -820,6 +828,7 @@ class ChatCubit extends Cubit<ChatState> {
     final XFile? picked = await _imagePicker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 85,
+      requestFullMetadata: false,
     );
     if (picked == null) return;
 
@@ -887,7 +896,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (uploadFailure != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Image upload failed: ${uploadFailure!.message}'),
+          content: Text(_uploadFailureText(uploadFailure!)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -999,12 +1008,19 @@ class ChatCubit extends Cubit<ChatState> {
     if (uploadFailure != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Video upload failed: ${uploadFailure!.message}'),
+          content: Text(_uploadFailureText(uploadFailure!)),
           backgroundColor: AppColors.error,
         ),
       );
     }
   }
+
+  /// The server refuses some files, for example web pages, with a 400.
+  String _uploadFailureText(Failure failure) => switch (failure) {
+    ServerFailure(statusCode: 400) => 'chat_file_refused'.tr(),
+    ServerFailure(statusCode: 413) => 'chat_file_too_big'.tr(),
+    _ => 'chat_upload_failed'.tr(),
+  };
 
   // ── sendFileMessage ─────────────────────────────────────────────────────────
 
@@ -1082,7 +1098,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (uploadFailure != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('File upload failed: ${uploadFailure!.message}'),
+          content: Text(_uploadFailureText(uploadFailure!)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -1333,7 +1349,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (uploadFailure != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Voice note upload failed: ${uploadFailure!.message}'),
+          content: Text(_uploadFailureText(uploadFailure!)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -1506,8 +1522,7 @@ class ChatCubit extends Cubit<ChatState> {
         break;
       }
       // Skip media messages that are still uploading (fileUrl not yet set).
-      if (msg.type != MessageType.text &&
-          (msg.fileUrl == null || msg.fileUrl!.isEmpty)) {
+      if (msg.waitsForUpload) {
         debugPrint('[ChatCubit] Skipping in-flight upload: ${msg.id}');
         continue;
       }
@@ -1554,8 +1569,7 @@ class ChatCubit extends Cubit<ChatState> {
 
     try {
       // Re-emit via socket
-      if (msg.type == MessageType.text ||
-          (msg.fileUrl != null && msg.fileUrl!.isNotEmpty)) {
+      if (!msg.waitsForUpload) {
         _socketService.sendMessage(
           roomId: msg.roomId,
           messageId: msg.clientMessageId,
@@ -1696,9 +1710,7 @@ class ChatCubit extends Cubit<ChatState> {
     final result = await _chatRepository.uploadFile(file);
     return result.fold((_) => null, (meta) {
       final raw = meta['fileUrl'] as String?;
-      if (raw == null || raw.isEmpty) return null;
-      // Backend createGroup DTO uses @IsUrl() which requires an absolute URL.
-      return UrlUtils.resolveMediaUrl(raw);
+      return raw == null || raw.isEmpty ? null : raw;
     });
   }
 

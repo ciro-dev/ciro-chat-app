@@ -282,8 +282,21 @@ class Message extends Equatable {
           ? map['fileUrl'] as String
           : null,
       metadata: parsedMeta,
+      isDeleted: map['isDeleted'] == true,
     );
   }
+
+  /// A picture, file or recording that is not on the server yet. The other
+  /// types, such as a location, never have a file.
+  bool get waitsForUpload => switch (type) {
+    MessageType.image ||
+    MessageType.file ||
+    MessageType.voiceNote ||
+    MessageType.audio ||
+    MessageType.video => fileUrl?.isEmpty ?? true,
+    _ => false,
+  };
+
   @override
   List<Object?> get props => [
     id,

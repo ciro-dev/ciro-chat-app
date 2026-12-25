@@ -44,11 +44,12 @@ class _CommentsSheetState extends State<CommentsSheet> {
     super.dispose();
   }
 
-  void _submit(BuildContext context) {
+  Future<void> _submit(BuildContext context) async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    context.read<CommentsCubit>().post(text);
-    _controller.clear();
+    // After a failure the text stays, to try again.
+    final sent = await context.read<CommentsCubit>().post(text);
+    if (sent && mounted) _controller.clear();
   }
 
   @override

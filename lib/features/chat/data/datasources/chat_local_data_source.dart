@@ -62,6 +62,9 @@ abstract class ChatLocalDataSource {
   /// Returns a locally-cached [ChatSession] by its ID, or null if not found.
   Future<ChatSession?> getRoomById(String roomId);
 
+  /// The private chat with [userId], if there is one on this phone.
+  Future<ChatSession?> getPrivateRoomWith(String userId);
+
   /// Returns the current [MessageStatus] of a single message by its ID.
   Future<MessageStatus?> getMessageStatus(String messageId);
 
@@ -903,6 +906,20 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
     return ChatSession.fromMap(rows.first);
   }
 
+  @override
+  Future<ChatSession?> getPrivateRoomWith(String userId) async {
+    final db = _db;
+    if (db == null || userId.isEmpty) return null;
+    final rows = await db.query(
+      'rooms',
+      where: 'contactUserId = ? AND type = ?',
+      whereArgs: [userId, ChatRoomType.PRIVATE.name],
+      orderBy: 'timestamp DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : ChatSession.fromMap(rows.first);
+  }
+
   // ── getMessageStatus ────────────────────────────────────────────────────────
 
   @override
@@ -1020,7 +1037,6 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
       FROM rooms r
       LEFT JOIN contacts c ON c.phoneNumber = r.phoneNumber
       ORDER BY r.timestamp DESC
-      LIMIT 20
     ''');
 
     final rooms = maps

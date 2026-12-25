@@ -73,10 +73,11 @@ class CommentsCubit extends Cubit<CommentsState> {
     if (_reelId case final reelId?) await load(reelId);
   }
 
-  Future<void> post(String text) async {
+  /// False when the comment did not reach the server.
+  Future<bool> post(String text) async {
     final reelId = _reelId;
     final trimmed = text.trim();
-    if (reelId == null || trimmed.isEmpty) return;
+    if (reelId == null || trimmed.isEmpty) return false;
     emit(state.copyWith(posting: true, postError: false));
     final result = await _repository.postComment(reelId, trimmed);
     result.fold(
@@ -91,5 +92,6 @@ class CommentsCubit extends Cubit<CommentsState> {
         _interactionCubit.setCommentCount(reelId, result.commentsCount);
       },
     );
+    return result.isRight();
   }
 }

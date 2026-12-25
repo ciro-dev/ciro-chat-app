@@ -436,7 +436,6 @@ class PushNotificationService {
           importance: Importance.high,
           priority: Priority.high,
           groupKey: roomId,
-          icon: '@mipmap/ic_launcher',
           color: const Color(0xFF4CAF50), // Green brand color
         ),
         iOS: const DarwinNotificationDetails(threadIdentifier: 'messages'),

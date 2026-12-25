@@ -377,6 +377,21 @@ void main() {
       expect(await reportSpam(tester), const ReportTarget.comment('c2'));
     });
 
+    testWidgets('keep the text that could not be sent', (tester) async {
+      final field = find.byType(TextField);
+      String typed() => tester.widget<TextField>(field).controller!.text;
+      await showComments(tester);
+      await tester.enterText(field, 'Nice');
+
+      when(() => comments.post('Nice')).thenAnswer((_) async => false);
+      await tap(tester, find.byIcon(Icons.send));
+      expect(typed(), 'Nice');
+
+      when(() => comments.post('Nice')).thenAnswer((_) async => true);
+      await tap(tester, find.byIcon(Icons.send));
+      expect(typed(), isEmpty);
+    });
+
     testWidgets('load again after a block', (tester) async {
       await showComments(tester);
       await tap(tester, find.byIcon(Icons.more_vert));

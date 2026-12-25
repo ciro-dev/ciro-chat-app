@@ -121,6 +121,10 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
     return _bloc.state.currentIndex;
   }
 
+  /// A page that covers this one must not play over the sound of the reel.
+  @override
+  void didPushNext() => _bloc.add(const ReelsFeedPaused());
+
   /// Fires when a route pushed on top of this screen (e.g. a creator-scoped
   /// feed or another profile) is popped, making this screen visible again.
   @override

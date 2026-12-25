@@ -96,6 +96,7 @@ class EditableProfileAvatar extends StatelessWidget {
           maxWidth: 1024,
           maxHeight: 1024,
           imageQuality: 85,
+          requestFullMetadata: false,
         );
       } on PlatformException catch (e) {
         debugPrint('[EditableProfileAvatar] Picker failed: $e');

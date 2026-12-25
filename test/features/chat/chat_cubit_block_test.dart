@@ -1,5 +1,6 @@
 import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:ciro_chat_app/core/network/socket_service.dart';
+import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/message.dart';
 import 'package:ciro_chat_app/features/chat/domain/repositories/chat_repository.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
@@ -170,5 +171,57 @@ void main() {
     verify(() => local.updateMessageStatus('m1', MessageStatus.error));
     final state = cubit.state as ChatRoomActive;
     expect(state.messages.single.status, MessageStatus.error);
+  });
+
+  test('a contact opens the chat that is already there', () async {
+    final contact = ChatSession(
+      id: '',
+      name: 'Badr',
+      lastMessage: '',
+      timestamp: DateTime(2026),
+      avatarUrl: '',
+      phoneNumber: '+966500000001',
+      contactUserId: 'badr-id',
+    );
+    when(
+      () => local.getPrivateRoomWith('badr-id'),
+    ).thenAnswer((_) async => contact.copyWith(id: 'room'));
+
+    cubit.openRoom('', contact: contact);
+    await pumpEventQueue();
+
+    final state = cubit.state as ChatRoomActive;
+    expect(state.roomId, 'room');
+    expect(state.messages.single.id, 'm1');
+  });
+
+  test('a waiting message without a file is sent on the next connect, a '
+      'picture only after its upload', () async {
+    final location = _message(
+      'location',
+      MessageStatus.pending,
+    ).copyWith(type: MessageType.location, metadata: {'latitude': 24.7});
+    final picture = _message(
+      'picture',
+      MessageStatus.pending,
+    ).copyWith(type: MessageType.image);
+    when(
+      () => local.getPendingMessages(),
+    ).thenAnswer((_) async => [location, picture]);
+
+    socket.connected();
+    await pumpEventQueue();
+
+    final sent = verify(
+      () => socket.sendMessage(
+        roomId: any(named: 'roomId'),
+        messageId: captureAny(named: 'messageId'),
+        text: any(named: 'text'),
+        type: any(named: 'type'),
+        fileUrl: any(named: 'fileUrl'),
+        metadata: any(named: 'metadata'),
+      ),
+    ).captured;
+    expect(sent.toSet(), {'location'});
   });
 }
