@@ -34,6 +34,10 @@
 	<string>We need camera access for video calls, to take photos and videos, to record reels, and to scan QR codes.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>If you agree, Ciro sends the phone numbers in your contacts to its server to find friends who use Ciro. The names stay on your phone.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>Ciro does not use NFC in this version.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>We need your location to send location messages and to show you to your contacts on the map. If you start sharing, it continues while you use other apps, until you stop it.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>We need your location to send location messages and to show you to your contacts on the map. If you start sharing, it continues while you use other apps, until you stop it.</string>
 	<key>NSMicrophoneUsageDescription</key>

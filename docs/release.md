@@ -46,9 +46,10 @@ keyPassword=<the same password>
 - Xcode signs with the team of the project (automatic signing). `aps-environment` in `ios/Runner/Runner.entitlements` stays `development`: Xcode writes `production` into the app that it exports for the App Store or TestFlight.
 - The App ID in the Apple developer account needs the capabilities Push Notifications, App Groups and Associated Domains. The Apple push key (`.p8`) belongs in Firebase, **Project settings**, **Cloud Messaging**. Never add it to this repository.
 - The privacy answers in App Store Connect must agree with `ios/Runner/PrivacyInfo.xcprivacy`.
+- `NSLocationAlwaysAndWhenInUseUsageDescription` and `NFCReaderUsageDescription` in `Info.plist` are only there because the packages `geolocator` and `nfc_manager` contain the code for them, and Apple refuses an upload without these texts. The app never asks for the "always" permission and never reads NFC.
 - The two screen share extensions take their version from the app (`ios/Flutter/ScreenShare.xcconfig`).
 
 ## What is left out of version 1
 
 - **Apple Watch app.** Its targets and files are still in the project, but Runner does not build it. To bring it back in Xcode: target Runner, **Build Phases**, add `CiroWatch Watch App` to **Target Dependencies** and to a phase **Embed Watch Content** (destination *Products Directory*, path `$(CONTENTS_FOLDER_PATH)/Watch`) that stands before **Thin Binary**.
-- **NFC, only for Ciro Fuel.** To bring it back on Android, remove `tools:node="remove"` from the NFC line in `AndroidManifest.xml`. On the iPhone, put back `NFCReaderUsageDescription`, the `iso7816.select-identifiers` list and `NSLocationTemporaryUsageDescriptionDictionary` in `Info.plist`, and `com.apple.developer.nfc.readersession.formats` in `Runner.entitlements`. The last version with them is commit `98067f7`.
+- **NFC, only for Ciro Fuel.** To bring it back on Android, remove `tools:node="remove"` from the NFC line in `AndroidManifest.xml`. On the iPhone, change the text of `NFCReaderUsageDescription`, put back the `iso7816.select-identifiers` list and `NSLocationTemporaryUsageDescriptionDictionary` in `Info.plist`, and `com.apple.developer.nfc.readersession.formats` in `Runner.entitlements`. The last version with them is commit `98067f7`.
