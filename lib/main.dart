@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ciro_chat_app/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,9 +14,6 @@ import 'core/utils/release_logging.dart';
 import 'core/utils/secure_storage_config.dart';
 import 'core/network/socket_service.dart';
 import 'core/services/background_delivery.dart';
-import 'core/services/callkit_service.dart';
-import 'core/services/token_refresh_service.dart';
-import 'core/error/revocation_exception.dart';
 import 'core/routing/app_router.dart';
 import 'core/bloc/app_bloc_observer.dart';
 import 'core/network/dio_client.dart';
@@ -43,11 +41,14 @@ void main() async {
 
   await migrateSecureStorageAccessibility();
   await configureDependencies();
-  await getIt<CallKitService>().endAllCalls();
 
   // The FCM background handler is registered in PushNotificationService.init()
   // (FCM keeps only the last registration). This lets it see the app is up.
   registerMainIsolatePort();
+
+  // Not awaited: a call push may have started the app, with a call that the
+  // user already answered. It needs the server, not the screen.
+  getIt<CallCubit>().syncNativeCalls().ignore();
 
   // Network revocation fallback: run the full V-A logout teardown (resets
   // cubits, disconnects socket, unregisters push, wipes local data, clears
@@ -104,6 +105,12 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A call push can start the app on an iPhone without its screen. The
+    // server must go on sending pushes for messages then.
+    if (defaultTargetPlatform == TargetPlatform.iOS &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      getIt<SocketService>().setAppForeground(false);
+    }
     // From the start: an Apple purchase that was interrupted comes back now.
     getIt<ApplePurchases>().start();
     // A call that ends while the app is in the background kept the socket
@@ -203,26 +210,9 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
 
   Future<void> _reconnectOnResume() async {
     final socket = getIt<SocketService>();
-    if (!socket.isConnected) {
-      try {
-        // The stored token may have expired while the app was away;
-        // connecting with it would fail with `jwt expired` first.
-        final token = await getIt<TokenRefreshService>().getValidAccessToken();
-        if (token != null &&
-            token.isNotEmpty &&
-            WidgetsBinding.instance.lifecycleState ==
-                AppLifecycleState.resumed &&
-            !socket.isConnected) {
-          socket.connect(token);
-        }
-      } on RevocationException catch (revoked) {
-        debugPrint('[MainApp] Session revoked on resume: $revoked');
-        globalOnUnauthorizedRedirect?.call();
-        return;
-      } catch (e) {
-        debugPrint('[MainApp] Reconnect on resume failed: $e');
-      }
-    }
+    // The stored token may have expired while the app was away; connecting
+    // with it would fail with `jwt expired` first.
+    if (!await socket.connectWithSession()) return;
     if (_pausedForBackground) {
       _pausedForBackground = false;
       getIt<MapCubit>().resumeSharingForForeground();

@@ -1448,5 +1448,12 @@
   "permission_microphone": "اسمح باستخدام الميكروفون من الإعدادات للقيام بذلك.",
   "permission_camera": "اسمح باستخدام الكاميرا من الإعدادات للقيام بذلك.",
   "help_mail_failed": "لم يتم العثور على تطبيق بريد إلكتروني. تم نسخ عنواننا: {email}",
-  "profile_share_text": "تحدث معي على Ciro: {link}"
+  "profile_share_text": "تحدث معي على Ciro: {link}",
+  "call_action_accept": "قبول",
+  "call_action_decline": "رفض",
+  "call_missed": "مكالمة فائتة",
+  "call_unknown_caller": "غير معروف",
+  "calls_line_busy": "الشخص في مكالمة أخرى.",
+  "calls_too_many": "مكالمات كثيرة. حاول مرة أخرى بعد دقيقة.",
+  "calls_no_answer": "لا يوجد رد."
 }

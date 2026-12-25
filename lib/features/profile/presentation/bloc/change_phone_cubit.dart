@@ -69,6 +69,7 @@ class ChangePhoneCubit extends Cubit<ChangePhoneState> {
       newPhoneNumber: newPhoneNumber,
       code: code,
       deviceToken: deviceToken,
+      voipToken: _push.registeredVoipToken,
     );
     await result.fold(
       (failure) async {

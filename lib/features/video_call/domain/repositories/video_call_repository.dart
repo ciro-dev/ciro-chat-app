@@ -2,6 +2,18 @@ import 'package:fpdart/fpdart.dart';
 import 'package:livekit_client/livekit_client.dart';
 import '../../../../core/error/failures.dart';
 
+/// A call that was connected before its screen exists.
+class EarlyCall {
+  EarlyCall(this.room, this.startedAt);
+
+  /// Null when the connection failed.
+  final Future<Room?> room;
+  final DateTime startedAt;
+
+  /// The user muted it on the phone's own call screen.
+  bool muted = false;
+}
+
 abstract class VideoCallRepository {
   Future<Room> connect(String wsUrl, String token);
   Future<Room> joinRoomByApi(String roomId, String liveKitWsUrl);
@@ -35,4 +47,18 @@ abstract class VideoCallRepository {
   /// foregroundServiceType="microphone|camera" so Android keeps WebRTC alive
   /// while the screen is locked. No-op on iOS.
   Future<void> setCallServiceActive(bool active);
+
+  /// Connects an answered voice or video call before its screen exists, so that
+  /// both sides hear each other when the user answers on a locked phone. The
+  /// screen takes the connection over with [takeEarlyCall].
+  void connectEarly(String wsUrl, String token);
+
+  /// The connection of [connectEarly], once. The caller owns the room then.
+  EarlyCall? takeEarlyCall();
+
+  /// Mutes the connection of [connectEarly]. False when there is none.
+  bool muteEarlyCall(bool muted);
+
+  /// Closes the connection of [connectEarly] if no screen took it over.
+  void dropEarlyCall();
 }

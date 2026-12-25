@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:ciro_chat_app/core/services/call_invite.dart';
+import 'package:ciro_chat_app/core/services/voip_push.dart';
 import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,15 +18,24 @@ import 'package:injectable/injectable.dart';
 
 sealed class CallKitAction {
   final String callId;
-  const CallKitAction(this.callId);
+
+  /// The call, when it is a 1:1 call to this phone. The app may hear of it
+  /// here first: a push shows it without the app.
+  final CallInvite? invite;
+  const CallKitAction(this.callId, [this.invite]);
+}
+
+/// The phone shows a call and rings.
+class CallKitRinging extends CallKitAction {
+  const CallKitRinging(super.callId, [super.invite]);
 }
 
 class CallKitAccept extends CallKitAction {
-  const CallKitAccept(super.callId);
+  const CallKitAccept(super.callId, [super.invite]);
 }
 
 class CallKitDecline extends CallKitAction {
-  const CallKitDecline(super.callId);
+  const CallKitDecline(super.callId, [super.invite]);
 }
 
 class CallKitEnd extends CallKitAction {
@@ -46,6 +58,23 @@ abstract class CallKitService {
     String? callerAvatarUrl,
     required bool isVideo,
   });
+
+  /// Rings for a 1:1 call. Everything that is needed to answer it stays with
+  /// the phone's call screen, also when the app is closed meanwhile.
+  Future<void> ring(CallInvite invite);
+
+  /// The user answered in the app: the phone's own screen stops ringing.
+  Future<void> answered(CallInvite invite);
+
+  /// Tells the user about a call that ended before they answered. Only where
+  /// the phone does not do it by itself.
+  Future<void> showMissed(CallInvite invite);
+
+  /// The 1:1 calls that the phone shows now and that are not over.
+  Future<List<CallInvite>> activeCalls();
+
+  /// The calls that the user declined before the app listened, once.
+  Future<List<String>> takeDeclined();
 
   Future<void> startOutgoing({
     required String callId,
@@ -114,12 +143,30 @@ class CallKitServiceImpl implements CallKitService {
       (event) {
         debugPrint('[CallKitService] onEvent ${event.runtimeType}');
         switch (event) {
+          case CallEventActionCallIncoming(:final callKitParams):
+            _controller.add(
+              CallKitRinging(
+                callKitParams.id,
+                CallInvite.fromNative(callKitParams),
+              ),
+            );
+            break;
           case CallEventActionCallAccept(:final callKitParams):
-            _controller.add(CallKitAccept(callKitParams.id));
+            _controller.add(
+              CallKitAccept(
+                callKitParams.id,
+                CallInvite.fromNative(callKitParams),
+              ),
+            );
             break;
           case CallEventActionCallDecline(:final callKitParams):
             _activeIncoming.remove(callKitParams.id);
-            _controller.add(CallKitDecline(callKitParams.id));
+            _controller.add(
+              CallKitDecline(
+                callKitParams.id,
+                CallInvite.fromNative(callKitParams),
+              ),
+            );
             break;
           case CallEventActionCallEnded(:final callKitParams):
             _activeIncoming.remove(callKitParams.id);
@@ -154,25 +201,89 @@ class CallKitServiceImpl implements CallKitService {
     required String callerName,
     String? callerAvatarUrl,
     required bool isVideo,
-  }) async {
+  }) => _show(
+    callId,
+    () async => buildCallKitParams(
+      callId: callId,
+      name: callerName,
+      avatar: await callKitAvatar(callerAvatarUrl),
+      isVideo: isVideo,
+      texts: await CallTexts.load(),
+    ),
+  );
+
+  @override
+  Future<void> ring(CallInvite invite) =>
+      _show(invite.callId, () => incomingCallParams(invite));
+
+  Future<void> _show(
+    String callId,
+    Future<CallKitParams> Function() params,
+  ) async {
     if (!await _callKitSupported) return;
     // E2: a repeated event for an already-shown call is a no-op.
-    if (_activeIncoming.contains(callId)) return;
-    _activeIncoming.add(callId);
+    if (!_activeIncoming.add(callId)) return;
     try {
-      await FlutterCallkitIncoming.showCallkitIncoming(
-        buildCallKitParams(
-          callId: callId,
-          name: callerName,
-          avatar: await callKitAvatar(callerAvatarUrl),
-          isVideo: isVideo,
+      await FlutterCallkitIncoming.showCallkitIncoming(await params());
+    } catch (e) {
+      _activeIncoming.remove(callId);
+      debugPrint('[CallKitService] showing a call failed: $e');
+    }
+  }
+
+  @override
+  Future<void> answered(CallInvite invite) async {
+    // CallKit hears of it in [setConnected].
+    if (!Platform.isAndroid) return;
+    try {
+      await FlutterCallkitIncoming.hideCallkitIncoming(
+        await incomingCallParams(invite),
+      );
+    } catch (e) {
+      debugPrint('[CallKitService] answered failed: $e');
+    }
+  }
+
+  @override
+  Future<void> showMissed(CallInvite invite) async {
+    // Android gets a push for it, see [stopRingingFromPush].
+    if (!Platform.isIOS) return;
+    try {
+      final texts = await CallTexts.load();
+      await FlutterLocalNotificationsPlugin().show(
+        invite.callId.hashCode,
+        invite.callerName.isEmpty ? texts.unknownCaller : invite.callerName,
+        texts.missed,
+        const NotificationDetails(
+          iOS: DarwinNotificationDetails(threadIdentifier: 'calls'),
         ),
       );
     } catch (e) {
-      _activeIncoming.remove(callId);
-      debugPrint('[CallKitService] showIncoming failed: $e');
+      debugPrint('[CallKitService] showMissed failed: $e');
     }
   }
+
+  @override
+  Future<List<CallInvite>> activeCalls() async {
+    if (!await _callKitSupported) return const [];
+    try {
+      final calls = await FlutterCallkitIncoming.activeCalls();
+      if (calls.isEmpty) return const [];
+      final ended = await EndedCalls.all();
+      return [
+        for (final call in calls)
+          if (CallInvite.fromNative(call) case final invite?
+              when invite.isLive() && !ended.contains(invite.callId))
+            invite,
+      ];
+    } catch (e) {
+      debugPrint('[CallKitService] activeCalls failed: $e');
+      return const [];
+    }
+  }
+
+  @override
+  Future<List<String>> takeDeclined() => VoipPush.takeDeclined();
 
   @override
   Future<void> startOutgoing({
@@ -183,7 +294,12 @@ class CallKitServiceImpl implements CallKitService {
     if (!await _callKitSupported) return;
     try {
       await FlutterCallkitIncoming.startCall(
-        buildCallKitParams(callId: callId, name: calleeName, isVideo: isVideo),
+        buildCallKitParams(
+          callId: callId,
+          name: calleeName,
+          isVideo: isVideo,
+          texts: await CallTexts.load(),
+        ),
       );
     } catch (e) {
       debugPrint('[CallKitService] startOutgoing failed: $e');
@@ -256,6 +372,20 @@ Future<String?> callKitAvatar(String? url) async {
   }
 }
 
+/// The phone's call screen for [invite].
+Future<CallKitParams> incomingCallParams(CallInvite invite) async {
+  final texts = await CallTexts.load();
+  return buildCallKitParams(
+    callId: invite.callId,
+    name: invite.callerName.isEmpty ? texts.unknownCaller : invite.callerName,
+    avatar: await callKitAvatar(invite.callerAvatarUrl),
+    isVideo: invite.isVideo,
+    texts: texts,
+    ring: invite.ringLeft(),
+    extra: invite.toExtra(),
+  );
+}
+
 /// Builds the canonical [CallKitParams] for a Ciro call. Top-level so it can be
 /// reused by the FCM background isolate (U1) without DI.
 CallKitParams buildCallKitParams({
@@ -263,6 +393,9 @@ CallKitParams buildCallKitParams({
   required String name,
   String? avatar,
   required bool isVideo,
+  required CallTexts texts,
+  Duration ring = CallInvite.defaultRing,
+  Map<String, dynamic>? extra,
 }) => CallKitParams(
   id: callId,
   nameCaller: name,
@@ -270,20 +403,26 @@ CallKitParams buildCallKitParams({
   avatar: avatar,
   handle: name,
   type: isVideo ? 1 : 0,
-  missedCallNotification: const NotificationParams(
+  duration: ring.inMilliseconds,
+  extra: extra,
+  missedCallNotification: NotificationParams(
     showNotification: true,
     isShowCallback: false,
-    subtitle: 'Missed call',
+    subtitle: texts.missed,
   ),
-  android: const AndroidParams(
+  // Without it the plugin starts a foreground service for the microphone when
+  // the user answers. Android 14 closes the app for that while the user never
+  // allowed the microphone. CallForegroundService keeps our calls alive.
+  callingNotification: const NotificationParams(showNotification: false),
+  android: AndroidParams(
     isCustomNotification: true,
     isShowLogo: false,
     ringtonePath: 'system_ringtone_default',
     backgroundColor: '#0955fa',
     actionColor: '#4CAF50',
     isShowCallID: false,
-    textAccept: 'Accept',
-    textDecline: 'Decline',
+    textAccept: texts.accept,
+    textDecline: texts.decline,
   ),
   ios: const IOSParams(
     handleType: 'generic',
@@ -304,22 +443,3 @@ CallKitParams buildCallKitParams({
     includesCallsInRecents: true,
   ),
 );
-
-/// Shows the native incoming-call UI directly from FCM `call`-type data. Safe to
-/// call from the terminated/background isolate — uses no DI singletons (U1).
-Future<void> showCallkitIncomingFromData(Map<String, dynamic> data) async {
-  final callId = data['callId']?.toString();
-  if (callId == null || callId.isEmpty) return;
-  try {
-    await FlutterCallkitIncoming.showCallkitIncoming(
-      buildCallKitParams(
-        callId: callId,
-        name: data['callerName']?.toString() ?? 'Unknown',
-        avatar: await callKitAvatar(data['callerAvatarUrl']?.toString()),
-        isVideo: data['isVideo']?.toString() == 'true',
-      ),
-    );
-  } catch (e) {
-    debugPrint('[CallKit] background showIncoming failed: $e');
-  }
-}

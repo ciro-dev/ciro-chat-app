@@ -8,20 +8,26 @@ abstract class AuthRemoteDataSource {
   Future<Map<String, dynamic>> verifyOtp(String phoneNumber, String code);
 
   /// Ends this device's session on the server: revokes [refreshToken], closes
-  /// the session's sockets and drops [deviceToken]'s push registration.
-  Future<void> logout({required String refreshToken, String? deviceToken});
+  /// the session's sockets and drops the push registration of [deviceToken] and
+  /// [voipToken].
+  Future<void> logout({
+    required String refreshToken,
+    String? deviceToken,
+    String? voipToken,
+  });
 
   /// Sends a code to [newPhoneNumber], the number the signed-in user wants to
   /// move the account to.
   Future<void> sendPhoneChangeOtp(String newPhoneNumber);
 
   /// Moves the account to [newPhoneNumber]. Returns the same shape as
-  /// [verifyOtp]: the old tokens stop working. The server keeps only
-  /// [deviceToken]'s push registration.
+  /// [verifyOtp]: the old tokens stop working. The server keeps only the push
+  /// registration of [deviceToken] and [voipToken].
   Future<Map<String, dynamic>> verifyPhoneChange({
     required String newPhoneNumber,
     required String code,
     String? deviceToken,
+    String? voipToken,
   });
 }
 
@@ -62,6 +68,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> logout({
     required String refreshToken,
     String? deviceToken,
+    String? voipToken,
   }) async {
     await _dioClient.dio.post(
       '/auth/logout',
@@ -69,6 +76,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'refreshToken': refreshToken,
         if (deviceToken != null && deviceToken.isNotEmpty)
           'deviceToken': deviceToken,
+        if (voipToken != null && voipToken.isNotEmpty) 'voipToken': voipToken,
       },
       // No refresh on a 401: it would rotate the refresh token sent above,
       // and a revoked session would start a second logout.
@@ -89,6 +97,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String newPhoneNumber,
     required String code,
     String? deviceToken,
+    String? voipToken,
   }) async {
     final response = await _dioClient.dio.post(
       '/auth/change-phone/verify',
@@ -97,6 +106,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'code': code,
         if (deviceToken != null && deviceToken.isNotEmpty)
           'deviceToken': deviceToken,
+        if (voipToken != null && voipToken.isNotEmpty) 'voipToken': voipToken,
       },
     );
     return Map<String, dynamic>.from(response.data['data'] as Map);

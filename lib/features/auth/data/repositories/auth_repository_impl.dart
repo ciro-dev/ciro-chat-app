@@ -93,19 +93,23 @@ class AuthRepositoryImpl implements AuthRepository {
       final refreshToken = await _localDataSource.getRefreshToken();
       if (refreshToken == null || refreshToken.isEmpty) return;
       await _remoteDataSource
-          .logout(refreshToken: refreshToken, deviceToken: _deviceToken())
+          .logout(
+            refreshToken: refreshToken,
+            deviceToken: _push?.registeredDeviceToken,
+            voipToken: _push?.registeredVoipToken,
+          )
           .timeout(_serverLogoutTimeout);
     } catch (e) {
       debugPrint('[AuthRepository] Server logout failed (ignored): $e');
     }
   }
 
-  /// This device's push token. Read from PushNotificationService because the
-  /// logout teardown has already deleted it from FCM by now.
-  String? _deviceToken() {
+  /// Knows this device's push tokens: the logout teardown has already deleted
+  /// the one of FCM by now.
+  PushNotificationService? get _push {
     try {
       if (!getIt.isRegistered<PushNotificationService>()) return null;
-      return getIt<PushNotificationService>().registeredDeviceToken;
+      return getIt<PushNotificationService>();
     } catch (_) {
       return null;
     }
@@ -142,12 +146,14 @@ class AuthRepositoryImpl implements AuthRepository {
     required String newPhoneNumber,
     required String code,
     String? deviceToken,
+    String? voipToken,
   }) async {
     try {
       final response = await _remoteDataSource.verifyPhoneChange(
         newPhoneNumber: newPhoneNumber,
         code: code,
         deviceToken: deviceToken,
+        voipToken: voipToken,
       );
       // Tokens first: the stored refresh token died with the change, and a
       // refresh with it would log the user out.

@@ -28,7 +28,8 @@ void registerMainIsolatePort() {
   );
 }
 
-bool get _mainIsolateAlive =>
+/// Whether the app itself runs, on the screen or in the background.
+bool get mainIsolateAlive =>
     IsolateNameServer.lookupPortByName(_mainIsolatePortName) != null;
 
 /// One refresher per background isolate, so concurrent pushes share one
@@ -46,23 +47,39 @@ Future<void> ackDeliveredInBackground(Map<String, dynamic> data) async {
   final clientMessageId = data['clientMessageId']?.toString() ?? '';
   if (chatRoomId.isEmpty || clientMessageId.isEmpty) return;
 
+  await _postInBackground('/chat/messages/delivered', {
+    'chatRoomId': chatRoomId,
+    'clientMessageId': clientMessageId,
+  });
+}
+
+/// Tells the server that the user declined [callId] while the app was closed,
+/// so the caller does not go on hearing it ring. Best effort.
+Future<void> declineCallInBackground(String callId) =>
+    _postInBackground('/chat/calls/decline', {'callId': callId});
+
+Future<void> _postInBackground(String path, Map<String, dynamic> data) async {
   try {
-    if (!dotenv.isInitialized) await dotenv.load(fileName: '.env');
-
-    final authLocal = AuthLocalDataSourceImpl(
-      const FlutterSecureStorage(iOptions: kSecureStorageIOSOptions),
-    );
-    final token = await _backgroundToken(authLocal);
+    final token = await backgroundAccessToken();
     if (token == null) return;
-
     await Dio(BaseOptions(baseUrl: AppConstants.apiBaseUrl)).post(
-      '/chat/messages/delivered',
-      data: {'chatRoomId': chatRoomId, 'clientMessageId': clientMessageId},
+      path,
+      data: data,
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
   } catch (e) {
-    debugPrint('[BackgroundDelivery] Delivered ack failed: $e');
+    debugPrint('[BackgroundDelivery] $path failed: $e');
   }
+}
+
+/// A valid access token for a request from a background isolate, or null.
+Future<String?> backgroundAccessToken() async {
+  if (!dotenv.isInitialized) await dotenv.load(fileName: '.env');
+  return _backgroundToken(
+    AuthLocalDataSourceImpl(
+      const FlutterSecureStorage(iOptions: kSecureStorageIOSOptions),
+    ),
+  );
 }
 
 /// Refresh tokens rotate, and the server answers the loser of two concurrent
@@ -70,7 +87,7 @@ Future<void> ackDeliveredInBackground(Map<String, dynamic> data) async {
 /// the main isolate is alive it alone refreshes: here the stored token is used
 /// only if it is still valid. A closed app has no other refresher.
 Future<String?> _backgroundToken(AuthLocalDataSource authLocal) async {
-  if (_mainIsolateAlive) {
+  if (mainIsolateAlive) {
     final token = await authLocal.getAccessToken();
     if (token == null || token.isEmpty) return null;
     return TokenRefreshService.hasEnoughLifetime(token) ? token : null;

@@ -110,7 +110,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
   AudioRouteState _routeState = const AudioRouteState();
 
   // Timer
-  late final DateTime _callStartedAt;
+  late DateTime _callStartedAt;
   Timer? _uiTimer;
 
   // PIP offset
@@ -181,6 +181,11 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final cubit = context.read<CallCubit>();
+      // The page of a call that ended while the phone was locked.
+      if (cubit.state is CallEnded || cubit.state is CallIdle) {
+        _endAndLeave();
+        return;
+      }
       _sideEventSub = cubit.sideEvents.listen((event) {
         if (!mounted) return;
         if (event is CallScreenShareConflict) {
@@ -375,6 +380,19 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
       // session + mic are already live from the voice screen, so only the
       // camera permission is needed here.
       final reusing = widget.externalRoom != null;
+      // Answered on a locked phone: it runs already, without this screen.
+      final early = reusing
+          ? null
+          : getIt<VideoCallRepository>().takeEarlyCall();
+      if (early != null) _callStartedAt = early.startedAt;
+      final earlyRoom = await early?.room;
+      if (earlyRoom != null) {
+        if (!mounted || _roomDisconnected) {
+          await earlyRoom.disconnect();
+          return;
+        }
+        _room = earlyRoom;
+      }
       // A call also works without them: the user only listens.
       var micAllowed = false;
       var cameraAllowed = false;
@@ -401,12 +419,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
         // The call can end while the question of the phone is open.
         if (!mounted || _roomDisconnected) return;
 
-        // Configure the OS voice-communication audio session BEFORE connecting
-        // (FR-Audio-01, SC-003).
-        await getIt<CallAudioSessionService>().configureForCall();
+        if (earlyRoom == null) {
+          // Configure the OS voice-communication audio session BEFORE connecting
+          // (FR-Audio-01, SC-003).
+          await getIt<CallAudioSessionService>().configureForCall();
 
-        // useiOSBroadcastExtension routes flutter_webrtc to FlutterBroadcastScreenCapturer (socket) not FlutterRPScreenRecorder.
-        _room = Room(roomOptions: CallAudioConfig.roomOptions());
+          // useiOSBroadcastExtension routes flutter_webrtc to FlutterBroadcastScreenCapturer (socket) not FlutterRPScreenRecorder.
+          _room = Room(roomOptions: CallAudioConfig.roomOptions());
+        }
       }
 
       // Listen to peer connection events native to the LiveKit Room!
@@ -437,8 +457,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
           if (mounted) setState(() {});
         });
 
-      // Skip connect when reusing the voice call's already-connected room.
-      if (!reusing) {
+      // Skip connect when the room is already connected.
+      if (!reusing && earlyRoom == null) {
         await _room!.connect(widget.livekitUrl, widget.livekitToken);
       }
 
@@ -462,7 +482,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
           await _room!.localParticipant?.setCameraEnabled(true);
         }
         _isCameraDisabled = !cameraAllowed;
-        final micOn = micAllowed && !widget.startMuted;
+        final micOn =
+            micAllowed && !widget.startMuted && !(early?.muted ?? false);
         if (micOn) {
           await _room!.localParticipant?.setMicrophoneEnabled(true);
         }

@@ -1448,5 +1448,12 @@
   "permission_microphone": "Allow the microphone in the settings to do this.",
   "permission_camera": "Allow the camera in the settings to do this.",
   "help_mail_failed": "No email app found. Our address was copied: {email}",
-  "profile_share_text": "Chat with me on Ciro: {link}"
+  "profile_share_text": "Chat with me on Ciro: {link}",
+  "call_action_accept": "Accept",
+  "call_action_decline": "Decline",
+  "call_missed": "Missed call",
+  "call_unknown_caller": "Unknown",
+  "calls_line_busy": "They are in another call.",
+  "calls_too_many": "Too many calls. Try again in a minute.",
+  "calls_no_answer": "No answer."
 }

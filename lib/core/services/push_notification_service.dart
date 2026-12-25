@@ -20,11 +20,13 @@ import '../routing/app_router.dart'
         navigateToFuelNotification,
         navigateToReelsNotification,
         navigateToStatusReaction;
-import '../services/callkit_service.dart';
+import '../services/call_push.dart';
+import '../services/voip_push.dart';
 import '../theme/app_constants.dart';
 import '../utils/release_logging.dart';
 import 'background_delivery.dart';
 import '../../features/chat/presentation/bloc/chat_cubit.dart';
+import '../../features/video_call/presentation/bloc/call_cubit.dart';
 import '../../features/ciro_fuel/data/realtime/fuel_event_bus.dart';
 import '../../features/family_allowance/data/realtime/allowance_realtime_sync.dart';
 
@@ -32,24 +34,28 @@ import '../../features/family_allowance/data/realtime/allowance_realtime_sync.da
 /// registered, so every background push type goes through here. Runs in a
 /// SEPARATE isolate (U1 — FR-VoIP-12), so it MUST bootstrap Firebase before
 /// touching any plugin, and uses no DI.
-/// - `call`: shows the native CallKit UI directly.
+/// - `call`: rings on the phone's own call screen.
+/// - `callCancelled`: stops it.
 /// - chat message (`clientMessageId` + `chatRoomId`): acks delivered.
 @pragma('vm:entry-point')
 Future<void> firebaseBackgroundMessageHandler(RemoteMessage message) async {
   silenceLogsInRelease();
   final data = Map<String, dynamic>.from(message.data);
   final isCall = data['type'] == 'call';
+  final isCallCancelled = data['type'] == 'callCancelled';
   final isChatMessage =
       (data['clientMessageId']?.toString() ?? '').isNotEmpty &&
       (data['chatRoomId']?.toString() ?? '').isNotEmpty;
-  if (!isCall && !isChatMessage) return;
+  if (!isCall && !isCallCancelled && !isChatMessage) return;
   try {
     await Firebase.initializeApp();
   } catch (_) {
     // Already initialized in this isolate — ignore.
   }
   if (isCall) {
-    await showCallkitIncomingFromData(data);
+    await ringFromPush(data);
+  } else if (isCallCancelled) {
+    await stopRingingFromPush(data);
   } else {
     await ackDeliveredInBackground(data);
   }
@@ -73,6 +79,10 @@ class PushNotificationService {
   /// logout that runs after it still has to name this device to the server.
   String? get registeredDeviceToken => _registeredDeviceToken;
   String? _registeredDeviceToken;
+
+  /// The same for the token that lets an iPhone ring while the app is closed.
+  String? get registeredVoipToken => _registeredVoipToken;
+  String? _registeredVoipToken;
 
   /// What the user can switch off one by one in the settings of Android. The
   /// server names one of these in each notification.
@@ -164,10 +174,16 @@ class PushNotificationService {
     _localeOverride = languageCode == 'ar' ? 'ar' : 'en';
     final token = _lastToken;
     if (token != null) await _registerToken(token);
+    final voipToken = _registeredVoipToken;
+    if (token != null && voipToken != null) await _registerVoipToken(voipToken);
   }
 
   Future<void> init() async {
     await _initLocalNotifications();
+
+    // Before the question about notifications: calls ring without them.
+    VoipPush.onToken((token) => _registerVoipToken(token).ignore());
+    _registerCurrentVoipToken().ignore();
 
     final messaging = FirebaseMessaging.instance;
 
@@ -177,9 +193,6 @@ class PushNotificationService {
       sound: true,
     );
     if (settings.authorizationStatus == AuthorizationStatus.denied) return;
-
-    final token = await messaging.getToken();
-    if (token != null) await _registerToken(token);
 
     _tokenRefreshSub = messaging.onTokenRefresh.listen(_registerToken);
     _foregroundSub = FirebaseMessaging.onMessage.listen(
@@ -194,11 +207,13 @@ class PushNotificationService {
     // messages as delivered there.
     FirebaseMessaging.onBackgroundMessage(firebaseBackgroundMessageHandler);
 
+    // Last, and allowed to fail: without internet there is no token.
     await handleInitialNotification();
+    await reregisterToken();
   }
 
-  /// Registers this device's push token again after the server deleted it.
-  /// Unlike [init] it adds no listeners.
+  /// Registers this device's push tokens, also again after the server deleted
+  /// them. Unlike [init] it adds no listeners.
   Future<void> reregisterToken() async {
     try {
       final token = await FirebaseMessaging.instance.getToken();
@@ -206,6 +221,12 @@ class PushNotificationService {
     } catch (e) {
       debugPrint('[Push] Token re-registration failed: $e');
     }
+    await _registerCurrentVoipToken();
+  }
+
+  Future<void> _registerCurrentVoipToken() async {
+    final token = await VoipPush.token();
+    if (token != null && token.isNotEmpty) await _registerVoipToken(token);
   }
 
   Future<void> dispose() async {
@@ -216,6 +237,7 @@ class PushNotificationService {
     _foregroundSub = null;
     _notificationTapSub = null;
     _lastToken = null;
+    VoipPush.onToken(null);
 
     // No `DELETE /auth/device-token` here: it removes the push tokens of all
     // the user's phones. Logout sends this phone's token in `/auth/logout`
@@ -273,11 +295,19 @@ class PushNotificationService {
     }
   }
 
-  Future<void> _registerToken(String token) async {
+  Future<void> _registerToken(String token) {
     _lastToken = token;
     _registeredDeviceToken = token;
+    return _sendToken(token, Platform.isIOS ? 'apns' : 'fcm');
+  }
+
+  Future<void> _registerVoipToken(String token) {
+    _registeredVoipToken = token;
+    return _sendToken(token, 'apns-voip');
+  }
+
+  Future<void> _sendToken(String token, String platform) async {
     try {
-      final platform = Platform.isIOS ? 'apns' : 'fcm';
       await _dioClient.dio.post(
         '/auth/device-token',
         data: {'token': token, 'platform': platform, 'locale': _currentLocale},
@@ -377,18 +407,13 @@ class PushNotificationService {
       return;
     }
 
-    // Incoming 1:1 call push — show the native UI. Idempotent on callId, so it
-    // is safe even when the socket path also fires (FR-VoIP-01, E2).
+    // The socket normally says the same. The call shows once (FR-VoIP-01, E2).
     if (type == 'call') {
-      final callId = message.data['callId'] as String?;
-      if (callId != null && callId.isNotEmpty) {
-        getIt<CallKitService>().showIncoming(
-          callId: callId,
-          callerName: message.data['callerName'] as String? ?? 'Unknown',
-          callerAvatarUrl: message.data['callerAvatarUrl'] as String?,
-          isVideo: message.data['isVideo']?.toString() == 'true',
-        );
-      }
+      getIt<CallCubit>().onCallPush(message.data);
+      return;
+    }
+    if (type == 'callCancelled') {
+      getIt<CallCubit>().onCallCancelledPush(message.data);
       return;
     }
 

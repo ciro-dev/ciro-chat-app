@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:ciro_chat_app/core/network/socket_service.dart';
+import 'package:ciro_chat_app/core/services/call_invite.dart';
 import 'package:ciro_chat_app/core/services/callkit_service.dart';
 import 'package:ciro_chat_app/features/call_history/domain/entities/call_history_record.dart';
 import 'package:ciro_chat_app/features/call_history/domain/repositories/call_history_repository.dart';
@@ -23,6 +24,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
+    registerFallbackValue(
+      CallInvite(
+        callId: '',
+        callerId: '',
+        callerName: '',
+        ringUntil: DateTime(2026),
+      ),
+    );
     registerFallbackValue(
       CallHistoryRecord(
         id: 'fallback',
@@ -110,6 +119,7 @@ void main() {
       () => socket.declineGroupCall(chatRoomId: any(named: 'chatRoomId')),
     ).thenReturn(null);
     when(() => socket.endCall()).thenReturn(null);
+    when(() => socket.isConnected).thenReturn(true);
 
     when(
       () => callKit.actions,
@@ -129,6 +139,8 @@ void main() {
         isVideo: any(named: 'isVideo'),
       ),
     ).thenAnswer((_) async {});
+    when(() => callKit.ring(any())).thenAnswer((_) async {});
+    when(() => callKit.answered(any())).thenAnswer((_) async {});
     when(() => callKit.setConnected(any())).thenAnswer((_) async {});
     when(() => callKit.endCall(any())).thenAnswer((_) async {});
     when(() => callKit.endAllCalls()).thenAnswer((_) async {});

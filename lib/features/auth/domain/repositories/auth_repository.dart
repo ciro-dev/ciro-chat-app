@@ -16,5 +16,6 @@ abstract class AuthRepository {
     required String newPhoneNumber,
     required String code,
     String? deviceToken,
+    String? voipToken,
   });
 }

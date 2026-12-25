@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:injectable/injectable.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/services/call_audio_config.dart';
 import '../../../../core/services/call_audio_session_service.dart';
@@ -201,6 +202,78 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
     } catch (e) {
       debugPrint('[LivekitRepo] setCallServiceActive($active) error: $e');
     }
+  }
+
+  EarlyCall? _early;
+
+  @override
+  void connectEarly(String wsUrl, String token) {
+    dropEarlyCall();
+    if (wsUrl.trim().isEmpty || token.trim().isEmpty) return;
+    late final EarlyCall early;
+    early = EarlyCall(
+      _openEarly(wsUrl, token, () => early.muted),
+      DateTime.now(),
+    );
+    _early = early;
+  }
+
+  Future<Room?> _openEarly(
+    String wsUrl,
+    String token,
+    bool Function() muted,
+  ) async {
+    Room? room;
+    try {
+      // Nobody can answer a question of the phone now. The call screen asks.
+      final micAllowed = await Permission.microphone.isGranted;
+      await _audioSession.configureForCall();
+      room = Room(roomOptions: CallAudioConfig.roomOptions());
+      await room.connect(wsUrl, token);
+      if (micAllowed && !muted()) {
+        await room.localParticipant?.setMicrophoneEnabled(true);
+      }
+      return room;
+    } catch (e) {
+      debugPrint('[LivekitRepo] early connection failed: $e');
+      _close(room);
+      return null;
+    }
+  }
+
+  @override
+  EarlyCall? takeEarlyCall() {
+    final early = _early;
+    _early = null;
+    return early;
+  }
+
+  @override
+  bool muteEarlyCall(bool muted) {
+    final early = _early;
+    if (early == null) return false;
+    early.muted = muted;
+    early.room.then((room) async {
+      if (muted || await Permission.microphone.isGranted) {
+        await room?.localParticipant?.setMicrophoneEnabled(!muted);
+      }
+    }).ignore();
+    return true;
+  }
+
+  @override
+  void dropEarlyCall() {
+    final early = takeEarlyCall();
+    if (early == null) return;
+    early.room.then((room) async {
+      _close(room);
+      await _audioSession.deactivate();
+    }).ignore();
+  }
+
+  void _close(Room? room) {
+    if (room == null) return;
+    room.disconnect().then((_) => room.dispose()).ignore();
   }
 
   /// T021 — Returns the screen-share video track publication for a remote participant.

@@ -164,6 +164,10 @@ class SocketService {
 
   // ── Call signaling callbacks (set by CallCubit) ───────────────────────────
   void Function(Map<String, dynamic> data)? onIncomingCall;
+
+  /// The server finished setting up a new connection. A call that rings for
+  /// this user was announced again ([onIncomingCall]) just before.
+  void Function()? onReady;
   void Function(Map<String, dynamic> data)? onCallAccepted;
   void Function(Map<String, dynamic> data)? onCallRejected;
   // The server could not start our call: `{ reason: 'user_not_found' | ... }`.
@@ -279,8 +283,43 @@ class SocketService {
       debugPrint('[SocketService] connect() called with empty token — ignored');
       return;
     }
+    // The start of the app and a call push can both ask for the connection.
+    // A second one would cut off a call that the first one just answered.
+    if (token == _token && _socket != null && (isConnected || _justOpened)) {
+      return;
+    }
     _serverDisconnectRetries = 0;
     _open(token);
+  }
+
+  String? _token;
+  DateTime? _openedAt;
+  bool get _justOpened {
+    final openedAt = _openedAt;
+    return openedAt != null &&
+        DateTime.now().difference(openedAt) < const Duration(seconds: 5);
+  }
+
+  /// Connects with the stored session: a call push can wake the app while the
+  /// socket is closed. [renew] replaces a socket that looks open but may be
+  /// dead, because the phone slept. False when nobody is logged in.
+  Future<bool> connectWithSession({bool renew = false}) async {
+    if (isConnected && !renew) return true;
+    try {
+      final token = await getIt<TokenRefreshService>().getValidAccessToken();
+      if (token == null || token.isEmpty) return false;
+      if (renew) _teardown();
+      connect(token);
+      return true;
+    } on RevocationException catch (revoked) {
+      debugPrint('[SocketService] Session revoked: $revoked');
+      globalOnUnauthorizedRedirect?.call();
+      return false;
+    } catch (e) {
+      // The session may be fine: the caller waits for the connection anyway.
+      debugPrint('[SocketService] Connecting failed: $e');
+      return true;
+    }
   }
 
   /// Reconnects with [token] when the socket should be up but is not (not
@@ -317,6 +356,8 @@ class SocketService {
     _teardown();
     _wantConnected = true;
     _connectedAt = null;
+    _token = token;
+    _openedAt = DateTime.now();
 
     final socket = IO.io(
       AppConstants.apiBaseUrl,
@@ -455,6 +496,8 @@ class SocketService {
     });
 
     // ── Call signaling events ─────────────────────────────────────────────
+    _socket?.on('connected', (_) => onReady?.call());
+
     _socket?.on('incomingCall', (data) {
       _logEvent('incomingCall', data);
       if (data == null || data is! Map) return;

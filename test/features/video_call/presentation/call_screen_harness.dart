@@ -102,7 +102,16 @@ class CallScreenHarness {
     ).thenAnswer((i) => _roomListeners.remove(i.positionalArguments.first));
     when(() => room.disconnect()).thenAnswer((_) async {});
 
-    whenListen(calls, callStates.stream, initialState: const CallIdle());
+    whenListen(
+      calls,
+      callStates.stream,
+      initialState: const CallActive(
+        livekitToken: 'token',
+        livekitUrl: 'wss://call.test',
+        contactName: 'Omar',
+        chatRoomId: 'call_me_omar',
+      ),
+    );
     when(() => calls.sideEvents).thenAnswer((_) => const Stream.empty());
 
     final t = translationRepository;

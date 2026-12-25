@@ -92,6 +92,9 @@ void main() {
     'user_not_found': 'calls_not_on_ciro',
     'target_offline': 'calls_unavailable',
     'not_a_participant': 'calls_group_unavailable',
+    'target_busy': 'calls_line_busy',
+    'too_many_calls': 'calls_too_many',
+    'no_answer': 'calls_no_answer',
     'call_error': 'calls_failed',
   };
   for (final locale in kLocales) {

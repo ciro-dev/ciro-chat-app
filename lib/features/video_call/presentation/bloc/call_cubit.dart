@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:injectable/injectable.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/network/socket_service.dart';
+import '../../../../core/services/call_invite.dart';
+import '../../../../core/services/call_push.dart' show missedCallReasons;
 import '../../../../core/services/callkit_service.dart';
 import '../../../../core/theme/app_constants.dart';
 import '../../../call_history/domain/entities/call_history_record.dart';
@@ -208,9 +211,10 @@ class CallConnecting extends CallState {
 
 /// Call ended or rejected
 class CallEnded extends CallState {
-  /// 'rejected' | 'ended' | 'missed' | 'peer_disconnected' (the server
-  /// ended a 1:1 call because the other side's socket dropped), or why the
-  /// server could not place our call: 'user_not_found' | 'target_offline' |
+  /// 'rejected' | 'ended' | 'missed' | 'no_answer' (nobody answered our call) |
+  /// 'peer_disconnected' (the server ended a 1:1 call because the other side's
+  /// socket dropped), or why the server could not place our call:
+  /// 'user_not_found' | 'target_offline' | 'target_busy' | 'too_many_calls' |
   /// 'not_a_participant' | 'call_error' (anything else).
   final String reason;
   const CallEnded({this.reason = 'ended'});
@@ -239,6 +243,40 @@ class CallCubit extends Cubit<CallState> {
 
   StreamSubscription<CallKitAction>? _callKitSub;
 
+  // ── Calls that a push can show before the server's socket is open ─────────
+
+  /// 1:1 calls to this phone that are over. The same call comes by socket, by
+  /// push and from the phone's own call screen, in any order.
+  final _over = <String>{};
+
+  /// Declined here, but maybe not heard by the server yet.
+  final _declined = <String>{};
+
+  /// The calls that the server announced on the current connection.
+  final _announced = <String>{};
+
+  /// Ends a state that waits for the server, when nothing comes.
+  Timer? _waitTimer;
+
+  /// A socket can look open although it is dead, because the phone slept.
+  static const _answerRetry = Duration(seconds: 5);
+  static const _answerTimeout = Duration(seconds: 25);
+
+  /// The server ends an unanswered call after 45 seconds.
+  static const _outgoingTimeout = Duration(seconds: 55);
+  static const _ringGrace = Duration(seconds: 5);
+
+  /// Whether the user looks at the app. If not, an answered call is connected
+  /// without its screen.
+  @visibleForTesting
+  bool Function() appOnScreen = () {
+    final state = WidgetsBinding.instance.lifecycleState;
+    // A call push starts the app on an iPhone without any screen, and then
+    // there is no state.
+    if (state == null) return defaultTargetPlatform != TargetPlatform.iOS;
+    return state == AppLifecycleState.resumed;
+  };
+
   /// One-shot signals (conflict, denial, mute) that the UI consumes via StreamSubscription.
   Stream<CallSideEvent> get sideEvents => _sideEventController.stream;
 
@@ -248,6 +286,23 @@ class CallCubit extends Cubit<CallState> {
     _bindSocketListeners();
     _bindRepoListeners();
     _bindCallKitActions();
+  }
+
+  @override
+  void onChange(Change<CallState> change) {
+    super.onChange(change);
+    final next = change.nextState;
+    if (next is CallActive) {
+      _waitTimer?.cancel();
+    } else if (next is CallIdle || next is CallEnded) {
+      _waitTimer?.cancel();
+      _repo.dropEarlyCall();
+    }
+  }
+
+  void _waitFor(Duration limit, void Function() giveUp) {
+    _waitTimer?.cancel();
+    _waitTimer = Timer(limit, giveUp);
   }
 
   // ── Call-history context + CallKit bridging (020-native-voip-callkit) ───────
@@ -260,6 +315,7 @@ class CallCubit extends Cubit<CallState> {
     required CallDirection direction,
     required CallType callType,
     required bool isGroup,
+    CallInvite? invite,
   }) {
     _ctx = _CallContext(
       callId: callId,
@@ -270,6 +326,7 @@ class CallCubit extends Cubit<CallState> {
       callType: callType,
       isGroup: isGroup,
       startedAt: DateTime.now().millisecondsSinceEpoch,
+      invite: invite,
     );
   }
 
@@ -281,6 +338,7 @@ class CallCubit extends Cubit<CallState> {
     final ctx = _ctx;
     if (ctx == null || ctx.recorded) return;
     ctx.recorded = true;
+    _over.add(ctx.callId);
     final durationSeconds =
         (outcome == CallOutcome.answered && ctx.connectedAt != null)
         ? ((DateTime.now().millisecondsSinceEpoch - ctx.connectedAt!) ~/ 1000)
@@ -300,7 +358,8 @@ class CallCubit extends Cubit<CallState> {
         durationSeconds: durationSeconds,
       ),
     );
-    _ctx = null;
+    // The next call can have started meanwhile.
+    if (identical(_ctx, ctx)) _ctx = null;
   }
 
   /// Maps native CallKit actions onto existing cubit actions (R10/C1). Both
@@ -314,13 +373,18 @@ class CallCubit extends Cubit<CallState> {
         '[CallCubit] CallKit action ${action.runtimeType} while state=${state.runtimeType}',
       );
       switch (action) {
-        case CallKitAccept():
+        case CallKitRinging(:final invite):
+          if (invite != null) _onInvite(invite, shownByPhone: true);
+          break;
+        case CallKitAccept(:final invite):
+          if (invite != null) _onInvite(invite, shownByPhone: true);
           final s = state;
           if (s is CallIncoming) {
             s.isGroupCall ? acceptGroupCall() : acceptCall();
           }
           break;
-        case CallKitDecline():
+        case CallKitDecline(:final invite):
+          if (invite != null) _onInvite(invite, shownByPhone: true);
           final s = state;
           if (s is CallIncoming) {
             s.isGroupCall ? declineGroupCall() : rejectCall();
@@ -332,6 +396,9 @@ class CallCubit extends Cubit<CallState> {
           // phone) fires this too. Sending `endCall` then would make the
           // server end the call this user's other phone just answered.
           if (s is CallIdle || s is CallEnded) break;
+          // Another call that the phone still showed. Not the one going on.
+          final callId = _ctx?.callId;
+          if (callId != null && callId != action.callId.toLowerCase()) break;
           if (s is CallActive && s.isGroupCall) {
             leaveGroupCall();
           } else {
@@ -339,11 +406,15 @@ class CallCubit extends Cubit<CallState> {
           }
           break;
         case CallKitTimeout():
-          // Native ring timed out → missed.
-          _recordHistory(CallOutcome.missed);
-          emit(const CallEnded(reason: 'missed'));
+          // Native ring timed out → missed. It can come late, from a call
+          // that was answered in the app.
+          if (state is CallIncoming &&
+              _ctx?.callId == action.callId.toLowerCase()) {
+            _missed();
+          }
           break;
         case CallKitMute(:final muted):
+          if (_repo.muteEarlyCall(muted)) break;
           // The active call screen owns the Room — forward the toggle (C1).
           _sideEventController.add(CallMuteRequested(muted));
           break;
@@ -351,44 +422,153 @@ class CallCubit extends Cubit<CallState> {
     });
   }
 
+  // ── 1:1 calls to this phone ───────────────────────────────────────────────
+
+  /// Somebody calls. The phone hears of one call up to three times: from the
+  /// socket, from a push and from its own call screen ([shownByPhone]).
+  void _onInvite(CallInvite invite, {bool shownByPhone = false}) {
+    final callId = invite.callId;
+    if (_declined.contains(callId)) {
+      // The server did not hear it the first time.
+      if (_socketService.isConnected) {
+        _socketService.rejectCall(callerId: invite.callerId);
+      }
+      if (shownByPhone) _callKit.endCall(callId);
+      return;
+    }
+    if (_ctx?.callId == callId) return;
+    final s = state;
+    if (_over.contains(callId) || s is CallActive || s is CallConnecting) {
+      if (shownByPhone) _callKit.endCall(callId);
+      return;
+    }
+    // The server rings nobody who is in a call, so what this phone still
+    // shows is over.
+    final previous = _ctx;
+    if (previous != null) {
+      _stopRinging();
+      _recordHistory(CallOutcome.missed);
+      _callKit.endCall(previous.callId);
+    }
+
+    _startContext(
+      callId: callId,
+      contactUserId: invite.callerId,
+      contactName: _nameOf(invite),
+      avatarUrl: invite.callerAvatarUrl.isEmpty ? null : invite.callerAvatarUrl,
+      direction: CallDirection.incoming,
+      callType: invite.isVideo ? CallType.video : CallType.voice,
+      isGroup: false,
+      invite: invite,
+    );
+    if (!shownByPhone) _callKit.ring(invite);
+    emit(
+      CallIncoming(
+        callerId: invite.callerId,
+        callerName: _nameOf(invite),
+        callerAvatarUrl: invite.callerAvatarUrl,
+        isVideo: invite.isVideo,
+      ),
+    );
+    _waitFor(invite.ringLeft() + _ringGrace, () {
+      if (state is CallIncoming && _ctx?.callId == callId) _missed();
+    });
+    // Only the server can tell this phone that the caller hung up.
+    if (!_socketService.isConnected) _openSocket();
+    // CallKit rings natively for 1:1 — no in-app ringtone to avoid double ring.
+  }
+
+  static String _nameOf(CallInvite invite) =>
+      invite.callerName.isEmpty ? invite.callerId : invite.callerName;
+
+  /// The call rang on this phone and is over.
+  void _missed({bool tell = false}) {
+    final invite = _ctx?.invite;
+    _stopRinging();
+    _recordHistory(CallOutcome.missed);
+    _endNativeCall();
+    if (tell && invite != null && !appOnScreen()) _callKit.showMissed(invite);
+    emit(const CallEnded(reason: 'missed'));
+  }
+
+  /// Without a session nobody can answer, so nothing may ring either.
+  Future<void> _openSocket({bool renew = false}) async {
+    final connected = await _socketService.connectWithSession(renew: renew);
+    if (connected || isClosed) return;
+    if (_ctx?.direction == CallDirection.incoming) _missed();
+  }
+
+  /// Tells the server that the user answered. If the socket is not open yet,
+  /// [_onServerReady] says it again.
+  void _sendAnswer() {
+    final ctx = _ctx;
+    if (state is! CallConnecting || ctx?.invite == null) return;
+    if (_socketService.isConnected) {
+      _socketService.acceptCall(callerId: ctx!.contactUserId);
+    } else {
+      _openSocket();
+    }
+  }
+
+  /// A new connection stands. The server announces a call that still rings
+  /// just before, so another one is over.
+  void _onServerReady() {
+    final ctx = _ctx;
+    if (ctx?.invite == null) return;
+    if (state is CallConnecting) {
+      // It answers with the call, or that the call is over.
+      _sendAnswer();
+    } else if (state is CallIncoming && !_announced.contains(ctx!.callId)) {
+      _missed(tell: true);
+    }
+  }
+
+  /// A call push that came while the app is open.
+  void onCallPush(Map<String, dynamic> data) {
+    final invite = CallInvite.fromData(data);
+    if (invite != null) _onInvite(invite);
+  }
+
+  /// The push that a call is over. The socket normally said it already.
+  void onCallCancelledPush(Map<String, dynamic> data) =>
+      _socketService.onCallEnded?.call(data);
+
+  /// Takes over the calls that the phone shows by itself: a push rang while
+  /// the app was closed, and the user may have answered already. Removes what
+  /// is left of older calls.
+  Future<void> syncNativeCalls() async {
+    _declined.addAll(await _callKit.takeDeclined());
+    final calls = await _callKit.activeCalls();
+    if (isClosed) return;
+    if (_declined.isNotEmpty && !_socketService.isConnected) {
+      _socketService.connectWithSession().ignore();
+    }
+    if (state is! CallIdle && state is! CallEnded) return;
+    final live = calls
+        .where(
+          (c) => !_over.contains(c.callId) && !_declined.contains(c.callId),
+        )
+        .lastOrNull;
+    if (live == null) {
+      await _callKit.endAllCalls();
+      return;
+    }
+    _onInvite(live, shownByPhone: true);
+    if (live.accepted) acceptCall();
+  }
+
   // ── Socket listener binding ───────────────────────────────────────────────
 
   void _bindSocketListeners() {
+    _socketService.addReconnectListener(_announced.clear);
+    _socketService.onReady = _onServerReady;
+
     // Remote is calling us
-    _socketService.onIncomingCall = (data) async {
-      final callerId = data['callerId'] as String? ?? '';
-      final callerName = data['callerName'] as String? ?? 'Unknown';
-      final callerAvatarUrl = data['callerAvatarUrl'] as String? ?? '';
-      final isVideo = data['isVideo'] == true;
-
-      // 1:1 incoming → native CallKit UI (FR-VoIP-01/02). The backend may pass a
-      // shared callId for cross-device correlation; otherwise generate one.
-      final callId = data['callId'] as String? ?? _uuid.v4();
-      _startContext(
-        callId: callId,
-        contactUserId: callerId,
-        contactName: callerName,
-        avatarUrl: callerAvatarUrl.isEmpty ? null : callerAvatarUrl,
-        direction: CallDirection.incoming,
-        callType: isVideo ? CallType.video : CallType.voice,
-        isGroup: false,
-      );
-      _callKit.showIncoming(
-        callId: callId,
-        callerName: callerName,
-        callerAvatarUrl: callerAvatarUrl.isEmpty ? null : callerAvatarUrl,
-        isVideo: isVideo,
-      );
-
-      emit(
-        CallIncoming(
-          callerId: callerId,
-          callerName: callerName,
-          callerAvatarUrl: callerAvatarUrl,
-          isVideo: isVideo,
-        ),
-      );
-      // CallKit rings natively for 1:1 — no in-app ringtone to avoid double ring.
+    _socketService.onIncomingCall = (data) {
+      final invite = CallInvite.fromData({'callId': _uuid.v4(), ...data});
+      if (invite == null) return;
+      _announced.add(invite.callId);
+      _onInvite(invite);
     };
 
     // Multi-device dedup (C2 — FR-VoIP-15): the call was answered/declined on
@@ -418,6 +598,9 @@ class CallCubit extends Cubit<CallState> {
         _endNativeCall();
         return;
       }
+
+      // A repeated answer: this call already runs.
+      if (s is CallActive && !s.isGroupCall) return;
 
       _stopRinging();
 
@@ -495,6 +678,12 @@ class CallCubit extends Cubit<CallState> {
           chatRoomId: data['roomName'] as String? ?? '',
         ),
       );
+      if (s is! CallOutgoing && !appOnScreen()) {
+        _repo.connectEarly(
+          data['livekitUrl'] as String? ?? AppConstants.liveKitWsUrl,
+          data['livekitToken'] as String? ?? '',
+        );
+      }
       // 1:1 connected → start the system call session so audio survives
       // backgrounding (FR-VoIP-03) and Recents duration begins (US2).
       _markConnected();
@@ -522,6 +711,8 @@ class CallCubit extends Cubit<CallState> {
           reason: switch (reason) {
             'user_not_found' ||
             'target_offline' ||
+            'target_busy' ||
+            'too_many_calls' ||
             'not_a_participant' => reason as String,
             _ => 'call_error',
           },
@@ -540,9 +731,22 @@ class CallCubit extends Cubit<CallState> {
       // Another of this user's phones answered or declined (B7). Stop ringing
       // quietly: no "call ended" screen and no missed-call entry.
       final reason = data['reason'];
+      final callId = data['callId']?.toString();
+      if (callId != null) {
+        final ctx = _ctx;
+        if (ctx?.callId != callId) {
+          // The phone may show it, or a late push may still announce it.
+          _over.add(callId);
+          EndedCalls.add(callId).ignore();
+          if (ctx == null) _callKit.endCall(callId);
+          // The caller's own id of a call is not the server's.
+          if (s is! CallOutgoing) return;
+        }
+      }
       if (reason == 'answered_elsewhere' || reason == 'declined_elsewhere') {
         if (s is CallActive) return;
         _stopRinging();
+        if (callId != null) _over.add(callId);
         _ctx?.recorded = true;
         _ctx = null;
         _endNativeCall();
@@ -552,6 +756,10 @@ class CallCubit extends Cubit<CallState> {
       // Only relevant to 1:1 calls; group teardown is driven by participantLeft.
       if (s is CallActive && s.isGroupCall) return;
       if (s is CallIdle || s is CallEnded) return;
+      if (_ctx?.invite != null && s is! CallActive) {
+        _missed(tell: missedCallReasons.contains(reason));
+        return;
+      }
       _stopRinging();
       final ctx = _ctx;
       _recordHistory(
@@ -560,9 +768,10 @@ class CallCubit extends Cubit<CallState> {
       _endNativeCall();
       emit(
         CallEnded(
-          reason: data['reason'] == 'peer_disconnected'
-              ? 'peer_disconnected'
-              : 'ended',
+          reason: switch (reason) {
+            'peer_disconnected' || 'no_answer' => reason as String,
+            _ => 'ended',
+          },
         ),
       );
     };
@@ -718,8 +927,19 @@ class CallCubit extends Cubit<CallState> {
       ),
     );
 
+    _waitFor(_outgoingTimeout, () {
+      if (state is! CallOutgoing || _ctx?.callId != callId) return;
+      _stopRinging();
+      _recordHistory(CallOutcome.missed);
+      _endNativeCall();
+      _socketService.endCall();
+      emit(const CallEnded(reason: 'no_answer'));
+    });
+
     // CRITICAL: Play dialing sound continuously in a LOOP
     Future.delayed(Duration.zero, () {
+      // The call can be refused before the sound starts.
+      if (state is! CallOutgoing) return;
       _audioPlayer.play(
         android: AndroidSounds.ringtone,
         ios: IosSounds.electronic,
@@ -734,10 +954,24 @@ class CallCubit extends Cubit<CallState> {
     final s = state;
     if (s is! CallIncoming) return;
     _stopRinging();
-    _socketService.acceptCall(callerId: s.callerId);
+    final ctx = _ctx;
+    final invite = ctx?.invite;
+    if (invite != null) _callKit.answered(invite);
 
     // Transition to connecting state until server broadcasts callAccepted with tokens
     emit(CallConnecting(contactName: s.callerName, isVideo: s.isVideo));
+    _sendAnswer();
+    bool waiting() => state is CallConnecting && identical(_ctx, ctx);
+    _waitFor(_answerRetry, () {
+      if (!waiting()) return;
+      _openSocket(renew: true);
+      _waitFor(_answerTimeout - _answerRetry, () {
+        if (!waiting()) return;
+        _recordHistory(CallOutcome.missed);
+        _endNativeCall();
+        emit(const CallEnded(reason: 'call_error'));
+      });
+    });
   }
 
   /// Receiver taps Decline → emits rejectCall
@@ -745,9 +979,19 @@ class CallCubit extends Cubit<CallState> {
     final s = state;
     if (s is! CallIncoming) return;
     _stopRinging();
+    final callId = _ctx?.callId;
+    if (callId != null) {
+      _declined.add(callId);
+      EndedCalls.add(callId).ignore();
+    }
     _recordHistory(CallOutcome.declined); // incoming declined locally
     _endNativeCall();
-    _socketService.rejectCall(callerId: s.callerId);
+    if (_socketService.isConnected) {
+      _socketService.rejectCall(callerId: s.callerId);
+    } else {
+      // The server announces the call again, and [_onInvite] declines it.
+      _socketService.connectWithSession().ignore();
+    }
     emit(const CallEnded(reason: 'rejected'));
   }
 
@@ -801,6 +1045,8 @@ class CallCubit extends Cubit<CallState> {
     // §V-A logout teardown / FR-VoIP-13: never leave a ghost native call.
     await _callKit.endAllCalls();
     _ctx = null;
+    _over.clear();
+    _declined.clear();
     emit(const CallIdle());
   }
 
@@ -1064,6 +1310,7 @@ class CallCubit extends Cubit<CallState> {
 
   @override
   Future<void> close() {
+    _waitTimer?.cancel();
     _stopRinging();
     _callKitSub?.cancel();
     _sideEventController.close();
@@ -1082,6 +1329,9 @@ class _CallContext {
   final CallType callType;
   final bool isGroup;
   final int startedAt;
+
+  /// Set for a 1:1 call to this phone.
+  final CallInvite? invite;
   int? connectedAt;
   bool recorded = false;
 
@@ -1094,5 +1344,6 @@ class _CallContext {
     required this.callType,
     required this.isGroup,
     required this.startedAt,
+    this.invite,
   });
 }
