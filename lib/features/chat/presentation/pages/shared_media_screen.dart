@@ -1,10 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_typography.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/message.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:ciro_chat_app/features/chat/presentation/widgets/media_gallery_viewer.dart';
+import 'package:ciro_chat_app/features/chat/presentation/widgets/shared_media_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -141,11 +141,8 @@ class _MediaGrid extends StatelessWidget {
       ),
       itemCount: messages.length,
       itemBuilder: (context, index) {
-        final msg = messages[index];
-        final url = msg.resolvedFileUrl;
-        final isVideo = msg.type == MessageType.video;
-
-        return GestureDetector(
+        return SharedMediaThumbnail(
+          message: messages[index],
           onTap: () {
             Navigator.push(
               context,
@@ -157,28 +154,6 @@ class _MediaGrid extends StatelessWidget {
               ),
             );
           },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => Container(color: Colors.grey[200]),
-                errorWidget: (_, __, ___) => Container(
-                  color: Colors.grey[300],
-                  child: const Icon(Icons.broken_image),
-                ),
-              ),
-              if (isVideo)
-                const Center(
-                  child: Icon(
-                    Icons.play_circle_fill,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                ),
-            ],
-          ),
         );
       },
     );

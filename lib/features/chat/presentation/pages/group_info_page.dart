@@ -1,6 +1,6 @@
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -12,7 +12,12 @@ import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_typography.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_target.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/report_sheet.dart';
+import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.dart';
 import '../widgets/group_participant_tile.dart';
+import '../widgets/shared_media_preview.dart';
 
 class GroupInfoPage extends StatefulWidget {
   final ChatSession chatData;
@@ -82,6 +87,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
+        titleTextStyle: AppTypography.subtitle1,
+        contentTextStyle: AppTypography.body2,
         title: const Text('Remove Participant'),
         content: Text(
           'Are you sure you want to remove $phoneNumber from the group?',
@@ -122,6 +129,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
+        titleTextStyle: AppTypography.subtitle1,
+        contentTextStyle: AppTypography.body2,
         title: const Text('Leave Group'),
         content: Text(body),
         actions: [
@@ -152,11 +161,16 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
+        titleTextStyle: AppTypography.subtitle1,
         title: const Text('Edit Group Name'),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Group Name'),
+          style: AppTypography.body1,
+          decoration: InputDecoration(
+            hintText: 'Group Name',
+            hintStyle: AppTypography.body1.copyWith(color: AppColors.textHint),
+          ),
         ),
         actions: [
           TextButton(
@@ -201,9 +215,9 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
             backgroundColor: AppColors.background,
             elevation: 0,
             centerTitle: true,
-            title: const Text(
-              'Group information',
-              style: TextStyle(
+            title: Text(
+              'chat.group_info'.tr(),
+              style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -231,13 +245,13 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                 children: [
                   _buildHeader(currentChatData),
                   SizedBox(height: 24.resH),
-                  _buildActionButtons(),
+                  _buildActionButtons(currentChatData, isAdmin),
                   SizedBox(height: 16.resH),
-                  _buildDescriptionTile(currentChatData),
-                  SizedBox(height: 16.resH),
-                  _buildMediaSection(),
-                  SizedBox(height: 16.resH),
-                  _buildSettingsSection(),
+                  if (currentChatData.description.isNotEmpty) ...[
+                    _buildDescriptionTile(currentChatData),
+                    SizedBox(height: 16.resH),
+                  ],
+                  SharedMediaPreview(roomId: widget.chatData.id),
                   SizedBox(height: 16.resH),
                   _buildMembersSection(currentChatData, isAdmin),
                   SizedBox(height: 16.resH),
@@ -327,40 +341,74 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
     );
   }
 
-  Widget _buildActionButtons() {
+  Widget _buildActionButtons(ChatSession chat, bool isAdmin) {
+    void call({required bool isVideo}) => context
+        .read<CallCubit>()
+        .startGroupCall(chatRoomId: chat.id, isVideo: isVideo);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildActionButton(Icons.search, 'Search'),
-        _buildActionButton(Icons.person_add_alt, 'Add'),
-        _buildActionButton(Icons.videocam, 'Video call'),
-        _buildActionButton(Icons.call, 'Voice call'),
+        _buildActionButton(
+          Icons.search,
+          'chat.search',
+          () => Navigator.pop(context, 'search'),
+        ),
+        if (isAdmin)
+          _buildActionButton(
+            Icons.person_add_alt,
+            'chat.add_member',
+            () => _showAddParticipants(chat),
+          ),
+        _buildActionButton(
+          Icons.videocam,
+          'chat.video_call',
+          () => call(isVideo: true),
+        ),
+        _buildActionButton(
+          Icons.call,
+          'chat.voice_call',
+          () => call(isVideo: false),
+        ),
       ],
     );
   }
 
-  Widget _buildActionButton(IconData icon, String label) {
+  Widget _buildActionButton(
+    IconData icon,
+    String labelKey,
+    VoidCallback onTap,
+  ) {
     return Expanded(
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 4.resW),
-        padding: EdgeInsets.symmetric(vertical: 12.resH),
-        decoration: BoxDecoration(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4.resW),
+        child: Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12.resR),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppColors.primary, size: 28.resR),
-            SizedBox(height: 8.resH),
-            Text(
-              label,
-              style: TextStyle(fontSize: 12.resH, color: AppColors.textPrimary),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 12.resH),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: AppColors.primary, size: 28.resR),
+                  SizedBox(height: 8.resH),
+                  Text(
+                    labelKey.tr(),
+                    style: TextStyle(
+                      fontSize: 12.resH,
+                      color: AppColors.textPrimary,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -378,149 +426,33 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            chat.description.isEmpty
-                ? 'Add group description'
-                : chat.description,
-            style: TextStyle(
-              color: chat.description.isEmpty
-                  ? AppColors.primary
-                  : AppColors.textPrimary,
-              fontSize: 14.resH,
-            ),
+            chat.description,
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 14.resH),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildMediaSection() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(16.resW),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12.resR),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Media, links and documents',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 14.resH,
-                ),
-              ),
-              Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
-          ),
-          SizedBox(height: 16.resH),
-          Text(
-            'No media found',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 14.resH),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingsSection() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12.resR),
-      ),
-      child: Column(
-        children: [
-          _buildSettingsTile(
-            Icons.star_border,
-            'Starred Messages',
-            trailing: const Icon(
-              Icons.chevron_right,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          _buildSettingsTile(
-            Icons.notifications_none,
-            'mute notifications',
-            trailing: CupertinoSwitch(
-              value: false,
-              onChanged: (v) {},
-              activeColor: AppColors.primary,
-            ),
-          ),
-          _buildSettingsTile(
-            Icons.palette_outlined,
-            'Chat feature',
-            trailing: const Icon(
-              Icons.chevron_right,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          _buildSettingsTile(
-            Icons.download_outlined,
-            'Save in pictures',
-            trailing: const Icon(
-              Icons.chevron_right,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          _buildSettingsTile(
-            Icons.lock_outline,
-            'Chat lock',
-            trailing: CupertinoSwitch(
-              value: false,
-              onChanged: (v) {},
-              activeColor: AppColors.primary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingsTile(
-    IconData icon,
-    String title, {
-    required Widget trailing,
-  }) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.textSecondary),
-      title: Text(title, style: TextStyle(color: AppColors.textPrimary)),
-      trailing: trailing,
-      dense: true,
-      visualDensity: VisualDensity.compact,
     );
   }
 
   Widget _buildMembersSection(ChatSession chat, bool isAdmin) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12.resR),
-      ),
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(12.resR),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          Padding(
+          Container(
+            alignment: AlignmentDirectional.centerStart,
             padding: EdgeInsets.all(16.resW),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${chat.participants.length} member${chat.participants.length > 1 ? 's' : ''}',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14.resH,
-                  ),
-                ),
-                Icon(Icons.search, color: AppColors.textSecondary),
-              ],
+            child: Text(
+              '${chat.participants.length} member${chat.participants.length > 1 ? 's' : ''}',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 14.resH,
+              ),
             ),
           ),
-          if (isAdmin) ...[
+          if (isAdmin)
             ListTile(
               leading: CircleAvatar(
                 backgroundColor: Colors.transparent,
@@ -537,22 +469,6 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
               dense: true,
               onTap: () => _showAddParticipants(chat),
             ),
-            ListTile(
-              leading: CircleAvatar(
-                backgroundColor: Colors.transparent,
-                child: Icon(
-                  Icons.qr_code_2,
-                  color: AppColors.textSecondary,
-                  size: 28,
-                ),
-              ),
-              title: Text(
-                'Invite via link or QR code',
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-              dense: true,
-            ),
-          ],
           ...chat.participants.map((phone) {
             return GroupParticipantTile(
               phoneNumber: phone,
@@ -569,37 +485,24 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   }
 
   Widget _buildDangerZone(ChatSession chat) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.resR),
-      ),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12.resR),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          _buildDangerTile(Icons.info_outline, 'Delete chat content'),
-          _buildDangerTile(Icons.person_off_outlined, 'Block user'),
-          _buildDangerTile(Icons.flag_outlined, 'Report'),
-          ListTile(
-            leading: Icon(Icons.delete_outline, color: AppColors.error),
-            title: Text(
-              'Leave group',
-              style: TextStyle(color: AppColors.error),
-            ),
-            dense: true,
-            visualDensity: VisualDensity.compact,
+          DangerTile(
+            icon: Icons.flag_outlined,
+            label: 'moderation.report_group'.tr(),
+            onTap: () => showReportSheet(context, ReportTarget.group(chat.id)),
+          ),
+          DangerTile(
+            icon: Icons.logout,
+            label: 'chat.leave_group'.tr(),
             onTap: () => _leaveGroup(chat),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildDangerTile(IconData icon, String title) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.error),
-      title: Text(title, style: TextStyle(color: AppColors.error)),
-      dense: true,
-      visualDensity: VisualDensity.compact,
     );
   }
 }
@@ -684,7 +587,12 @@ class _AddParticipantsSheetState extends State<_AddParticipantsSheet> {
                     .toList();
 
                 if (contacts.isEmpty) {
-                  return const Center(child: Text('No new contacts to add'));
+                  return Center(
+                    child: Text(
+                      'No new contacts to add',
+                      style: AppTypography.body2,
+                    ),
+                  );
                 }
 
                 return ListView.builder(
@@ -702,8 +610,11 @@ class _AddParticipantsSheetState extends State<_AddParticipantsSheet> {
                           style: const TextStyle(color: AppColors.primary),
                         ),
                       ),
-                      title: Text(contact.name),
-                      subtitle: Text(contact.phoneNumber),
+                      title: Text(contact.name, style: AppTypography.body1),
+                      subtitle: Text(
+                        contact.phoneNumber,
+                        style: AppTypography.caption,
+                      ),
                       trailing: Checkbox(
                         value: isSelected,
                         onChanged: (_) => _toggleSelection(contact.phoneNumber),
