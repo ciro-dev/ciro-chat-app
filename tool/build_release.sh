@@ -5,9 +5,10 @@
 #   tool/build_release.sh ios              the archive for App Store Connect
 #   tool/build_release.sh android --check  only the checks, no build
 #
-# Checks first what must never reach a store: a test server, and a secret in
-# `.env` (that file is packed inside the app, where anyone can read it). It
-# passes no --dart-define, so ENABLE_DEV_TOOLS and DEV_ADMIN_API_KEY stay off.
+# Checks first what must never reach a store: a test server, a secret in `.env`
+# (that file is packed inside the app, where anyone can read it), and an Android
+# app signed with the debug key. How to make the key: docs/release.md.
+# It passes no --dart-define, so ENABLE_DEV_TOOLS and DEV_ADMIN_API_KEY stay off.
 #
 # Keep the folder build/symbols of every published version: without it nobody
 # can read a crash report of that version.
@@ -49,6 +50,21 @@ else
   fi
   [[ "$(setting LIVEKIT_WS_URL)" == wss://* ]] ||
     problem "LIVEKIT_WS_URL in .env must start with wss://."
+fi
+
+# ── Android upload key ───────────────────────────────────────────────────────
+if [[ "$platform" == android ]]; then
+  key_setting() { sed -nE "s/^[[:space:]]*$1[[:space:]]*[=:][[:space:]]*//p" android/key.properties | tail -1 | tr -d '\r'; }
+  if [[ ! -f android/key.properties ]]; then
+    problem "android/key.properties is missing, so the app would be signed with the debug key. See docs/release.md."
+  else
+    for key in storeFile storePassword keyAlias keyPassword; do
+      [[ -n "$(key_setting $key)" ]] || problem "android/key.properties has no $key."
+    done
+    store="$(key_setting storeFile)"
+    [[ "$store" == /* ]] || store="android/$store"
+    [[ -f "$store" ]] || problem "The key file named in android/key.properties does not exist."
+  fi
 fi
 
 if ((${#problems[@]})); then
