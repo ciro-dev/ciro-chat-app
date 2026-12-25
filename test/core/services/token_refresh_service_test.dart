@@ -357,4 +357,37 @@ void main() {
       },
     );
   });
+
+  group('TokenRefreshService — the login changes during a refresh', () {
+    test('a sign-out is final: the new tokens are not saved', () {
+      fakeAsync((async) {
+        String? stored = 'old-refresh';
+        when(() => authLocal.getRefreshToken()).thenAnswer((_) async => stored);
+        final adapter = _StubAdapter((_) async {
+          stored = null;
+          return _jsonResponse(200, {
+            'accessToken': 'new-access',
+            'refreshToken': 'new-refresh',
+          });
+        });
+        dio.httpClientAdapter = adapter;
+
+        Object? error;
+        buildService().refreshTokens().catchError((Object e) {
+          error = e;
+          return '';
+        });
+        async.elapse(const Duration(seconds: 5));
+
+        expect(error, isA<RevocationException>());
+        expect(adapter.callCount, 1);
+        verifyNever(
+          () => authLocal.saveTokens(
+            accessToken: any(named: 'accessToken'),
+            refreshToken: any(named: 'refreshToken'),
+          ),
+        );
+      });
+    });
+  });
 }

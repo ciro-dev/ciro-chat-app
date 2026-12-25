@@ -62,6 +62,7 @@ import '../../features/profile/presentation/pages/delete_account_page.dart';
 import '../../features/profile/presentation/pages/verify_new_phone_number_screen.dart';
 import '../../features/profile/presentation/pages/help_feedback_screen.dart';
 import '../di/injection.dart';
+import '../network/socket_service.dart';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -483,7 +484,9 @@ final GoRouter appRouter = GoRouter(
     FlutterNativeSplash.remove();
 
     final authState = getIt<AuthCubit>().state;
-    if (authState is Authenticated) {
+    // Without a connection every page would wait for an answer that does not
+    // come. The chats are stored on the phone.
+    if (authState is Authenticated && getIt<SocketService>().isConnected) {
       await context.read<ChatCubit>().hydrateRooms();
     }
     return authRedirect(authState, state.uri);

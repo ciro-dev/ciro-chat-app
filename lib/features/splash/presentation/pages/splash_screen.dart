@@ -37,13 +37,17 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack));
     _ctrl.forward();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final authFuture = context.read<AuthCubit>().verifyAuthStatus();
-
-      final isAuth = await authFuture;
+      final waited = Stopwatch()..start();
+      final isAuth = await context.read<AuthCubit>().verifyAuthStatus();
 
       if (!mounted) return;
       if (isAuth) {
-        await context.read<ChatCubit>().hydrateRooms();
+        // What is left of the 5 seconds. The home page shows the stored chats,
+        // and the new ones when they come.
+        await context.read<ChatCubit>().hydrateRooms().timeout(
+          AuthCubit.startLimit - waited.elapsed,
+          onTimeout: () {},
+        );
         if (mounted) context.go(widget.linkTarget ?? AppRouterName.home);
       } else {
         context.go(withLinkTarget(AppRouterName.auth, widget.linkTarget));

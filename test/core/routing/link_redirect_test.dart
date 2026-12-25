@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/error/failures.dart';
@@ -213,6 +215,7 @@ void main() {
       WidgetTester tester, {
       required bool loggedIn,
       String? linkTarget,
+      Future<void> Function()? loadChats,
     }) async {
       final auth = _Auth();
       whenListen(
@@ -227,7 +230,9 @@ void main() {
         const Stream<ChatState>.empty(),
         initialState: ChatInitial(),
       );
-      when(chat.hydrateRooms).thenAnswer((_) async {});
+      when(
+        chat.hydrateRooms,
+      ).thenAnswer((_) => loadChats?.call() ?? Future.value());
       final router = GoRouter(
         initialLocation: withLinkTarget(AppRouterName.splash, linkTarget),
         routes: [
@@ -263,6 +268,20 @@ void main() {
 
     testWidgets('goes home without a link', (tester) async {
       await open(tester, loggedIn: true);
+      expect(find.text('at /home for null'), findsOneWidget);
+    });
+
+    // P18.
+    testWidgets('goes home after 5 seconds when no chats come', (tester) async {
+      await open(
+        tester,
+        loggedIn: true,
+        loadChats: () => Completer<void>().future,
+      );
+      expect(find.text('at /home for null'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       expect(find.text('at /home for null'), findsOneWidget);
     });
 

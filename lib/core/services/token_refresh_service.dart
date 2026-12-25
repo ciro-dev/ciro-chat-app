@@ -20,7 +20,14 @@ class TokenRefreshService {
   Completer<String>? _refreshCompleter;
 
   TokenRefreshService(this._authLocal)
-    : refreshDio = Dio(BaseOptions(baseUrl: AppConstants.apiBaseUrl));
+    : refreshDio = Dio(
+        // No receive timeout: the server accepts a refresh token once, so an
+        // answer that we stop waiting for would end the login.
+        BaseOptions(
+          baseUrl: AppConstants.apiBaseUrl,
+          connectTimeout: const Duration(seconds: 10),
+        ),
+      );
 
   @visibleForTesting
   TokenRefreshService.forTesting(this._authLocal, this.refreshDio);
@@ -170,6 +177,11 @@ class TokenRefreshService {
       );
     }
 
+    // The user signed out, or in again, while the request ran: saving would
+    // bring the old login back.
+    if (await _authLocal.getRefreshToken() != refreshToken) {
+      throw StateError('The login changed during the refresh');
+    }
     await _authLocal.saveTokens(
       accessToken: newAccess,
       refreshToken: newRefresh,

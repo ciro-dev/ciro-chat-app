@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
@@ -26,8 +26,6 @@ import '../../../reels/presentation/bloc/reels_interaction_cubit.dart';
 import '../../../../core/network/socket_service.dart';
 import '../../../../core/services/notification_action_service.dart';
 import '../../../../core/services/watch_session_service.dart';
-import '../../../../core/network/dio_client.dart'
-    show globalOnUnauthorizedRedirect;
 import '../../../../core/di/injection.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/services/token_refresh_service.dart';
@@ -43,6 +41,11 @@ class AuthCubit extends Cubit<AuthState> {
   AuthCubit(this._repository, this._localDataSource, this._fuelLocalDataSource)
     : super(const AuthInitial());
 
+  /// The longest wait for the network at the start. Without internet the token
+  /// refresh goes on until it succeeds, and the chats on this phone can be read
+  /// meanwhile.
+  static const startLimit = Duration(seconds: 5);
+
   Future<bool> verifyAuthStatus() async {
     emit(const AuthLoading());
 
@@ -54,30 +57,55 @@ class AuthCubit extends Cubit<AuthState> {
       if (isAuthenticated) {
         // Proactively refresh the access token if it is close to expiry so the
         // socket connects with a fresh JWT and avoids an immediate reconnect cycle.
-        await _proactiveTokenRefreshIfNeeded();
-
-        final freshToken = await _localDataSource.getAccessToken() ?? '';
-        if (freshToken.isNotEmpty) {
-          getIt<SocketService>().connect(freshToken);
-          debugPrint('[AuthCubit] Socket connected on app start');
-
-          getIt<ChatCubit>().silentSyncContacts().ignore();
-          getIt<PushNotificationService>().init().ignore();
-          getIt<ProfileCubit>().load().ignore();
-          getIt<MapCubit>().refreshSession().ignore();
-          _startMoneyFeatures();
+        final refresh = _proactiveTokenRefreshIfNeeded();
+        var slow = false;
+        final signedIn = await refresh.timeout(
+          startLimit,
+          onTimeout: () => slow = true,
+        );
+        if (!signedIn) {
+          await logOut();
+          return;
         }
+        if (!slow) await _startSession();
         emit(const Authenticated());
-        return true;
+        if (slow) _startSessionAfter(refresh).ignore();
       } else {
         getIt<SocketService>().disconnect();
         emit(const Unauthenticated());
-        return false;
       }
     });
 
-    if (state is AuthError) return false;
     return state is Authenticated;
+  }
+
+  /// Connects and loads everything that needs a valid access token.
+  Future<void> _startSession({bool connect = true}) async {
+    final token = await _localDataSource.getAccessToken() ?? '';
+    if (token.isEmpty) return;
+    if (connect) {
+      getIt<SocketService>().connect(token);
+      debugPrint('[AuthCubit] Socket connected on app start');
+    }
+
+    getIt<ChatCubit>().silentSyncContacts().ignore();
+    getIt<PushNotificationService>().init().ignore();
+    getIt<ProfileCubit>().load().ignore();
+    getIt<MapCubit>().refreshSession().ignore();
+    _startMoneyFeatures();
+  }
+
+  /// The rest of the start, when the app opened before [refresh] was done.
+  Future<void> _startSessionAfter(Future<bool> refresh) async {
+    final signedIn = await refresh;
+    // The user signed out meanwhile.
+    if (state is! Authenticated) return;
+    if (!signedIn) return logOut();
+    // In the background no socket may start: main.dart opens it on return.
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    await _startSession(
+      connect: lifecycle == null || lifecycle == AppLifecycleState.resumed,
+    );
   }
 
   /// The current user's display name. `Authenticated.userData` is only ever
@@ -117,22 +145,23 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  /// Refreshes the access token if it expires within 5 minutes.
-  Future<void> _proactiveTokenRefreshIfNeeded() async {
+  /// Refreshes the access token if it expires within 5 minutes. False when the
+  /// server ended this login.
+  Future<bool> _proactiveTokenRefreshIfNeeded() async {
     try {
       final accessToken = await _localDataSource.getAccessToken() ?? '';
-      if (accessToken.isEmpty) return;
+      if (accessToken.isEmpty) return true;
 
       final payload = _decodeJwtPayload(accessToken);
       final exp = payload['exp'] as int?;
-      if (exp == null) return;
+      if (exp == null) return true;
 
       final expiresAt = DateTime.fromMillisecondsSinceEpoch(
         exp * 1000,
         isUtc: true,
       );
       final remaining = expiresAt.difference(DateTime.now().toUtc());
-      if (remaining > const Duration(minutes: 5)) return;
+      if (remaining > const Duration(minutes: 5)) return true;
 
       debugPrint(
         '[AuthCubit] Access token expires in ${remaining.inSeconds}s — proactive refresh',
@@ -142,13 +171,13 @@ class AuthCubit extends Cubit<AuthState> {
       debugPrint('[AuthCubit] Proactive token refresh successful');
     } on RevocationException catch (revoked) {
       debugPrint('[AuthCubit] Proactive refresh detected revocation: $revoked');
-      // Full V-A teardown runs inside globalOnUnauthorizedRedirect → logOut().
-      globalOnUnauthorizedRedirect?.call();
+      return false;
     } catch (e) {
       // Non-fatal: the next real request will trigger another refresh via
       // DioClient. Do NOT delete tokens here.
       debugPrint('[AuthCubit] Proactive token refresh failed (non-fatal): $e');
     }
+    return true;
   }
 
   Future<void> submitPhoneNumber(String phone) async {

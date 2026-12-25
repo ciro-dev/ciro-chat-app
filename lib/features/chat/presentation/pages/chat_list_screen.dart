@@ -45,7 +45,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
         'ChatListScreen: isHydrationComplete: ${context.read<ChatCubit>().isHydrationComplete}',
       );
       if (mounted && !context.read<ChatCubit>().isHydrationComplete) {
-        context.read<ChatCubit>().hydrateRooms();
+        // Rebuilds: a list without chats waits for the end of the loading.
+        context.read<ChatCubit>().hydrateRooms().then((_) {
+          if (mounted) setState(() {});
+        });
       }
     });
   }
