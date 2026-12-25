@@ -8,6 +8,7 @@ import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/network/dio_client.dart'
     show globalOnUnauthorizedRedirect;
 import 'package:ciro_chat_app/core/network/socket_events.dart';
+import 'package:ciro_chat_app/core/network/socket_log.dart';
 import 'package:ciro_chat_app/core/error/revocation_exception.dart';
 import 'package:ciro_chat_app/core/services/token_refresh_service.dart';
 
@@ -303,6 +304,9 @@ class SocketService {
     });
   }
 
+  void _logEvent(String event, Object? data) =>
+      debugPrint(describeSocketEvent(event, data));
+
   void _open(String token) {
     // Tear down any previous socket cleanly before creating a new one.
     // This prevents duplicate listeners if connect() is called more than once
@@ -372,7 +376,7 @@ class SocketService {
     // session replaced). Stop all reconnects before logging out, so nothing
     // retries with the dead tokens.
     _socket?.on(SocketEvents.sessionRevoked, (data) {
-      debugPrint('[SocketService] Session revoked by server: $data');
+      _logEvent('sessionRevoked', data);
       _wantConnected = false;
       _serverDisconnectRetryTimer?.cancel();
       _serverDisconnectRetryTimer = null;
@@ -401,7 +405,7 @@ class SocketService {
 
     // RECIPIENT device acknowledged receipt: sent → delivered (2 grey ticks)
     _socket?.on('messageDelivered', (data) {
-      debugPrint('[SocketService] Message delivered: $data');
+      _logEvent('messageDelivered', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final ids = map['clientMessageIds'] as List<dynamic>?;
@@ -411,7 +415,7 @@ class SocketService {
 
     // RECIPIENT read the message: delivered → read (2 blue ticks)
     _socket?.on('messageRead', (data) {
-      debugPrint('[SocketService] Message read: $data');
+      _logEvent('messageRead', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final ids = map['clientMessageIds'] as List<dynamic>?;
@@ -449,39 +453,39 @@ class SocketService {
 
     // ── Call signaling events ─────────────────────────────────────────────
     _socket?.on('incomingCall', (data) {
-      debugPrint('[CALL] incomingCall: $data');
+      _logEvent('incomingCall', data);
       if (data == null || data is! Map) return;
       onIncomingCall?.call(Map<String, dynamic>.from(data));
     });
 
     _socket?.on('callAccepted', (data) {
-      debugPrint('[CALL] callAccepted: $data');
+      _logEvent('callAccepted', data);
       if (data == null || data is! Map) return;
       onCallAccepted?.call(Map<String, dynamic>.from(data));
     });
 
     _socket?.on('callRejected', (data) {
-      debugPrint('[CALL] callRejected: $data');
+      _logEvent('callRejected', data);
       if (data == null || data is! Map) return;
       onCallRejected?.call(Map<String, dynamic>.from(data));
     });
 
     _socket?.on('callError', (data) {
-      debugPrint('[CALL] callError: $data');
+      _logEvent('callError', data);
       onCallError?.call(
         data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{},
       );
     });
 
     _socket?.on('callEnded', (data) {
-      debugPrint('[CALL] callEnded: $data');
+      _logEvent('callEnded', data);
       onCallEnded?.call(
         data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{},
       );
     });
 
     _socket?.on('callHandledElsewhere', (data) {
-      debugPrint('[CALL] callHandledElsewhere: $data');
+      _logEvent('callHandledElsewhere', data);
       if (data == null || data is! Map) return;
       onCallHandledElsewhere?.call(Map<String, dynamic>.from(data));
     });
@@ -500,42 +504,42 @@ class SocketService {
 
     // ── Status events ─────────────────────────────────────────────────────
     _socket?.on('statusReceived', (data) {
-      debugPrint('[STATUS] statusReceived: $data');
+      _logEvent('statusReceived', data);
       if (data == null || data is! Map) return;
       onStatusReceived?.call(Map<String, dynamic>.from(data));
     });
 
     // SERVER confirmed status storage: pending → synced (mirrors messageSent ACK)
     _socket?.on('statusUploaded', (data) {
-      debugPrint('[STATUS] statusUploaded: $data');
+      _logEvent('statusUploaded', data);
       if (data == null || data is! Map) return;
       onStatusUploaded?.call(Map<String, dynamic>.from(data));
     });
 
     // Someone viewed one of our statuses
     _socket?.on('statusViewerAdded', (data) {
-      debugPrint('[STATUS] statusViewerAdded: $data');
+      _logEvent('statusViewerAdded', data);
       if (data == null || data is! Map) return;
       onStatusViewerAdded?.call(Map<String, dynamic>.from(data));
     });
 
     // Someone reacted to one of our statuses
     _socket?.on('statusReacted', (data) {
-      debugPrint('[STATUS] statusReacted: $data');
+      _logEvent('statusReacted', data);
       if (data == null || data is! Map) return;
       onStatusReacted?.call(Map<String, dynamic>.from(data));
     });
 
     // ── FR-022: Message deletion ──────────────────────────────────────────
     _socket?.on('messageDeleted', (data) {
-      debugPrint('[DELETE] messageDeleted: $data');
+      _logEvent('messageDeleted', data);
       if (data == null || data is! Map) return;
       final clientMsgId = data['clientMessageId']?.toString() ?? '';
       if (clientMsgId.isNotEmpty) onMessageDeleted?.call(clientMsgId);
     });
 
     _socket?.on(SocketEvents.messageDeleteFailed, (data) {
-      debugPrint('[DELETE] messageDeleteFailed: $data');
+      _logEvent('messageDeleteFailed', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final clientMsgId = map['clientMessageId']?.toString() ?? '';
@@ -572,28 +576,28 @@ class SocketService {
 
     // ── Group call signaling events ───────────────────────────────────────
     _socket?.on('incomingGroupCall', (data) {
-      debugPrint('[GROUP CALL] incomingGroupCall: $data');
+      _logEvent('incomingGroupCall', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       onIncomingGroupCall?.call(map);
     });
 
     _socket?.on('groupCallParticipantJoined', (data) {
-      debugPrint('[GROUP CALL] participantJoined: $data');
+      _logEvent('groupCallParticipantJoined', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       onGroupCallParticipantJoined?.call(map);
     });
 
     _socket?.on('groupCallParticipantLeft', (data) {
-      debugPrint('[GROUP CALL] participantLeft: $data');
+      _logEvent('groupCallParticipantLeft', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       onGroupCallParticipantLeft?.call(map);
     });
 
     _socket?.on('groupCallRecordingStateChanged', (data) {
-      debugPrint('[GROUP CALL] recordingStateChanged: $data');
+      _logEvent('groupCallRecordingStateChanged', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       onGroupCallRecordingStateChanged?.call(map);
@@ -601,34 +605,34 @@ class SocketService {
 
     // FR-038: broadcast on call start + replayed on socket reconnect
     _socket?.on('groupCallActive', (data) {
-      debugPrint('[GROUP CALL] groupCallActive: $data');
+      _logEvent('groupCallActive', data);
       if (data == null || data is! Map) return;
       onGroupCallActive?.call(Map<String, dynamic>.from(data));
     });
 
     // FR-038: broadcast when last participant leaves
     _socket?.on('groupCallEnded', (data) {
-      debugPrint('[GROUP CALL] groupCallEnded: $data');
+      _logEvent('groupCallEnded', data);
       if (data == null || data is! Map) return;
       onGroupCallEnded?.call(Map<String, dynamic>.from(data));
     });
 
     // ── Group/room metadata updates ───────────────────────────────────────────
     _socket?.on('chatRoomUpdated', (data) {
-      debugPrint('[SocketService] chatRoomUpdated: $data');
+      _logEvent('chatRoomUpdated', data);
       if (data == null || data is! Map) return;
       onChatRoomUpdated?.call(Map<String, dynamic>.from(data));
     });
 
     _socket?.on('newChatRoom', (data) {
-      debugPrint('[SocketService] newChatRoom: $data');
+      _logEvent('newChatRoom', data);
       if (data == null || data is! Map) return;
       onNewChatRoom?.call(Map<String, dynamic>.from(data));
     });
 
     // ── Screen share events (T007) ────────────────────────────────────────
     _socket?.on('screenShareStateChanged', (data) {
-      debugPrint('[SCREEN SHARE] screenShareStateChanged: $data');
+      _logEvent('screenShareStateChanged', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final chatRoomId = map['chatRoomId']?.toString() ?? '';
@@ -647,7 +651,7 @@ class SocketService {
     });
 
     _socket?.on('screenShareAccepted', (data) {
-      debugPrint('[SCREEN SHARE] screenShareAccepted: $data');
+      _logEvent('screenShareAccepted', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final chatRoomId = map['chatRoomId']?.toString() ?? '';
@@ -656,7 +660,7 @@ class SocketService {
     });
 
     _socket?.on('screenShareRejected', (data) {
-      debugPrint('[SCREEN SHARE] screenShareRejected: $data');
+      _logEvent('screenShareRejected', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final chatRoomId = map['chatRoomId']?.toString() ?? '';
@@ -706,7 +710,7 @@ class SocketService {
 
     // ── Translation events ────────────────────────────────────────────────
     _socket?.on(SocketEvents.translationSubscribed, (data) {
-      debugPrint('[TRANSLATION] subscribed: $data');
+      _logEvent('translation:subscribed', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       if ('${map['speakerId'] ?? ''}'.isEmpty) return;
@@ -714,7 +718,7 @@ class SocketService {
     });
 
     _socket?.on(SocketEvents.translationUnsubscribed, (data) {
-      debugPrint('[TRANSLATION] unsubscribed: $data');
+      _logEvent('translation:unsubscribed', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final speakerId = map['speakerId']?.toString() ?? '';
@@ -723,7 +727,7 @@ class SocketService {
     });
 
     _socket?.on(SocketEvents.translationDenied, (data) {
-      debugPrint('[TRANSLATION] denied: $data');
+      _logEvent('translation:denied', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final speakerId = map['speakerId']?.toString() ?? '';
@@ -733,7 +737,7 @@ class SocketService {
     });
 
     _socket?.on(SocketEvents.translationUnavailable, (data) {
-      debugPrint('[TRANSLATION] unavailable: $data');
+      _logEvent('translation_unavailable', data);
       if (data == null || data is! Map) return;
       final map = Map<String, dynamic>.from(data);
       final speakerId = map['speakerId']?.toString() ?? '';
@@ -744,7 +748,7 @@ class SocketService {
     });
 
     _socket?.on(SocketEvents.creditsLow, (data) {
-      debugPrint('[TRANSLATION] credits_low: $data');
+      _logEvent('credits_low', data);
       if (data is! Map) return;
       final speakerId = data['speakerId']?.toString() ?? '';
       final remaining = data['remainingSeconds'];
@@ -753,7 +757,7 @@ class SocketService {
     });
 
     _socket?.on(SocketEvents.creditsExhausted, (data) {
-      debugPrint('[TRANSLATION] credits_exhausted: $data');
+      _logEvent('credits_exhausted', data);
       if (data is! Map) return;
       final speakerId = data['speakerId']?.toString() ?? '';
       if (speakerId.isEmpty) return;
@@ -828,7 +832,7 @@ class SocketService {
 
   /// Step 1 — Caller initiates call
   void requestCall({required String targetUserId, bool isVideo = true}) {
-    debugPrint('[CALL] requestCall: $targetUserId');
+    debugPrint('[CALL] requestCall');
     _socket?.emit('requestCall', {
       'targetUserId': targetUserId,
       'isVideo': isVideo,

@@ -252,7 +252,7 @@ class TranslationCubit extends Cubit<TranslationState> {
     }
 
     debugPrint(
-      '[TranslationCubit] ACCEPTED — speakerId="$speakerId" type=${caption.type} text="${caption.text}"',
+      '[TranslationCubit] ACCEPTED — speakerId="$speakerId" type=${caption.type}',
     );
     _lastApplied[speakerId] = _SegmentTracker(
       caption.segmentId,

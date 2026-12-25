@@ -41,12 +41,9 @@ class TranslationDataChannelDataSource {
       );
       if (event.topic != 'translation') return;
 
-      String rawText = '';
       Object? decoded;
       try {
-        rawText = utf8.decode(event.data);
-        debugPrint('[TranslationDSrc] Raw JSON: $rawText');
-        decoded = jsonDecode(rawText);
+        decoded = jsonDecode(utf8.decode(event.data));
       } catch (e) {
         debugPrint('[TranslationDSrc] Failed to decode packet: $e');
         return;
@@ -59,16 +56,13 @@ class TranslationDataChannelDataSource {
 
       final model = CaptionModel.fromJson(Map<String, dynamic>.from(decoded));
       if (model == null) {
-        debugPrint(
-          '[TranslationDSrc] Dropped malformed caption — raw: $rawText',
-        );
+        debugPrint('[TranslationDSrc] Dropped malformed caption');
         return;
       }
 
       debugPrint(
         '[TranslationDSrc] Parsed caption → speakerId=${model.speakerId}'
-        ' type=${model.type} targetLanguage=${model.targetLanguage}'
-        ' text="${model.text}"',
+        ' type=${model.type} targetLanguage=${model.targetLanguage}',
       );
       controller.add(model.toEntity());
     });

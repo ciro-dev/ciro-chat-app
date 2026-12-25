@@ -1076,9 +1076,6 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
         'contacts',
         orderBy: 'name COLLATE NOCASE ASC',
       );
-      debugPrint(
-        'contacts: ${maps.map((e) => ChatSession.fromMap(e)).toList()}',
-      );
       yield maps.map((e) => ChatSession.fromMap(e)).toList();
     } else {
       yield <ChatSession>[];

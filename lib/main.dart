@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:media_kit/media_kit.dart';
 import 'core/di/injection.dart';
+import 'core/utils/release_logging.dart';
 import 'core/utils/secure_storage_config.dart';
 import 'core/network/socket_service.dart';
 import 'core/services/background_delivery.dart';
@@ -31,6 +32,7 @@ import 'package:ciro_chat_app/features/profile/presentation/bloc/profile_cubit.d
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 void main() async {
+  silenceLogsInRelease();
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   MediaKit.ensureInitialized();

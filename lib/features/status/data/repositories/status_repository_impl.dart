@@ -19,6 +19,7 @@ import 'package:ciro_chat_app/features/status/domain/entities/status_reaction.da
 import 'package:ciro_chat_app/features/status/domain/entities/status_viewer.dart';
 import 'package:ciro_chat_app/features/status/domain/repositories/status_repository.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -187,7 +188,7 @@ class StatusRepositoryImpl implements StatusRepository {
               reactions: rawReactions,
             );
           } catch (e) {
-            print("status getMyStatuses error: $e");
+            debugPrint('[StatusRepository] getMyStatuses: $e');
             return status;
           }
         }),

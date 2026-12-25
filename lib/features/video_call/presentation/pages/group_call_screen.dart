@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide ConnectionState;
@@ -148,10 +147,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
   // Live translation captions (015-live-translation-captions)
   late final TranslationCubit _translationCubit;
   StreamSubscription<TranslationSideEvent>? _translationSub;
-  // Temporary global data-channel tap — confirms the Room is receiving ANY
-  // LiveKit data packets before the datasource's topic filter runs.
-  // room.events.listen() returns CancelListenFunc, not StreamSubscription.
-  CancelListenFunc? _rawDataDebugSub;
 
   @override
   void initState() {
@@ -317,15 +312,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
       debugPrint(
         '[GroupCallScreen] attachRoom done — TranslationCubit is now listening for captions.',
       );
-      _rawDataDebugSub = _room!.events.listen((event) {
-        if (event is DataReceivedEvent) {
-          debugPrint(
-            '[LiveKit RAW] topic: "${event.topic}",'
-            ' bytes: ${event.data.length},'
-            ' payload: ${utf8.decode(event.data)}',
-          );
-        }
-      });
       getIt<VideoCallRepository>().setExternalRoom(_room!);
       // Keep the WebRTC connection alive when the screen locks (Android).
       getIt<VideoCallRepository>().setCallServiceActive(true);
@@ -380,7 +366,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
     _routeSub?.cancel();
     _translationSub?.cancel();
     _roomEventsListener?.dispose();
-    _rawDataDebugSub?.call();
     _room?.removeListener(_onRoomUpdate);
     // Keep the room + translation alive when handing off to the minimized window.
     if (!_isMinimizing) {

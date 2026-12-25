@@ -21,6 +21,7 @@ import '../routing/app_router.dart'
         navigateToReelsNotification,
         navigateToStatusReaction;
 import '../services/callkit_service.dart';
+import '../utils/release_logging.dart';
 import 'background_delivery.dart';
 import '../../features/chat/presentation/bloc/chat_cubit.dart';
 import '../../features/ciro_fuel/data/realtime/fuel_event_bus.dart';
@@ -34,6 +35,7 @@ import '../../features/family_allowance/data/realtime/allowance_realtime_sync.da
 /// - chat message (`clientMessageId` + `chatRoomId`): acks delivered.
 @pragma('vm:entry-point')
 Future<void> firebaseBackgroundMessageHandler(RemoteMessage message) async {
+  silenceLogsInRelease();
   final data = Map<String, dynamic>.from(message.data);
   final isCall = data['type'] == 'call';
   final isChatMessage =
