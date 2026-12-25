@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/network/socket_service.dart';
@@ -63,16 +65,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ? AppBar(
               backgroundColor: Colors.white,
               elevation: 0,
-              titleSpacing: 0, // Shift the entire logo to the left
-              title: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                // Three buttons leave little room on a narrow phone.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ChatListAppBar(),
-                ),
+              toolbarHeight: 60,
+              centerTitle: false, // iOS centers the title by default
+              titleSpacing: 16.resW, // Lines up with the search row below
+              // Three buttons leave little room on a narrow phone.
+              title: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ChatListAppBar(),
               ),
+              actionsPadding: EdgeInsetsDirectional.only(end: 16.resW),
               actions: const [ChatsTopBarActions()],
             )
           : null,
@@ -369,9 +370,11 @@ class ChatsTopBarActions extends StatelessWidget {
     context.locale; // Subscribe to locale changes
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: 10,
       children: [
         _TopBarButton(
           icon: Icons.translate_rounded,
+          iconSize: 22, // Its glyph fills more of the box than the others
           label: 'talk_translate.title'.tr(),
           onTap: () => context.push(AppRouterName.talkTranslate),
         ),
@@ -386,7 +389,6 @@ class ChatsTopBarActions extends StatelessWidget {
           label: 'chats_new'.tr(),
           onTap: () => context.push(AppRouterName.contacts),
         ),
-        const SizedBox(width: 6),
       ],
     );
   }
@@ -397,26 +399,29 @@ class _TopBarButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.iconSize = 26,
   });
 
   final IconData icon;
+  final double iconSize;
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(end: 10),
-    child: IconButton(
-      onPressed: onTap,
-      tooltip: label,
-      iconSize: 24,
-      style: IconButton.styleFrom(
-        fixedSize: const Size.square(44),
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
-      ),
-      icon: Icon(icon),
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onTap,
+    tooltip: label,
+    iconSize: iconSize,
+    style: IconButton.styleFrom(
+      fixedSize: const Size.square(34),
+      padding: EdgeInsets.zero,
+      // The default adds invisible space around the circle, which widens the
+      // gap between buttons.
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: AppColors.primaryDark,
+      foregroundColor: Colors.white,
     ),
+    icon: Icon(icon),
   );
 }
 
@@ -428,58 +433,66 @@ class ChatListAppBar extends StatelessWidget {
     context.locale; // Subscribe to locale changes
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
+      // The bubbles stay left of the text in Arabic too.
+      textDirection: ui.TextDirection.ltr,
       children: [
         // ── Bubble icon — left side of logo ─────────────────────────────
-        Image.asset(
-          AppLogo.assetPath,
-          width: 80,
-          height: 80,
-          fit: BoxFit.contain,
-        ),
-        // ── CIRO / CONNECT stacked text — right side of logo ─────────────
-        Transform.translate(
-          offset: Offset(-12.resW, 0), // Shift left
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'ciro',
-                style: AppTypography.logoMark.copyWith(
-                  fontFamily: 'GeometrySoftPro',
-                  fontSize: 34,
-                  height: 1.1,
-                  letterSpacing: 1,
-                  color: const Color(0xFF111111),
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                'CONNECT',
-                style: AppTypography.logoTagline.copyWith(
-                  fontSize: 8,
-                  height: 1.1,
-                  letterSpacing: 2.5,
-                  color: AppColors.primary,
-                ),
-              ),
-              // ── "Connecting..." subtle status below branding ────────────
-              ValueListenableBuilder<bool>(
-                valueListenable: getIt<SocketService>().isConnectedNotifier,
-                builder: (context, isConnected, _) {
-                  if (isConnected) return const SizedBox.shrink();
-                  return Text(
-                    'status_connecting'.tr(),
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
-                      fontSize: 8,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  );
-                },
-              ),
-            ],
+        // The bubbles fill the middle 60% of the image; the rest is empty.
+        ClipRect(
+          child: Align(
+            widthFactor: 0.6,
+            heightFactor: 0.6,
+            child: Image.asset(
+              AppLogo.assetPath,
+              width: 72,
+              height: 72,
+              fit: BoxFit.contain,
+            ),
           ),
+        ),
+        const SizedBox(width: 14),
+        // ── CIRO / CONNECT stacked text — right side of logo ─────────────
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          textDirection: ui.TextDirection.ltr,
+          children: [
+            Text(
+              'ciro',
+              style: AppTypography.logoMark.copyWith(
+                fontFamily: 'GeometrySoftPro',
+                fontSize: 34,
+                height: 1.1,
+                letterSpacing: 1,
+                color: const Color(0xFF111111),
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              'CONNECT',
+              style: AppTypography.logoTagline.copyWith(
+                fontSize: 8,
+                height: 1.1,
+                letterSpacing: 2.5,
+                color: AppColors.primary,
+              ),
+            ),
+            // ── "Connecting..." subtle status below branding ────────────
+            ValueListenableBuilder<bool>(
+              valueListenable: getIt<SocketService>().isConnectedNotifier,
+              builder: (context, isConnected, _) {
+                if (isConnected) return const SizedBox.shrink();
+                return Text(
+                  'status_connecting'.tr(),
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.textSecondary,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w500,
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ],
     );

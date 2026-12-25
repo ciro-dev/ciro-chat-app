@@ -131,8 +131,16 @@ class ChatCubit extends Cubit<ChatState> {
   Stream<List<ChatSession>> get recentChatsStream =>
       _localDataSource.watchRecentChats();
 
+  /// Synced contacts without the signed-in user. People often save their own
+  /// number, and the server refuses a chat with yourself.
   Stream<List<ChatSession>> get watchLocalContacts =>
-      _localDataSource.watchContacts();
+      _localDataSource.watchContacts().asyncMap((contacts) async {
+        // currentUserId is empty after reset() until the socket reconnects.
+        final myId = currentUserId.isNotEmpty
+            ? currentUserId
+            : await _authLocalDataSource.getUserId() ?? '';
+        return contacts.where((c) => c.id != myId).toList();
+      });
 
   // ── Initialisation ──────────────────────────────────────────────────────────
 

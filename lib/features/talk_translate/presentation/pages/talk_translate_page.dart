@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -182,21 +181,22 @@ class _Conversation extends StatelessWidget {
 class _Start extends StatelessWidget {
   const _Start();
 
-  static const _bubbles = '''
-<svg viewBox="0 0 172 112" xmlns="http://www.w3.org/2000/svg">
-<path d="M52 4a48 48 0 1 1-27 87L4 104l6-28A48 48 0 0 1 52 4z" fill="#CFE8C4"/>
-<path d="M120 4a48 48 0 1 0 27 87l21 13-6-28A48 48 0 0 0 120 4z" fill="#C3DCF1" fill-opacity="0.85"/>
-<circle cx="50" cy="52" r="7" fill="#FFFFFF"/>
-<circle cx="86" cy="52" r="7" fill="#FFFFFF"/>
-<circle cx="122" cy="52" r="7" fill="#FFFFFF"/>
-</svg>''';
-
   @override
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
       child: Column(
         children: [
-          SvgPicture.string(_bubbles, width: 172, height: 112),
+          // The logo, faded toward white. `cover` cuts the empty space above and
+          // below the bubbles.
+          Image.asset(
+            'assets/icons/logo.png',
+            width: 172,
+            height: 112,
+            fit: BoxFit.cover,
+            color: Colors.white.withValues(alpha: 0.72),
+            colorBlendMode: BlendMode.srcATop,
+            excludeFromSemantics: true,
+          ),
           const SizedBox(height: 20),
           Text(
             'talk_translate.start_title'.tr(),
