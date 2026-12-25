@@ -156,6 +156,10 @@
   "map_updated_minutes": "تم التحديث منذ {} دقيقة",
   "map_updated_hours": "تم التحديث منذ {} ساعة",
   "map_updated_days": "تم التحديث منذ {} يوم",
+  "map_sharing": {
+    "notification_title": "تتم مشاركة موقعك",
+    "notification_body": "يمكن لجهات اتصالك رؤيتك على الخريطة. افتح Ciro للإيقاف."
+  },
   "map_ghost_mode": "وضع التخفي",
   "map_ghost_mode_on": "أنت مخفي عن الخريطة",
   "map_ghost_mode_off": "تتم مشاركة موقعك",

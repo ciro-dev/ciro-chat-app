@@ -1,19 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:injectable/injectable.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 /// Wraps `geolocator` permission + position capture (FR-007), broadcasting
 /// on significant movement (50m) OR a 30s heartbeat while sharing — R4.
 ///
-/// Location sharing is meant to keep working while the app is backgrounded
-/// (not just foregrounded), so [start] always requests "Always"/background
-/// authorization and configures a real Android foreground service (visible,
-/// persistent notification — required by the OS for background location) /
-/// iOS background location updates, rather than the plain foreground-only
-/// position stream used elsewhere (e.g. one-shot `locateMe`).
+/// Sharing keeps working while the app is in the background with the "while
+/// using the app" permission only, because it always starts on the screen:
+/// Android runs a foreground service of type location with a notification that
+/// stays, iPhone uses the background mode `location` and shows the location
+/// indicator. The app never asks for "Always".
 @LazySingleton()
 class MapLocationService {
   StreamSubscription<Position>? _positionSub;
@@ -31,9 +30,7 @@ class MapLocationService {
   }
 
   /// Requests foreground permission; returns `true` if granted (FR-007).
-  /// Does not capture/send any coordinate until this resolves true. This is
-  /// the foreground-only tier — fine for a one-shot fix (`locateMe`), but
-  /// [start] additionally escalates to background ("Always") permission.
+  /// Does not capture/send any coordinate until this resolves true.
   Future<bool> requestPermission() async {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
@@ -41,15 +38,6 @@ class MapLocationService {
     }
     return permission == LocationPermission.always ||
         permission == LocationPermission.whileInUse;
-  }
-
-  /// Escalates to background ("Always") location authorization, required on
-  /// both platforms for [start]'s position stream to keep delivering once
-  /// the app is backgrounded. Must be called after foreground permission is
-  /// already granted — Android/iOS both reject requesting both tiers at once.
-  Future<bool> requestBackgroundPermission() async {
-    final status = await Permission.locationAlways.request();
-    return status.isGranted;
   }
 
   Future<Position?> getCurrentPosition() async {
@@ -64,7 +52,8 @@ class MapLocationService {
   /// Starts broadcasting position via [onPosition] on significant movement
   /// or the heartbeat interval, whichever first (FR-006) — and keeps doing
   /// so while the app is backgrounded (not killed), via a foreground service
-  /// on Android and background location updates on iOS.
+  /// on Android and background location updates on iOS. Call it only while the
+  /// app is on the screen: neither system lets it start from the background.
   Future<void> start(
     void Function(double longitude, double latitude) onPosition,
   ) async {
@@ -89,26 +78,23 @@ class MapLocationService {
   }
 
   LocationSettings _backgroundCapableSettings() {
-    if (Platform.isAndroid) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: _distanceFilterMeters,
         // Required by Android for any location work to continue once the
         // app is backgrounded — shows the persistent notification the OS
         // mandates for an active foreground service.
-        foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: 'Sharing your location',
-          notificationText: 'Ciro is sharing your live location with contacts.',
-          notificationIcon: AndroidResource(
-            name: 'ic_launcher',
-            defType: 'mipmap',
-          ),
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: 'map_sharing.notification_title'.tr(),
+          notificationText: 'map_sharing.notification_body'.tr(),
+          notificationIcon: const AndroidResource(name: 'ic_notification'),
           setOngoing: true,
           enableWakeLock: true,
         ),
       );
     }
-    if (Platform.isIOS) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
       return AppleSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: _distanceFilterMeters,

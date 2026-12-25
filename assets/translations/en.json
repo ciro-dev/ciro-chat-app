@@ -156,6 +156,10 @@
   "map_updated_minutes": "Updated {} min ago",
   "map_updated_hours": "Updated {} h ago",
   "map_updated_days": "Updated {} d ago",
+  "map_sharing": {
+    "notification_title": "Sharing your location",
+    "notification_body": "Your contacts can see you on the map. Open Ciro to stop."
+  },
   "map_ghost_mode": "Ghost Mode",
   "map_ghost_mode_on": "You're hidden from the map",
   "map_ghost_mode_off": "Sharing your location",

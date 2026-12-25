@@ -358,13 +358,6 @@ class MapCubit extends Cubit<MapState> {
     emit(state.copyWith(permissionGranted: granted));
     if (!granted) return;
 
-    // Best-effort escalation to background ("Always") permission so sharing
-    // survives the app being backgrounded. Awaited (not fire-and-forget) so
-    // the foreground-service/background-updates config below sees the final
-    // permission state. If denied, sharing still starts and works fine in
-    // the foreground — it just won't continue once backgrounded.
-    await _locationService.requestBackgroundPermission();
-
     final position = await _locationService.getCurrentPosition();
     if (position != null) {
       emit(

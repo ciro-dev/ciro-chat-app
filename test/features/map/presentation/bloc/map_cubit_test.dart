@@ -124,9 +124,6 @@ void main() {
     when(() => mockRepository.dispose()).thenReturn(null);
     when(() => mockLocationService.dispose()).thenReturn(null);
     when(() => mockLocationService.stop()).thenAnswer((_) async {});
-    when(
-      () => mockLocationService.requestBackgroundPermission(),
-    ).thenAnswer((_) async => true);
 
     // The icon factory always resolves synchronously to the default marker
     // bitmap and never invokes onResolved, so tests never depend on real
