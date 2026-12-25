@@ -215,10 +215,8 @@ AppConstants.apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: '...')
 
 - All HTTP clients (`DioClient`, `SocketService`, isolated `refreshDio`) **must** read from `AppConstants.apiBaseUrl`.
 - **DO NOT** hardcode any base URL string anywhere else.
-- The default value (ngrok URL) is for local development only; production sets `API_URL` at build time.
-
-### ngrok header
-All Dio instances must include `'ngrok-skip-browser-warning': 'true'` in headers to bypass ngrok's interception screen, which causes CORS errors.
+- `API_URL` comes from `.env`, which is packed inside the app: a test address is for local development only, and a secret never goes into this file.
+- `tool/build_release.sh` makes the builds for the stores. It refuses a test address and settings it does not know.
 
 ---
 

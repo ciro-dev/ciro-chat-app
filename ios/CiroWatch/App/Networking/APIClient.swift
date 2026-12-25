@@ -165,7 +165,6 @@ nonisolated final class APIClient: Sendable {
 
     static func applyCommonHeaders(_ request: inout URLRequest) {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("true", forHTTPHeaderField: "ngrok-skip-browser-warning")
     }
 }
 

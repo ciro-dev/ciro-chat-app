@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'app_colors.dart';
@@ -67,9 +68,11 @@ class AppConstants {
     'FUEL_HD_DASHBOARD',
   );
 
-  static const String devAdminApiKey = String.fromEnvironment(
-    'DEV_ADMIN_API_KEY',
-  );
+  /// Admin key of a test server, for the allowance simulator. Always empty in
+  /// a release build: anyone can read the strings inside a published app.
+  static const String devAdminApiKey = kReleaseMode
+      ? ''
+      : String.fromEnvironment('DEV_ADMIN_API_KEY');
 
   // ── Spacing ───────────────────────────────────────────────────────────────
 
