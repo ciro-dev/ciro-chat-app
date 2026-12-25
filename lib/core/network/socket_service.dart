@@ -224,6 +224,9 @@ class SocketService {
   /// FR-022: Fired when someone deletes a message for everyone.
   void Function(String clientMessageId)? onMessageDeleted;
 
+  /// The server refused a message for good; see [SocketEvents.messageFailed].
+  void Function(String clientMessageId)? onMessageFailed;
+
   /// FR-022: the server refused our "delete for everyone" (e.g. past the
   /// delete window). Sent to the sender only.
   void Function(String clientMessageId, String reason)? onMessageDeleteFailed;
@@ -536,6 +539,13 @@ class SocketService {
       if (data == null || data is! Map) return;
       final clientMsgId = data['clientMessageId']?.toString() ?? '';
       if (clientMsgId.isNotEmpty) onMessageDeleted?.call(clientMsgId);
+    });
+
+    _socket?.on(SocketEvents.messageFailed, (data) {
+      _logEvent('messageFailed', data);
+      if (data is! Map) return;
+      final clientMsgId = data['clientMessageId']?.toString() ?? '';
+      if (clientMsgId.isNotEmpty) onMessageFailed?.call(clientMsgId);
     });
 
     _socket?.on(SocketEvents.messageDeleteFailed, (data) {

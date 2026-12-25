@@ -147,23 +147,6 @@ String _mediaPreview(MessageType type) {
   }
 }
 
-/// Returns an integer rank for monotonic status promotion (FR-019).
-/// Higher rank = more "advanced" status. Updates are only allowed forward.
-int _statusRank(MessageStatus status) {
-  switch (status) {
-    case MessageStatus.pending:
-      return 0;
-    case MessageStatus.sent:
-      return 1;
-    case MessageStatus.delivered:
-      return 2;
-    case MessageStatus.read:
-      return 3;
-    case MessageStatus.error:
-      return -1;
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 
 @LazySingleton(as: ChatLocalDataSource)
@@ -737,10 +720,10 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
         (e) => e.name == currentStatusStr,
         orElse: () => MessageStatus.pending,
       );
-      if (_statusRank(status) <= _statusRank(currentStatus)) {
+      if (!currentStatus.canBecome(status)) {
         debugPrint(
-          '[LocalData] Status guard: rejecting ${status.name} (rank ${_statusRank(status)}) '
-          '— current is ${currentStatus.name} (rank ${_statusRank(currentStatus)})',
+          '[LocalData] Status guard: rejecting ${status.name} '
+          '— current is ${currentStatus.name}',
         );
         return;
       }

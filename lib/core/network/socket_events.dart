@@ -1,6 +1,10 @@
 class SocketEvents {
   // Listen events
   static const String messageSent = 'messageSent';
+
+  /// The server refused a message for good: `{clientMessageId, chatRoomId,
+  /// reason}`. Sending it again gets the same answer.
+  static const String messageFailed = 'messageFailed';
   static const String messageDelivered = 'messageDelivered';
   static const String messageRead = 'messageRead';
   static const String receiveMessage = 'receiveMessage';

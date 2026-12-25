@@ -2,7 +2,21 @@ import 'dart:convert';
 import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import 'package:equatable/equatable.dart';
 
-enum MessageStatus { pending, sent, delivered, read, error }
+enum MessageStatus {
+  pending,
+  sent,
+  delivered,
+  read,
+  error;
+
+  /// Whether a message with this status may get [next]. A status only moves
+  /// forward (FR-019). A message that is not sent yet can also fail, and a
+  /// failed one can be sent again.
+  bool canBecome(MessageStatus next) => switch (next) {
+    error => this == pending,
+    _ => this == error || next.index > index,
+  };
+}
 
 enum MessageType {
   text,

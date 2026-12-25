@@ -68,8 +68,11 @@ class ChatCubit extends Cubit<ChatState> {
   String currentUserPhone = '';
   bool isHydrationComplete = false;
   final _uuid = const Uuid();
-  // Block state is owned by ChatState (ChatBlockUpdated / ChatRoomActive.blockedUserIds).
-  // Do NOT add mutable block fields here — emit() is the single source of truth.
+
+  /// Who the user has blocked, as the server last said. Kept here because most
+  /// states do not carry it: a page opened later would think nobody is blocked
+  /// and offer no way to unblock. Change it only with [_setBlocked].
+  List<String> _blockedUserIds = const [];
 
   // FR-018: Pagination state for infinite scroll.
   static const int _pageSize = 30;
@@ -170,14 +173,6 @@ class ChatCubit extends Cubit<ChatState> {
     await _localDataSource.clearOnlineStatuses();
 
     _socketService.addUserStatusListener(_onUserStatusChanged);
-    // Fetch block list — emit into state; no mutable field.
-    final blockListResult = await _chatRepository.getBlockList();
-    blockListResult.fold(
-      (f) => debugPrint('[ChatCubit] Failed to fetch block list: ${f.message}'),
-      (list) {
-        if (list.isNotEmpty) emit(ChatBlockUpdated(list));
-      },
-    );
 
     // ── Sender-side status promotions ─────────────────────────────────────────
 
@@ -220,10 +215,17 @@ class ChatCubit extends Cubit<ChatState> {
       debugPrint(
         '[ChatCubit] Socket reconnected — triggering REST status sync + pending replay + missed-message recovery',
       );
+      _loadBlockList().ignore();
       syncStatusesFromRest().ignore();
       syncPendingMessages().ignore();
       _syncMissedMessages().ignore();
     });
+
+    // The server refused our message for good (a block, or no longer in the
+    // chat). As `error` it is not sent again on the next reconnect.
+    _socketService.onMessageFailed = (clientMessageId) {
+      handleMessageStatusUpdate(clientMessageId, MessageStatus.error);
+    };
 
     // FR-022: Recipient receives a "delete for everyone" notification.
     _socketService.onMessageDeleted = (clientMessageId) {
@@ -415,6 +417,8 @@ class ChatCubit extends Cubit<ChatState> {
 
     // Cold-boot: REST sync + pending replay after socket settles.
     Future.delayed(const Duration(seconds: 1), () {
+      // The socket may have connected before the listener above was added.
+      if (currentUserId.isNotEmpty) _loadBlockList().ignore();
       syncStatusesFromRest().ignore();
       syncPendingMessages().ignore();
     });
@@ -435,7 +439,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (roomId.isEmpty) {
       _pendingContact = contact;
       _activeRoomId = null;
-      emit(const ChatRoomActive('', []));
+      emit(ChatRoomActive('', const [], blockedUserIds: _blockedUserIds));
       return;
     }
 
@@ -450,7 +454,9 @@ class ChatCubit extends Cubit<ChatState> {
     // ── 1. Local-First: Load from SQLite immediately ──────────────────────────
     final localMessages = await _localDataSource.getRoomMessages(roomId);
     if (localMessages.isNotEmpty) {
-      emit(ChatRoomActive(roomId, localMessages));
+      emit(
+        ChatRoomActive(roomId, localMessages, blockedUserIds: _blockedUserIds),
+      );
     } else {
       // Only show spinner if we have absolutely nothing locally.
       emit(ChatLoading());
@@ -461,7 +467,7 @@ class ChatCubit extends Cubit<ChatState> {
       messages,
     ) {
       if (_activeRoomId == roomId) {
-        emit(ChatRoomActive(roomId, messages));
+        emit(ChatRoomActive(roomId, messages, blockedUserIds: _blockedUserIds));
       }
     }, onError: (e) => emit(ChatError(e.toString())));
 
@@ -684,7 +690,13 @@ class ChatCubit extends Cubit<ChatState> {
         _roomStreamSub = _localDataSource
             .watchRoomMessages(roomId)
             .listen(
-              (messages) => emit(ChatRoomActive(roomId, messages)),
+              (messages) => emit(
+                ChatRoomActive(
+                  roomId,
+                  messages,
+                  blockedUserIds: _blockedUserIds,
+                ),
+              ),
               onError: (e) => emit(ChatError(e.toString())),
             );
 
@@ -1721,6 +1733,7 @@ class ChatCubit extends Cubit<ChatState> {
     _activeRoomId = null;
     _isDeliberatelyOpen = false;
     _voiceWaveformCache.clear();
+    _blockedUserIds = const [];
     currentUserId = '';
     isHydrationComplete = false;
     emit(ChatInitial());
@@ -1886,28 +1899,11 @@ class ChatCubit extends Cubit<ChatState> {
 
   // ── Status promotion engine ──────────────────────────────────────────────────
 
-  int getStatusWeight(MessageStatus status) {
-    switch (status) {
-      case MessageStatus.pending:
-        return 0;
-      case MessageStatus.sent:
-        return 1;
-      case MessageStatus.delivered:
-        return 2;
-      case MessageStatus.read:
-        return 3;
-      default:
-        return -1;
-    }
-  }
-
   void handleMessageStatusUpdate(
     String clientMessageId,
     MessageStatus incomingStatus, {
     DateTime? createdAt,
   }) async {
-    final incomingWeight = getStatusWeight(incomingStatus);
-
     if (state is ChatRoomActive) {
       final activeState = state as ChatRoomActive;
       final currentMessages = activeState.messages;
@@ -1918,9 +1914,7 @@ class ChatCubit extends Cubit<ChatState> {
 
       if (messageIndex != -1) {
         final currentMessage = currentMessages[messageIndex];
-        final currentWeight = getStatusWeight(currentMessage.status);
-
-        if (incomingWeight > currentWeight) {
+        if (currentMessage.status.canBecome(incomingStatus)) {
           await _localDataSource.updateMessageStatus(
             clientMessageId,
             incomingStatus,
@@ -1945,8 +1939,7 @@ class ChatCubit extends Cubit<ChatState> {
       clientMessageId,
     );
     if (currentStatusDB != null) {
-      final currentWeightDB = getStatusWeight(currentStatusDB);
-      if (incomingWeight > currentWeightDB) {
+      if (currentStatusDB.canBecome(incomingStatus)) {
         await _localDataSource.updateMessageStatus(
           clientMessageId,
           incomingStatus,
@@ -1980,32 +1973,31 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   // ── Block Management ────────────────────────────────────────────────────────
-  // Block state is owned exclusively by the Cubit's emitted state:
-  //   - ChatRoomActive.blockedUserIds  (carried while in an active room)
-  //   - ChatBlockUpdated               (surgical emit after block/unblock)
-  // Do NOT read from mutable fields here — always read from state.
+  // `ChatRoomActive.blockedUserIds` (in an open room) and `ChatBlockUpdated`
+  // (elsewhere) make widgets rebuild. [isUserBlocked] has the answer in every
+  // state.
 
-  /// Returns true if [targetUserId] is in the current blocked list.
-  /// Reads from the current emitted state — no mutable field dependency.
-  bool isUserBlocked(String targetUserId) {
-    if (state is ChatRoomActive) {
-      return (state as ChatRoomActive).blockedUserIds.contains(targetUserId);
-    }
-    if (state is ChatBlockUpdated) {
-      return (state as ChatBlockUpdated).blockedUserIds.contains(targetUserId);
-    }
-    return false;
+  bool isUserBlocked(String targetUserId) =>
+      _blockedUserIds.contains(targetUserId);
+
+  /// The list can change on another phone, so it is read on every connect.
+  Future<void> _loadBlockList() async {
+    final result = await _chatRepository.getBlockList();
+    result.fold(
+      (f) => debugPrint('[ChatCubit] Failed to fetch block list: ${f.message}'),
+      _setBlocked,
+    );
   }
 
-  /// Reads the current blocked list from state (safe fallback to empty).
-  List<String> get _currentBlockedIds {
-    if (state is ChatRoomActive) {
-      return (state as ChatRoomActive).blockedUserIds;
-    }
-    if (state is ChatBlockUpdated) {
-      return (state as ChatBlockUpdated).blockedUserIds;
-    }
-    return const [];
+  void _setBlocked(List<String> ids) {
+    if (isClosed || listEquals(ids, _blockedUserIds)) return;
+    _blockedUserIds = List.unmodifiable(ids);
+    final current = state;
+    emit(
+      current is ChatRoomActive
+          ? current.copyWith(blockedUserIds: _blockedUserIds)
+          : ChatBlockUpdated(_blockedUserIds),
+    );
   }
 
   Future<bool> blockUser(String targetUserId) async {
@@ -2016,13 +2008,8 @@ class ChatCubit extends Cubit<ChatState> {
         return false;
       },
       (_) {
-        final updated = [..._currentBlockedIds];
-        if (!updated.contains(targetUserId)) updated.add(targetUserId);
-        // Surgical emit: update ChatRoomActive if active, else emit ChatBlockUpdated.
-        if (state is ChatRoomActive) {
-          emit((state as ChatRoomActive).copyWith(blockedUserIds: updated));
-        } else {
-          emit(ChatBlockUpdated(updated));
+        if (!isUserBlocked(targetUserId)) {
+          _setBlocked([..._blockedUserIds, targetUserId]);
         }
         return true;
       },
@@ -2037,14 +2024,10 @@ class ChatCubit extends Cubit<ChatState> {
         return false;
       },
       (_) {
-        final updated = _currentBlockedIds
-            .where((id) => id != targetUserId)
-            .toList();
-        if (state is ChatRoomActive) {
-          emit((state as ChatRoomActive).copyWith(blockedUserIds: updated));
-        } else {
-          emit(ChatBlockUpdated(updated));
-        }
+        _setBlocked([
+          for (final id in _blockedUserIds)
+            if (id != targetUserId) id,
+        ]);
         return true;
       },
     );
