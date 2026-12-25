@@ -18,13 +18,26 @@ class UrlUtils {
     return '$cleanedBaseUrl$cleanedUrl';
   }
 
-  /// Headers to attach to `Image.network`/`CachedNetworkImage` requests for
-  /// endpoints that require authentication (e.g. `/status/media/...`, which
-  /// is guarded by `JwtAuthGuard` on the backend). Returns `null` if no
-  /// token is cached, so callers can pass it straight through.
-  static Map<String, String>? get authHeaders {
+  /// Whether [target] is our own API server: same scheme, host and port.
+  static bool isOurServer(Uri target) {
+    final api = Uri.parse(AppConstants.apiBaseUrl);
+    return target.scheme == api.scheme &&
+        target.host == api.host &&
+        target.port == api.port;
+  }
+
+  /// Headers for loading the picture at [url] with `NetworkImage` or
+  /// `CachedNetworkImage`. Some pictures on our server need a login (e.g.
+  /// `/status/media/...`, which is guarded by `JwtAuthGuard` on the backend).
+  ///
+  /// Null when nobody is logged in, and null for every other website: a
+  /// picture address can come from another user, and that website must never
+  /// receive the login token.
+  static Map<String, String>? authHeadersFor(String url) {
     final token = AuthTokenCache.token;
     if (token == null || token.isEmpty) return null;
+    final target = Uri.tryParse(url);
+    if (target == null || !isOurServer(target)) return null;
     return {'Authorization': 'Bearer $token'};
   }
 }

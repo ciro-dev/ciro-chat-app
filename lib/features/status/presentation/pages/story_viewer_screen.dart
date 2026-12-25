@@ -203,7 +203,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
           if (url.startsWith('http://') || url.startsWith('https://')) {
             return CachedNetworkImage(
               imageUrl: url,
-              httpHeaders: UrlUtils.authHeaders ?? {},
+              httpHeaders: UrlUtils.authHeadersFor(url),
               fit: BoxFit.contain,
               placeholder: (_, __) => const Center(
                 child: CircularProgressIndicator(color: Colors.white54),

@@ -67,7 +67,7 @@ class StatusAvatarPreview extends StatelessWidget {
             backgroundColor: Colors.grey[200],
             backgroundImage: CachedNetworkImageProvider(
               s.mediaUrl!,
-              headers: UrlUtils.authHeaders,
+              headers: UrlUtils.authHeadersFor(s.mediaUrl!),
             ),
           );
         }

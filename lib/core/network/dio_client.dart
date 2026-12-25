@@ -1,5 +1,6 @@
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/core/utils/secure_storage_config.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -36,6 +37,9 @@ class DioClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          // A full address can point to another website (a picture, a file):
+          // the login token goes only to our own server.
+          if (!UrlUtils.isOurServer(options.uri)) return handler.next(options);
           // Automatically read the accessToken and attach it to the Authorization header
           final accessToken = await _authLocal.getAccessToken();
           if (accessToken != null && accessToken.isNotEmpty) {
@@ -48,7 +52,8 @@ class DioClient {
           // again here is what used to loop forever on a 401 the new token
           // can't fix.
           if (e.response?.statusCode == 401 &&
-              e.requestOptions.extra[skipRefreshKey] != true) {
+              e.requestOptions.extra[skipRefreshKey] != true &&
+              UrlUtils.isOurServer(e.requestOptions.uri)) {
             try {
               final newAccess = await getIt<TokenRefreshService>()
                   .refreshTokens();

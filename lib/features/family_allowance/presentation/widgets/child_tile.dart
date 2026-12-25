@@ -28,7 +28,7 @@ class ChildAvatar extends StatelessWidget {
       backgroundColor: AppColors.primaryLight,
       foregroundImage: url.isEmpty
           ? null
-          : NetworkImage(url, headers: UrlUtils.authHeaders),
+          : NetworkImage(url, headers: UrlUtils.authHeadersFor(url)),
       child: Text(
         initial,
         style: const TextStyle(
