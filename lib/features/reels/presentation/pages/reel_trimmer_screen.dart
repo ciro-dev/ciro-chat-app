@@ -1,9 +1,8 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
-import 'package:ffmpeg_kit_flutter_new/ffmpeg_session.dart';
-import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+import 'package:ffmpeg_kit_flutter_new_min/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new_min/ffmpeg_session.dart';
 import 'package:flutter/material.dart';
 import 'package:video_editor/video_editor.dart';
 import 'package:video_player/video_player.dart';
@@ -22,7 +21,7 @@ import 'package:ciro_chat_app/features/reels/reels_constants.dart';
 /// and pushes the post-details step directly (B3 — never popping back to the
 /// live camera first), then returns the posted [Reel] up to the capture screen.
 /// Uses `video_editor`'s [VideoEditorController]/[TrimSlider] for the UI and
-/// `ffmpeg_kit_flutter_new` directly for the cut (video_editor stopped bundling
+/// [ReelVideoExport] for the cut (video_editor stopped bundling
 /// ffmpeg as of 3.0.0).
 class ReelTrimmerScreen extends StatefulWidget {
   const ReelTrimmerScreen({
@@ -93,33 +92,25 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
 
     try {
       // FR-060: re-encode instead of the default `-c copy` stream copy. A raw
-      // 60s cut of a high-bitrate source (e.g. a screen recording, ~15 Mbps)
-      // is ~109MB and blows past the server's 100MB cap. Downscale to ≤720px
-      // wide and cap bitrate via CRF so a 60s reel lands around 15–30MB.
+      // 59s cut of a high-bitrate source (e.g. a screen recording, ~15 Mbps)
+      // is ~109MB and blows past the server's 100MB cap.
       final videoConfig = VideoFFmpegVideoEditorConfig(
         _controller,
-        commandBuilder: (config, videoPath, outputPath) {
-          final start = config.controller.startTrim;
-          final duration = config.controller.trimmedDuration;
-          final filters = config.getExportFilters()
-            ..add(ReelVideoExport.scaleFilter);
-          final vf = '-vf "${filters.join(',')}"';
-          return "-ss $start -i $videoPath -t $duration $vf "
-              '${ReelVideoExport.encodeArgs} -y $outputPath';
-        },
+        commandBuilder: (config, videoPath, outputPath) =>
+            ReelVideoExport.trimCommand(
+              start: config.controller.startTrim,
+              duration: config.controller.trimmedDuration,
+              filters: config.getExportFilters(),
+              input: videoPath,
+              output: outputPath,
+            ),
       );
       final videoExec = await videoConfig.getExecuteConfig();
-      final videoSession = await FFmpegKit.execute(videoExec.command);
+      await ReelVideoExport.run(
+        videoExec.command,
+        onStarted: (session) => _exportSession = session,
+      );
       if (!mounted) return;
-      _exportSession = videoSession;
-      final videoCode = await videoSession.getReturnCode();
-      if (!ReturnCode.isSuccess(videoCode)) {
-        final logs = await videoSession.getAllLogsAsString();
-        debugPrint(
-          '[ReelTrimmerScreen] ffmpeg export FAILED (code=$videoCode):\n$logs',
-        );
-        throw Exception('ffmpeg trim export failed');
-      }
       final outBytes = await File(videoExec.outputPath).length();
       debugPrint(
         '[ReelTrimmerScreen] export OK: '
@@ -131,10 +122,12 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
         _controller,
       ).getExecuteConfig();
       if (coverExec != null) {
-        final coverSession = await FFmpegKit.execute(coverExec.command);
-        final coverCode = await coverSession.getReturnCode();
-        if (ReturnCode.isSuccess(coverCode)) {
+        try {
+          await ReelVideoExport.run(coverExec.command);
           thumbnailPath = coverExec.outputPath;
+        } catch (e) {
+          // The reel can go up without a cover.
+          debugPrint('[ReelTrimmerScreen] cover failed: $e');
         }
       }
 
@@ -159,7 +152,8 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
         // Backed out of the post screen — stay on the trimmer, re-enabled.
         setState(() => _exporting = false);
       }
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[ReelTrimmerScreen] export failed: $e');
       if (!mounted) return;
       setState(() => _exporting = false);
       ScaffoldMessenger.of(
