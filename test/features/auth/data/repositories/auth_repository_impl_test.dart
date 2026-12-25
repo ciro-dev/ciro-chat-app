@@ -49,6 +49,33 @@ void main() {
       final failure = result.fold((l) => l, (r) => null);
       expect(failure, isA<ServerFailure>());
     });
+
+    test('keeps why the server refused, so the page can say it', () async {
+      final request = RequestOptions(path: '/auth/send-otp');
+      when(() => mockRemoteDataSource.sendOtp(any())).thenThrow(
+        DioException.badResponse(
+          statusCode: 400,
+          requestOptions: request,
+          response: Response(
+            requestOptions: request,
+            statusCode: 400,
+            data: {
+              'success': false,
+              'error': 'SMS_COUNTRY_NOT_SUPPORTED',
+              'message': 'Codes are not sent to phone numbers of this country',
+            },
+          ),
+        ),
+      );
+
+      final result = await repository.sendOtp(tPhone);
+
+      final failure = result.fold((l) => l, (r) => null) as ServerFailure;
+      expect(
+        (failure.statusCode, failure.code),
+        (400, 'SMS_COUNTRY_NOT_SUPPORTED'),
+      );
+    });
   });
 
   group('verifyOtp', () {

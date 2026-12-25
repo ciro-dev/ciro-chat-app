@@ -49,6 +49,7 @@ import '../../features/reels/presentation/pages/reels_feed_screen.dart';
 import '../../features/reels/presentation/pages/search_screen.dart';
 import '../../features/profile/presentation/pages/profile_main_screen.dart';
 import '../../features/profile/presentation/bloc/change_phone_cubit.dart';
+import '../../features/profile/presentation/bloc/delete_account_cubit.dart';
 import '../../features/profile/presentation/bloc/notification_settings_cubit.dart';
 import '../../features/profile/presentation/bloc/privacy_cubit.dart';
 import '../../features/profile/presentation/bloc/profile_form_cubit.dart';
@@ -67,6 +68,7 @@ import '../../features/profile/presentation/pages/invite_link_screen.dart';
 import '../../features/profile/presentation/pages/notification_screen.dart';
 import '../../features/profile/presentation/pages/privacy_screen.dart';
 import '../../features/profile/presentation/pages/change_phone_number_screen.dart';
+import '../../features/profile/presentation/pages/delete_account_page.dart';
 import '../../features/profile/presentation/pages/verify_new_phone_number_screen.dart';
 import '../../features/profile/presentation/pages/help_feedback_screen.dart';
 import '../../features/profile/presentation/pages/contact_us_screen.dart';
@@ -221,6 +223,7 @@ class AppRouterName {
   static const String privacy = '/profile/privacy';
   static const String changePhone = '/profile/change_phone';
   static const String verifyNewPhone = 'verify_new_phone';
+  static const String deleteAccount = '/profile/delete_account';
   // Not registered: identity verification is hidden until it has a backend.
   static const String identityVerificationStepper =
       '/profile/identity_verification/stepper';
@@ -1022,6 +1025,13 @@ final GoRouter appRouter = GoRouter(
           },
         ),
       ],
+    ),
+    GoRoute(
+      path: AppRouterName.deleteAccount,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<DeleteAccountCubit>()..load(),
+        child: const DeleteAccountPage(),
+      ),
     ),
     GoRoute(
       path: AppRouterName.helpFeedback,

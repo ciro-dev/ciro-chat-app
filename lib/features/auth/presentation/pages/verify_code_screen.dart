@@ -1,11 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pinput/pinput.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_constants.dart';
 import '../widgets/auth_error_text.dart';
+import '../widgets/code_field.dart';
 import '../widgets/primary_button.dart';
 import '../bloc/auth_cubit.dart';
 
@@ -19,17 +20,25 @@ class VerifyCodeScreen extends StatefulWidget {
 }
 
 class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
-  String _pin = '';
+  final _pin = TextEditingController();
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
 
   void _onVerify() {
-    if (_pin.length == 6) {
-      context.read<AuthCubit>().submitOtp(widget.phoneNumber, _pin);
+    if (_pin.text.length == CodeField.length) {
+      context.read<AuthCubit>().submitOtp(widget.phoneNumber, _pin.text);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter the full 6-digit code')),
-      );
+      _say('profile_verify_phone_error'.tr());
     }
   }
+
+  void _say(String text, {Color? color}) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text), backgroundColor: color));
 
   void _onResend() {
     context.read<AuthCubit>().submitPhoneNumber(widget.phoneNumber);
@@ -37,30 +46,15 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final defaultPinTheme = PinTheme(
-      width: 50.resW, // Resized to scale responsively
-      height: 56.resH, // Resized to scale responsively
-      textStyle: AppTypography.headline2,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.primary, width: 1.5),
-        borderRadius: BorderRadius.circular(AppConstants.defaultBorderRadius),
-      ),
-    );
-
-    final focusedPinTheme = defaultPinTheme.copyDecorationWith(
-      border: Border.all(color: AppColors.primary, width: 2.0),
-    );
-
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state is AuthError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(authErrorText(state.failure)),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          _pin.clear();
+          _say(authErrorText(state.failure), color: AppColors.error);
+        } else if (state is Unauthenticated) {
+          // A new code is on its way: the old one does not work any more.
+          _pin.clear();
+          _say('profile_verify_phone_resent'.tr());
         } else if (state is Authenticated) {
           // Success! The updated Auth state automatically triggers GoRouter's
           // refreshListenable, ripping this screen away natively.
@@ -88,7 +82,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                             SizedBox(height: 64.resH), // Spacing from top
                             // Header Title
                             Text(
-                              'Verify code',
+                              'profile_verify_phone_title'.tr(),
                               textAlign: TextAlign.center,
                               style: AppTypography.headline1.copyWith(
                                 fontWeight: FontWeight.w700,
@@ -106,18 +100,19 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                                   color: AppColors.textSecondary,
                                 ),
                                 children: [
-                                  const TextSpan(
-                                    text:
-                                        'Please enter the code we just send to\n',
+                                  TextSpan(
+                                    text: 'profile_verify_phone_subtitle_1'
+                                        .tr(),
                                   ),
                                   TextSpan(
-                                    text: 'Phone number ',
+                                    text: 'profile_verify_phone_subtitle_2'
+                                        .tr(),
                                     style: AppTypography.body1.copyWith(
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
                                   TextSpan(
-                                    text: widget.phoneNumber,
+                                    text: leftToRight(widget.phoneNumber),
                                     style: AppTypography.headline2.copyWith(
                                       fontSize: AppTypography.body1.fontSize,
                                       color: Colors.black,
@@ -130,41 +125,19 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                             SizedBox(height: 48.resH),
 
                             // OTP Entry Field
-                            Pinput(
-                              length: 6,
-                              defaultPinTheme: defaultPinTheme,
-                              focusedPinTheme: focusedPinTheme,
-                              submittedPinTheme: defaultPinTheme,
-                              onChanged: (val) {
-                                setState(() {
-                                  _pin = val;
-                                });
-                              },
-                              onCompleted: (val) {
-                                _pin = val;
-                                _onVerify(); // Auto-verify
-                              },
-                              cursor: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Container(
-                                    margin: EdgeInsets.only(bottom: 16.resH),
-                                    width: 22.resW,
-                                    height: 2.resH,
-                                    color: AppColors.primary,
-                                  ),
-                                ],
-                              ),
+                            CodeField(
+                              controller: _pin,
+                              onCompleted: (_) => _onVerify(),
                             ),
 
                             SizedBox(height: 48.resH),
 
                             // Resend Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            Wrap(
+                              alignment: WrapAlignment.center,
                               children: [
                                 Text(
-                                  'Didn’t receive code? ',
+                                  'profile_verify_phone_no_code'.tr(),
                                   style: AppTypography.body1.copyWith(
                                     color: AppColors.textSecondary,
                                   ),
@@ -172,7 +145,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                                 GestureDetector(
                                   onTap: isLoading ? null : _onResend,
                                   child: Text(
-                                    'Resend code',
+                                    'profile_verify_phone_resend'.tr(),
                                     style: AppTypography.body1.copyWith(
                                       color: Colors.black,
                                       fontWeight: FontWeight.w600,
@@ -189,7 +162,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                             PrimaryButton(
                               isLoading: isLoading,
                               onPressed: _onVerify,
-                              text: 'Verify',
+                              text: 'profile_verify_phone_btn'.tr(),
                             ),
 
                             SizedBox(height: 16.resH),

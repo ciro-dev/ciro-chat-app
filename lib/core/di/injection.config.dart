@@ -233,14 +233,20 @@ import '../../features/payment/presentation/bloc/fuel_top_up_cubit.dart'
 import '../../features/payment/presentation/bloc/minutes_shop.dart' as _i287;
 import '../../features/profile/data/datasources/profile_remote_data_source.dart'
     as _i847;
+import '../../features/profile/data/repositories/account_deletion_repository_impl.dart'
+    as _i379;
 import '../../features/profile/data/repositories/profile_repository_impl.dart'
     as _i334;
+import '../../features/profile/domain/repositories/account_deletion_repository.dart'
+    as _i384;
 import '../../features/profile/domain/repositories/profile_repository.dart'
     as _i894;
 import '../../features/profile/presentation/bloc/change_phone_cubit.dart'
     as _i962;
 import '../../features/profile/presentation/bloc/ciro_id_lookup_cubit.dart'
     as _i528;
+import '../../features/profile/presentation/bloc/delete_account_cubit.dart'
+    as _i467;
 import '../../features/profile/presentation/bloc/notification_settings_cubit.dart'
     as _i903;
 import '../../features/profile/presentation/bloc/privacy_cubit.dart' as _i809;
@@ -592,11 +598,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i664.TranslationVoiceDataSource>(),
       ),
     );
+    gh.lazySingleton<_i384.AccountDeletionRepository>(
+      () => _i379.AccountDeletionRepositoryImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i750.RecordingsLocalDataSource>(
       () => _i750.RecordingsLocalDataSourceImpl(gh<_i94.ChatLocalDataSource>()),
     );
     gh.lazySingleton<_i695.ReelsRepository>(
       () => _i1070.ReelsRepositoryImpl(gh<_i876.ReelsRemoteDataSource>()),
+    );
+    gh.factory<_i467.DeleteAccountCubit>(
+      () => _i467.DeleteAccountCubit(gh<_i384.AccountDeletionRepository>()),
     );
     gh.lazySingleton<_i881.FamilyRepository>(
       () => _i1056.FamilyRepositoryImpl(

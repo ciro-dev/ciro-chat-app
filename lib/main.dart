@@ -59,7 +59,7 @@ void main() async {
     final authCubit = getIt<AuthCubit>();
     if (authCubit.state is Unauthenticated) return;
     await authCubit.logOut();
-    if (reason == 'phone_changed') _showPhoneChangedElsewhere();
+    _showWhySignedOut(reason);
   };
 
   runApp(
@@ -73,17 +73,23 @@ void main() async {
   );
 }
 
-/// The user changed the account's number on another phone, which signed this
-/// one out.
-void _showPhoneChangedElsewhere() {
+/// Shown when the server signs this phone out for a [reason] that the user has
+/// to know.
+void _showWhySignedOut(String? reason) {
+  final text = switch (reason) {
+    'phone_changed' => 'profile_phone_changed_elsewhere',
+    'banned' => 'auth_account_banned',
+    'account_deleted' => 'delete_account.deleted',
+    _ => null,
+  };
   final context = globalNavigatorKey.currentContext;
-  if (context == null) return;
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-    SnackBar(
-      content: Text('profile_phone_changed_elsewhere'.tr()),
-      duration: const Duration(seconds: 6),
-    ),
-  );
+  if (text == null || context == null) return;
+  // The same reason can come twice, from the socket and from a request.
+  ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(text.tr()), duration: const Duration(seconds: 6)),
+    );
 }
 
 class MainApp extends StatefulWidget {

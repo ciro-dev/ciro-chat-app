@@ -8,7 +8,20 @@ import '../../mocks.dart';
 
 class MockDioClient extends Mock implements DioClient {}
 
+/// Nobody is signed in yet, so a 401 must not start a token refresh: that
+/// ends in a logout.
+Options withoutRefresh() => any(
+  named: 'options',
+  that: isA<Options>().having(
+    (options) => options.extra?[DioClient.skipRefreshKey],
+    'skips the refresh',
+    true,
+  ),
+);
+
 void main() {
+  setUpAll(() => registerFallbackValue(Options()));
+
   late AuthRemoteDataSourceImpl dataSource;
   late MockDioClient mockDioClient;
   late MockDio mockDio;
@@ -26,7 +39,11 @@ void main() {
     test('should perform a POST request to /auth/send-otp', () async {
       // arrange
       when(
-        () => mockDio.post(any(), data: any(named: 'data')),
+        () => mockDio.post(
+          any(),
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+        ),
       ).thenAnswer((_) async => MockResponse());
 
       // act
@@ -34,7 +51,11 @@ void main() {
 
       // assert
       verify(
-        () => mockDio.post('/auth/send-otp', data: {'phoneNumber': tPhone}),
+        () => mockDio.post(
+          '/auth/send-otp',
+          data: {'phoneNumber': tPhone},
+          options: withoutRefresh(),
+        ),
       ).called(1);
     });
   });
@@ -53,7 +74,11 @@ void main() {
         final response = MockResponse();
         when(() => response.data).thenReturn(tResponse);
         when(
-          () => mockDio.post(any(), data: any(named: 'data')),
+          () => mockDio.post(
+            any(),
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+          ),
         ).thenAnswer((_) async => response);
 
         // act
@@ -64,6 +89,7 @@ void main() {
           () => mockDio.post(
             '/auth/verify-otp',
             data: {'phoneNumber': tPhone, 'code': tCode},
+            options: withoutRefresh(),
           ),
         ).called(1);
         expect(result, equals(tResponse['data']));

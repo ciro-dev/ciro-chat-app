@@ -31,11 +31,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   AuthRemoteDataSourceImpl(this._dioClient);
 
+  /// For requests of somebody who is not signed in. A wrong code answers 401,
+  /// and there is no session to refresh: trying it would start a logout.
+  static Options get _signedOut =>
+      Options(extra: {DioClient.skipRefreshKey: true});
+
   @override
   Future<void> sendOtp(String phoneNumber) async {
     await _dioClient.dio.post(
       '/auth/send-otp',
       data: {'phoneNumber': phoneNumber},
+      options: _signedOut,
     );
   }
 
@@ -47,6 +53,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final response = await _dioClient.dio.post(
       '/auth/verify-otp',
       data: {'phoneNumber': phoneNumber, 'code': code},
+      options: _signedOut,
     );
     return response.data['data'] as Map<String, dynamic>;
   }

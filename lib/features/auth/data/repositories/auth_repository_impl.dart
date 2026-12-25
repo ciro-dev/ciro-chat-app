@@ -22,6 +22,8 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _remoteDataSource.sendOtp(phoneNumber);
       return const Right(null);
+    } on DioException catch (e) {
+      return Left(ServerFailure.fromDioException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }

@@ -174,6 +174,17 @@ void main() {
   );
 
   test(
+    'calls at the same moment share one logout, a later one runs again',
+    () async {
+      await Future.wait([cubit.logOut(), cubit.logOut()]);
+      verify(() => repo.logout()).called(1);
+
+      await cubit.logOut();
+      verify(() => repo.logout()).called(1);
+    },
+  );
+
+  test(
     'WatchSessionService.revokeAndClear runs after PushNotificationService.dispose and before any local data is wiped',
     () async {
       await cubit.logOut();

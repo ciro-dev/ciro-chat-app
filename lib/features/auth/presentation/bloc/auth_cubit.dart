@@ -208,7 +208,15 @@ class AuthCubit extends Cubit<AuthState> {
     getIt<ProfileCubit>().load().ignore();
   }
 
-  Future<void> logOut() async {
+  Future<void>? _loggingOut;
+
+  /// Signs out and removes everything of this account from the phone. A call
+  /// that comes while it runs shares that run: the server can end a session
+  /// with a socket event and an error answer at the same moment.
+  Future<void> logOut() =>
+      _loggingOut ??= _logOut().whenComplete(() => _loggingOut = null);
+
+  Future<void> _logOut() async {
     emit(const AuthLoading());
     try {
       // 1. Reset UI & Streams first — stop recording before DB is wiped

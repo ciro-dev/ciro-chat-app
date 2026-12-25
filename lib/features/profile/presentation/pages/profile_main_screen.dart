@@ -170,6 +170,14 @@ class _ProfileMainViewState extends State<ProfileMainView> {
                 context.push(AppRouterName.logout);
               },
             ),
+            _buildSettingsItem(
+              icon: Icons.delete_forever_outlined,
+              title: 'delete_account.title'.tr(),
+              iconColor: Colors.red,
+              titleColor: Colors.red,
+              iconBackgroundColor: const Color(0xFFFFF0F0),
+              onTap: () => context.push(AppRouterName.deleteAccount),
+            ),
             const SizedBox(height: 32),
           ],
         ),

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pinput/pinput.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/helpers/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_constants.dart';
+import '../../../auth/presentation/widgets/code_field.dart';
 import '../../../auth/presentation/widgets/primary_button.dart';
 import '../bloc/change_phone_cubit.dart';
 import '../widgets/change_phone_error_text.dart';
@@ -35,7 +35,7 @@ class _VerifyNewPhoneNumberScreenState
   }
 
   void _onVerify() {
-    if (_pinController.text.length != 6) {
+    if (_pinController.text.length != CodeField.length) {
       showProfileMessage(context, 'profile_verify_phone_error'.tr());
       return;
     }
@@ -71,21 +71,6 @@ class _VerifyNewPhoneNumberScreenState
 
   @override
   Widget build(BuildContext context) {
-    final defaultPinTheme = PinTheme(
-      width: 50.resW, // Fit 6 digits
-      height: 56.resH,
-      textStyle: AppTypography.headline2,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppColors.primary, width: 1.5),
-        borderRadius: BorderRadius.circular(AppConstants.defaultBorderRadius),
-      ),
-    );
-
-    final focusedPinTheme = defaultPinTheme.copyDecorationWith(
-      border: Border.all(color: AppColors.primary, width: 2.0),
-    );
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -130,7 +115,7 @@ class _VerifyNewPhoneNumberScreenState
                       ),
                     ),
                     TextSpan(
-                      text: widget.phoneNumber,
+                      text: leftToRight(widget.phoneNumber),
                       style: AppTypography.body1.copyWith(
                         color: Colors.black,
                         fontWeight: FontWeight.bold,
@@ -143,24 +128,9 @@ class _VerifyNewPhoneNumberScreenState
 
               SizedBox(height: 48.resH),
 
-              Pinput(
-                length: 6, // Updated to 6 slots
+              CodeField(
                 controller: _pinController,
-                defaultPinTheme: defaultPinTheme,
-                focusedPinTheme: focusedPinTheme,
-                submittedPinTheme: defaultPinTheme,
                 onCompleted: (_) => _onVerify(),
-                cursor: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Container(
-                      margin: EdgeInsets.only(bottom: 16.resH),
-                      width: 22.resW,
-                      height: 2.resH,
-                      color: AppColors.primary,
-                    ),
-                  ],
-                ),
               ),
 
               SizedBox(height: 48.resH),

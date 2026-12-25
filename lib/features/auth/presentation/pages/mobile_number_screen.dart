@@ -1,4 +1,5 @@
 import 'package:ciro_chat_app/core/routing/app_router.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -44,6 +45,8 @@ class _MobileNumberScreenState extends State<MobileNumberScreen>
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
+      // The code screen opens on top of this one and says the rest itself.
+      listenWhen: (_, _) => ModalRoute.of(context)?.isCurrent ?? true,
       listener: (context, state) {
         if (state is AuthError) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -87,7 +90,7 @@ class _MobileNumberScreenState extends State<MobileNumberScreen>
 
                           // Instruction Text
                           Text(
-                            'Enter your mobile number to\ncontinue',
+                            'auth_number_intro'.tr(),
                             textAlign: TextAlign.center,
                             style: AppTypography.body1.copyWith(
                               color: AppColors.textSecondary,
@@ -98,9 +101,9 @@ class _MobileNumberScreenState extends State<MobileNumberScreen>
 
                           // Mobile Number Label
                           Align(
-                            alignment: Alignment.centerLeft,
+                            alignment: AlignmentDirectional.centerStart,
                             child: Text(
-                              'Mobile Number',
+                              'auth_number_label'.tr(),
                               style: AppTypography.subtitle1.copyWith(
                                 color: AppColors.textPrimary,
                                 fontWeight: FontWeight.w600,
@@ -130,7 +133,7 @@ class _MobileNumberScreenState extends State<MobileNumberScreen>
                         alignment: Alignment.bottomCenter,
                         padding: EdgeInsets.only(bottom: 16.resH),
                         child: PrimaryButton(
-                          text: 'Send Code',
+                          text: 'profile_change_phone_btn'.tr(),
                           isLoading: isLoading,
                           // The button is only enabled when the length is valid
                           onPressed: _isValid ? () => _onSendCode() : null,
