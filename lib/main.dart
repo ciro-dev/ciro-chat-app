@@ -15,6 +15,7 @@ import 'core/utils/secure_storage_config.dart';
 import 'core/network/socket_service.dart';
 import 'core/services/background_delivery.dart';
 import 'core/routing/app_router.dart';
+import 'core/widgets/app_update_gate.dart';
 import 'core/bloc/app_bloc_observer.dart';
 import 'core/network/dio_client.dart';
 import 'features/auth/presentation/bloc/auth_cubit.dart';
@@ -252,6 +253,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
               // No explicit textDirection needed — Material handles it.
               theme: ThemeData.dark(useMaterial3: true),
               routerConfig: appRouter,
+              builder: (_, app) => AppUpdateGate(child: app!),
               debugShowCheckedModeBanner: false,
             ),
           ),

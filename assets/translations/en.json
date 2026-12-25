@@ -1489,5 +1489,10 @@
   "call_unknown_caller": "Unknown",
   "calls_line_busy": "They are in another call.",
   "calls_too_many": "Too many calls. Try again in a minute.",
-  "calls_no_answer": "No answer."
+  "calls_no_answer": "No answer.",
+  "app_update": {
+    "title": "Update Ciro",
+    "body": "This version no longer works. Install the new one to continue. Your chats stay on your phone.",
+    "button": "Update"
+  }
 }
