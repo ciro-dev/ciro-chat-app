@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../translation/consent_stub.dart';
+
 /// Keeps what the app sends and plays the server's part.
 class FakeTalkRepository implements TalkTranslateRepository {
   final _events = StreamController<TalkEvent>.broadcast(sync: true);
@@ -165,8 +167,12 @@ const kActiveCall = CallActive(
 
 /// A [TalkTranslateCubit] with a fake server, microphone and speaker.
 class TalkHarness {
-  TalkHarness({int balance = 3600, CallState call = const CallIdle()})
-    : _balance = balance {
+  TalkHarness({
+    int balance = 3600,
+    CallState call = const CallIdle(),
+    bool consent = true,
+  }) : _balance = balance,
+       consent = FakeConsent(given: consent) {
     whenListen(calls, _calls.stream, initialState: call);
     when(translation.remainingSeconds).thenAnswer((_) async {
       balanceReads++;
@@ -178,6 +184,7 @@ class TalkHarness {
       player,
       translation,
       calls,
+      this.consent,
     );
     cubit.notices.listen(notices.add);
   }
@@ -189,6 +196,7 @@ class TalkHarness {
   late final player = FakeTalkPlayer(log);
   final translation = _MockTranslationRepository();
   final calls = MockCallCubit();
+  final FakeConsent consent;
   final _calls = StreamController<CallState>.broadcast(sync: true);
   final notices = <TalkNotice>[];
   int _balance;

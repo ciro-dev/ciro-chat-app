@@ -24,6 +24,7 @@ import '../widgets/minimized_call.dart';
 import '../widgets/call_more_options_sheet.dart';
 import '../utils/camera_switch.dart';
 import '../../../translation/presentation/bloc/translation_cubit.dart';
+import '../../../translation/presentation/widgets/own_voice_notice.dart';
 import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../../../translation/presentation/widgets/translation_toggle_sheet.dart';
 import '../../../translation/presentation/widgets/subtitle_overlay_widget.dart';
@@ -909,9 +910,17 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
                           right: 0,
                           bottom: 130.resH,
                           child: IgnorePointer(
-                            child: SubtitleOverlayWidget(
-                              transcript: _translationCubit.transcriptList,
-                              participants: _room?.people ?? const [],
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                OwnVoiceNotice(
+                                  _translationCubit.isOwnVoiceTranslated,
+                                ),
+                                SubtitleOverlayWidget(
+                                  transcript: _translationCubit.transcriptList,
+                                  participants: _room?.people ?? const [],
+                                ),
+                              ],
                             ),
                           ),
                         ),

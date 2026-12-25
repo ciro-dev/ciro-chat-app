@@ -124,6 +124,10 @@ class TranslationRepositoryImpl implements TranslationRepository {
   }
 
   @override
+  ValueListenable<Set<String>> get translatedRooms =>
+      _socketDataSource.translatedRooms;
+
+  @override
   Future<Either<Failure, int>> remainingSeconds() async {
     try {
       return Right(await _remoteDataSource.remainingSeconds());

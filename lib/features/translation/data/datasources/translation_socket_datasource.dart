@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/network/socket_service.dart';
@@ -90,6 +91,9 @@ class TranslationSocketDataSource {
   set onCreditsExhausted(void Function(String speakerId)? cb) {
     _socketService.onCreditsExhausted = cb;
   }
+
+  ValueListenable<Set<String>> get translatedRooms =>
+      _socketService.translatedRooms;
 
   void addReconnectListener(void Function() cb) {
     _socketService.addReconnectListener(cb);

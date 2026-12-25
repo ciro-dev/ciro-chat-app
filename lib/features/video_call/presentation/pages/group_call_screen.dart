@@ -29,6 +29,7 @@ import '../../../translation/presentation/bloc/translation_cubit.dart';
 import '../../../translation/presentation/bloc/translation_state.dart';
 import '../../../translation/presentation/widgets/caption_overlay.dart';
 import '../../../translation/presentation/widgets/subtitle_overlay_widget.dart';
+import '../../../translation/presentation/widgets/own_voice_notice.dart';
 import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../../../translation/presentation/widgets/translation_toggle_sheet.dart';
 import '../utils/room_people.dart';
@@ -613,17 +614,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
                       ),
               ),
               Positioned(
-                left: 0,
-                right: 0,
-                bottom: 100, // Above controls
-                child: IgnorePointer(
-                  child: SubtitleOverlayWidget(
-                    transcript: _translationCubit.transcriptList,
-                    participants: remoteParticipants,
-                  ),
-                ),
-              ),
-              Positioned(
                 top: MediaQuery.of(context).padding.top,
                 left: 0,
                 right: 0,
@@ -693,6 +683,24 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
                     ),
                   ),
                 ),
+              // Last, so that the floating tile never covers the notice.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 100, // Above controls
+                child: IgnorePointer(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OwnVoiceNotice(_translationCubit.isOwnVoiceTranslated),
+                      SubtitleOverlayWidget(
+                        transcript: _translationCubit.transcriptList,
+                        participants: remoteParticipants,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         );

@@ -160,4 +160,7 @@ enum TalkNotice {
   serviceOutage,
   busy,
   outOfMinutes,
+
+  /// The user has not allowed to send voices to Google yet.
+  consentNeeded,
 }

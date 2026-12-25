@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../family_allowance/presentation/ui_test_helpers.dart';
 import '../../../payment/minutes_shop_stub.dart';
+import '../../consent_stub.dart';
 
 class _MockTranslationCubit extends MockCubit<TranslationState>
     implements TranslationCubit {}
@@ -37,9 +38,11 @@ void main() {
   });
 
   late _MockTranslationCubit cubit;
+  late FakeConsent consent;
 
   setUp(() {
     registerMinutesShop();
+    registerConsent(consent = FakeConsent());
     cubit = _MockTranslationCubit();
     when(() => cubit.refreshBalance()).thenAnswer((_) async {});
     when(
@@ -349,5 +352,43 @@ void main() {
         }
       });
     }
+  });
+
+  group('without the consent', () {
+    const locale = Locale('en');
+    setUp(() => registerConsent(consent = FakeConsent(given: false)));
+
+    Future<void> answer(WidgetTester tester, String key) async {
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr(locale, 'translation_consent.$key')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a refusal starts nothing and is asked again', (tester) async {
+      await open(tester, _state(null));
+      await answer(tester, 'refuse');
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      await answer(tester, 'refuse');
+      await apply(tester);
+      verifyNever(
+        () => cubit.subscribe(
+          speakerId: any(named: 'speakerId'),
+          targetLanguage: any(named: 'targetLanguage'),
+          mode: any(named: 'mode'),
+        ),
+      );
+    });
+
+    testWidgets('allow turns the switch on', (tester) async {
+      await open(tester, _state(null));
+      await answer(tester, 'allow');
+      expect(consent.given.value, isTrue);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      await apply(tester);
+      verify(
+        () => cubit.subscribe(speakerId: _speaker, targetLanguage: 'en'),
+      ).called(1);
+    });
   });
 }

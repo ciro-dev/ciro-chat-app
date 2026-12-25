@@ -8,6 +8,8 @@ import '../../../../core/routing/app_router.dart';
 import '../../../chat/presentation/bloc/chat_cubit.dart';
 import '../../../contacts/data/contacts_service.dart';
 import '../../../moderation/presentation/pages/blocked_people_page.dart';
+import '../../../translation/data/services/translation_consent.dart';
+import '../../../translation/presentation/widgets/translation_consent_dialog.dart';
 import '../../domain/entities/privacy_settings.dart';
 import '../bloc/privacy_cubit.dart';
 import '../widgets/profile_failure_text.dart';
@@ -178,6 +180,8 @@ class PrivacyScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               const _ContactsSwitch(),
+              const SizedBox(height: 12),
+              const _TranslationSwitch(),
               const SizedBox(height: 24),
               _buildPrivacyOption(
                 'moderation.blocked_people'.tr(),
@@ -271,6 +275,59 @@ class _ContactsSwitchState extends State<_ContactsSwitch> {
   }
 
   @override
+  Widget build(BuildContext context) => _PrivacySwitch(
+    title: 'contacts.sync'.tr(),
+    note: 'contacts.sync_note'.tr(),
+    value: _on ?? false,
+    onChanged: _on == null ? null : _change,
+  );
+}
+
+/// Whether voices may go to Google for a translation. Off also stops a
+/// translation that is running.
+class _TranslationSwitch extends StatefulWidget {
+  const _TranslationSwitch();
+
+  @override
+  State<_TranslationSwitch> createState() => _TranslationSwitchState();
+}
+
+class _TranslationSwitchState extends State<_TranslationSwitch> {
+  final _consent = getIt<TranslationConsent>();
+
+  @override
+  void initState() {
+    super.initState();
+    _consent.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: _consent.given,
+    builder: (context, given, _) => _PrivacySwitch(
+      title: 'translation_consent.allow_switch'.tr(),
+      note: 'translation_consent.allow_switch_note'.tr(),
+      value: given,
+      onChanged: (on) =>
+          on ? askTranslationConsent(context) : _consent.takeBack(),
+    ),
+  );
+}
+
+class _PrivacySwitch extends StatelessWidget {
+  const _PrivacySwitch({
+    required this.title,
+    required this.note,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String note;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
   Widget build(BuildContext context) => Material(
     color: Colors.white,
     clipBehavior: Clip.antiAlias,
@@ -279,11 +336,11 @@ class _ContactsSwitchState extends State<_ContactsSwitch> {
       side: BorderSide(color: Colors.grey.withAlpha(38)),
     ),
     child: SwitchListTile(
-      value: _on ?? false,
-      onChanged: _on == null ? null : _change,
+      value: value,
+      onChanged: onChanged,
       activeThumbColor: const Color(0xFF4CA440),
       title: Text(
-        'contacts.sync'.tr(),
+        title,
         style: const TextStyle(
           fontWeight: FontWeight.w500,
           fontSize: 15,
@@ -291,7 +348,7 @@ class _ContactsSwitchState extends State<_ContactsSwitch> {
         ),
       ),
       subtitle: Text(
-        'contacts.sync_note'.tr(),
+        note,
         style: const TextStyle(fontSize: 13, color: Colors.grey),
       ),
     ),

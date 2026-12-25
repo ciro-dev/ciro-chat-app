@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:livekit_client/livekit_client.dart';
 import '../../../../core/error/failures.dart';
@@ -71,6 +72,9 @@ abstract class TranslationRepository {
 
   /// `credits_exhausted` — the server stopped translating the speaker.
   set onCreditsExhausted(void Function(String speakerId)? cb);
+
+  /// The calls in which somebody has this user's own voice translated now.
+  ValueListenable<Set<String>> get translatedRooms;
 
   /// The seconds of translation the listener has left.
   Future<Either<Failure, int>> remainingSeconds();

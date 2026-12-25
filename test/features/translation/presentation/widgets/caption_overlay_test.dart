@@ -11,6 +11,8 @@ import 'package:ciro_chat_app/features/translation/presentation/widgets/caption_
 import 'package:ciro_chat_app/features/translation/presentation/widgets/caption_overlay.dart';
 import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.dart';
 
+import '../../consent_stub.dart';
+
 class MockTranslationRepository extends Mock implements TranslationRepository {}
 
 class MockCallCubit extends MockCubit<CallState> implements CallCubit {}
@@ -49,7 +51,9 @@ void main() {
     when(() => repo.addReconnectListener(any())).thenAnswer((_) {});
     when(() => repo.removeReconnectListener(any())).thenReturn(null);
 
-    cubit = TranslationCubit(repo);
+    when(() => repo.translatedRooms).thenReturn(ValueNotifier(const {}));
+
+    cubit = TranslationCubit(repo, FakeConsent());
     gridBuildCount = 0;
 
     whenListen(

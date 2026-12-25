@@ -479,4 +479,32 @@ void main() {
     expect(loudness(tone(1000)), inInclusiveRange(0.3, 0.7));
     expect(loudness(Uint8List(0)), 0);
   });
+
+  group('consent (P8)', () {
+    test('a press without it records and sends nothing', () async {
+      final talk = TalkHarness(consent: false);
+      addTearDown(talk.cubit.close);
+      await talk.cubit.open('ar');
+      unawaited(talk.cubit.press(TalkSide.me));
+      await talk.settle();
+      expect(talk.notices, [TalkNotice.consentNeeded]);
+      expect(talk.log, isEmpty);
+      expect(talk.repository.sent, isEmpty);
+      expect(talk.state.holding, isNull);
+    });
+
+    test('taking it back stops a press, and the next one is refused', () async {
+      await talk.cubit.open('ar');
+      await talk.speak(TalkSide.me);
+      await talk.consent.takeBack();
+      await talk.settle();
+      expect(talk.recorder.isRecording, isFalse);
+      expect(talk.repository.sent.last, 'cancel');
+
+      unawaited(talk.cubit.press(TalkSide.me));
+      await talk.settle();
+      expect(talk.notices.last, TalkNotice.consentNeeded);
+      expect(talk.repository.sent.last, 'cancel');
+    });
+  });
 }

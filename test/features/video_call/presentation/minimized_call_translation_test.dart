@@ -35,6 +35,7 @@ void main() {
   late StreamController<CallState> callStates;
   late _MockTranslationCubit translation;
   late StreamController<TranslationSideEvent> events;
+  late ValueNotifier<bool> ownVoice;
   Map<String, dynamic>? restored;
 
   setUp(() async {
@@ -52,6 +53,8 @@ void main() {
     translation = _MockTranslationCubit();
     events = StreamController<TranslationSideEvent>.broadcast();
     when(() => translation.sideEvents).thenAnswer((_) => events.stream);
+    ownVoice = ValueNotifier(false);
+    when(() => translation.isOwnVoiceTranslated).thenReturn(ownVoice);
     when(() => translation.close()).thenAnswer((_) async {});
 
     final audio = _MockAudioSession();
@@ -143,6 +146,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('tells the user that somebody translates their voice', (
+    tester,
+  ) async {
+    await minimize(tester);
+    ownVoice.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('translation_consent.own_voice'), findsOneWidget);
   });
 
   testWidgets('a call that ends while minimized ends its translation', (

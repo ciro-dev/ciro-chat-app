@@ -42,6 +42,7 @@ import 'package:pinput/pinput.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../family_allowance/presentation/ui_test_helpers.dart';
+import '../translation/consent_stub.dart';
 import '../payment/minutes_shop_stub.dart';
 
 class _Repository extends Mock implements ProfileRepository {}
@@ -607,12 +608,13 @@ void main() {
     setUp(() {
       contacts = _Contacts();
       getIt.registerSingleton<ContactsService>(contacts);
+      registerConsent(FakeConsent(given: false));
       addTearDown(() => getIt.unregister<ContactsService>());
       chat = stub<_Chat, ChatState>(_Chat(), ChatInitial());
     });
 
     bool isOn(WidgetTester tester) =>
-        tester.widget<Switch>(find.byType(Switch)).value;
+        tester.widget<Switch>(find.byType(Switch).first).value;
 
     Future<void> open(WidgetTester tester, {required bool allowed}) async {
       when(contacts.isAllowed).thenAnswer((_) async => allowed);
@@ -646,7 +648,7 @@ void main() {
     testWidgets('on asks first', (tester) async {
       await open(tester, allowed: false);
       expect(isOn(tester), isFalse);
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(find.text('contacts question'), findsOneWidget);
     });
@@ -658,7 +660,7 @@ void main() {
         when(contacts.isAllowed).thenAnswer((_) async => false);
         return true;
       });
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(isOn(tester), isFalse);
     });
@@ -666,12 +668,77 @@ void main() {
     testWidgets('stays on and says so without the server', (tester) async {
       await open(tester, allowed: true);
       when(chat.forgetContacts).thenAnswer((_) async => false);
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(isOn(tester), isTrue);
       expect(find.text(tr(locale, 'contacts.sync_off_failed')), findsOneWidget);
     });
   });
+
+  for (final locale in kLocales) {
+    testWidgets(
+      'the translation switch asks, and takes back at once: $locale',
+      (tester) async {
+        final contacts = _Contacts();
+        when(contacts.isAllowed).thenAnswer((_) async => false);
+        getIt.registerSingleton<ContactsService>(contacts);
+        addTearDown(() => getIt.unregister<ContactsService>());
+        final consent = FakeConsent(given: false);
+        registerConsent(consent);
+        const everyone = PrivacyAudience.everyone;
+        when(repository.fetchPrivacy).thenAnswer(
+          (_) async => const Right(
+            PrivacySettings(
+              lastSeen: everyone,
+              profilePhoto: everyone,
+              about: everyone,
+              status: everyone,
+            ),
+          ),
+        );
+        final cubit = PrivacyCubit(repository);
+        addTearDown(cubit.close);
+        await cubit.load();
+        await pumpUi(
+          tester,
+          const PrivacyScreen(),
+          providers: [BlocProvider<PrivacyCubit>.value(value: cubit)],
+          locale: locale,
+          textScale: 2,
+          height: 4000,
+        );
+        expect(
+          find.text(tr(locale, 'translation_consent.allow_switch_note')),
+          findsOneWidget,
+        );
+
+        Future<void> tapSwitch() async {
+          await tester.tap(find.byType(Switch).last);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> answer(String key) async {
+          await tester.tap(find.text(tr(locale, 'translation_consent.$key')));
+          await tester.pumpAndSettle();
+        }
+
+        bool isOn() => tester.widget<Switch>(find.byType(Switch).last).value;
+
+        expect(isOn(), isFalse);
+        await tapSwitch();
+        await answer('refuse');
+        expect(isOn(), isFalse);
+        await tapSwitch();
+        await answer('allow');
+        expect(isOn(), isTrue);
+        expect(consent.given.value, isTrue);
+        await tapSwitch();
+        expect(isOn(), isFalse);
+        expect(consent.given.value, isFalse);
+        expectNoOverflow(tester);
+      },
+    );
+  }
 
   testWidgets('PrivacyScreen puts a refused value back and says so', (
     tester,
@@ -680,6 +747,7 @@ void main() {
     final contacts = _Contacts();
     when(contacts.isAllowed).thenAnswer((_) async => false);
     getIt.registerSingleton<ContactsService>(contacts);
+    registerConsent(FakeConsent(given: false));
     addTearDown(() => getIt.unregister<ContactsService>());
     const settings = PrivacySettings(
       lastSeen: PrivacyAudience.contacts,

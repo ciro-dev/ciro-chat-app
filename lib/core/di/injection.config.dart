@@ -313,6 +313,8 @@ import '../../features/translation/data/datasources/translation_voice_datasource
     as _i664;
 import '../../features/translation/data/repositories/translation_repository_impl.dart'
     as _i645;
+import '../../features/translation/data/services/translation_consent.dart'
+    as _i562;
 import '../../features/translation/domain/repositories/translation_repository.dart'
     as _i683;
 import '../../features/translation/presentation/bloc/translation_cubit.dart'
@@ -472,6 +474,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i785.TokenRefreshService>(
       () => _i785.TokenRefreshService(gh<_i852.AuthLocalDataSource>()),
+    );
+    gh.lazySingleton<_i562.TranslationConsent>(
+      () => _i562.TranslationConsent(gh<_i852.AuthLocalDataSource>()),
     );
     gh.lazySingleton<_i1015.MusicRemoteDataSource>(
       () => _i1015.MusicRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -793,9 +798,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i755.AllowanceLocalDataSource>(),
       ),
     );
-    gh.factory<_i601.TranslationCubit>(
-      () => _i601.TranslationCubit(gh<_i683.TranslationRepository>()),
-    );
     gh.factory<_i484.StatusCubit>(
       () => _i484.StatusCubit(gh<_i171.StatusRepository>()),
     );
@@ -832,6 +834,22 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1036.FuelSessionRepository>(),
         gh<_i1018.StationsRepository>(),
         gh<_i659.CarsRepository>(),
+      ),
+    );
+    gh.factory<_i143.TalkTranslateCubit>(
+      () => _i143.TalkTranslateCubit(
+        gh<_i652.TalkTranslateRepository>(),
+        gh<_i235.TalkRecorder>(),
+        gh<_i235.TalkPlayer>(),
+        gh<_i683.TranslationRepository>(),
+        gh<_i104.CallCubit>(),
+        gh<_i562.TranslationConsent>(),
+      ),
+    );
+    gh.factory<_i601.TranslationCubit>(
+      () => _i601.TranslationCubit(
+        gh<_i683.TranslationRepository>(),
+        gh<_i562.TranslationConsent>(),
       ),
     );
     gh.factory<_i697.ChildrenListCubit>(
@@ -962,15 +980,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i659.CarsRepository>(),
         gh<_i1018.StationsRepository>(),
         gh<_i428.DriversRepository>(),
-      ),
-    );
-    gh.factory<_i143.TalkTranslateCubit>(
-      () => _i143.TalkTranslateCubit(
-        gh<_i652.TalkTranslateRepository>(),
-        gh<_i235.TalkRecorder>(),
-        gh<_i235.TalkPlayer>(),
-        gh<_i683.TranslationRepository>(),
-        gh<_i104.CallCubit>(),
       ),
     );
     gh.factory<_i1028.InvitationsCubit>(

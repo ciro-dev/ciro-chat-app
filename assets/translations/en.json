@@ -204,6 +204,15 @@
   "translation_credits_exhausted": "Translation stopped: you have no minutes left",
   "translation_no_connection": "No connection. Try translation again in a moment.",
   "chats_new": "New chat",
+  "translation_consent": {
+    "title": "Send voices to Google?",
+    "body": "To translate, Ciro sends the voices through our server to Google. Google turns them into text and into the other language. In a call, this includes the voice of the other person.\nWe do not store the voices.\nYou can change your answer at any time in Profile, Privacy.",
+    "allow": "Allow",
+    "refuse": "Don't allow",
+    "allow_switch": "Translate voices with Google",
+    "allow_switch_note": "When this is off, no translation starts, in calls or in \"Talk and translate\", and a running one stops.",
+    "own_voice": "Google is translating your voice for someone in this call."
+  },
   "talk_translate": {
     "title": "Talk and translate",
     "start_title": "Talk, each in your own language",

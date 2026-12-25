@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -14,6 +15,8 @@ import 'package:ciro_chat_app/features/translation/domain/repositories/translati
 import 'package:ciro_chat_app/features/translation/presentation/bloc/translation_cubit.dart';
 import 'package:ciro_chat_app/features/translation/presentation/bloc/translation_state.dart';
 
+import '../../consent_stub.dart';
+
 class MockTranslationRepository extends Mock implements TranslationRepository {}
 
 class MockRoom extends Mock implements Room {}
@@ -23,6 +26,8 @@ void main() {
 
   late MockTranslationRepository repo;
   late MockRoom room;
+  late FakeConsent consent;
+  late ValueNotifier<Set<String>> translatedRooms;
   late StreamController<Caption> captionController;
 
   void Function(String speakerId, String targetLanguage, int remainingSeconds)?
@@ -56,6 +61,9 @@ void main() {
   setUp(() {
     repo = MockTranslationRepository();
     room = MockRoom();
+    consent = FakeConsent();
+    translatedRooms = ValueNotifier(const {});
+    when(() => repo.translatedRooms).thenReturn(translatedRooms);
     captionController = StreamController<Caption>.broadcast();
 
     onSubscribed = null;
@@ -128,7 +136,7 @@ void main() {
     captionController.close();
   });
 
-  TranslationCubit build() => TranslationCubit(repo);
+  TranslationCubit build() => TranslationCubit(repo, consent);
 
   group('caption ingestion (T015)', () {
     blocTest<TranslationCubit, TranslationState>(
@@ -826,5 +834,88 @@ void main() {
         ),
       ).called(1);
     });
+  });
+
+  group('consent (P8)', () {
+    late TranslationCubit cubit;
+
+    setUp(() {
+      cubit = build()..attachRoom(room, roomId: 'room1');
+      addTearDown(cubit.close);
+    });
+
+    void verifyNothingStarted() {
+      verifyNever(
+        () => repo.subscribe(
+          roomId: any(named: 'roomId'),
+          speakerId: any(named: 'speakerId'),
+          targetLanguage: any(named: 'targetLanguage'),
+          mode: any(named: 'mode'),
+        ),
+      );
+      verifyNever(
+        () => repo.changeLanguage(
+          roomId: any(named: 'roomId'),
+          speakerId: any(named: 'speakerId'),
+          targetLanguage: any(named: 'targetLanguage'),
+          mode: any(named: 'mode'),
+        ),
+      );
+    }
+
+    test('nothing starts without it', () async {
+      await consent.takeBack();
+      cubit.subscribe(speakerId: 'sp1', targetLanguage: 'ar');
+      expect(cubit.state.subscriptions, isEmpty);
+      verifyNothingStarted();
+    });
+
+    for (final online in [true, false]) {
+      test('taken back ${online ? 'online' : 'offline'} stops all of it, and '
+          'nothing starts it again', () {
+        fakeAsync((async) {
+          cubit
+            ..subscribe(speakerId: 'sp1', targetLanguage: 'ar')
+            ..subscribe(speakerId: 'sp2', targetLanguage: 'ar');
+          onSubscribed?.call('sp1', 'ar', 600);
+          // A retry is waiting.
+          onUnavailable?.call('sp1', 'language_undetected', true);
+          clearInteractions(repo);
+          if (!online) {
+            when(
+              () => repo.unsubscribe(
+                roomId: any(named: 'roomId'),
+                speakerId: any(named: 'speakerId'),
+              ),
+            ).thenReturn(const Left(SocketFailure()));
+          }
+
+          consent.takeBack();
+          for (final id in ['sp1', 'sp2']) {
+            verify(
+              () => repo.unsubscribe(roomId: 'room1', speakerId: id),
+            ).called(1);
+          }
+          expect(cubit.state.subscriptions, isEmpty);
+
+          reconnectListener?.call();
+          async.elapse(const Duration(seconds: 5));
+          cubit.changeLanguage(speakerId: 'sp1', targetLanguage: 'en');
+          verifyNothingStarted();
+        });
+      });
+    }
+  });
+
+  test('knows when the own voice is translated in this call', () {
+    final cubit = build();
+    addTearDown(cubit.close);
+    // The news can come before the call screen is open.
+    translatedRooms.value = {'room1'};
+    expect(cubit.isOwnVoiceTranslated.value, isFalse);
+    cubit.attachRoom(room, roomId: 'room1');
+    expect(cubit.isOwnVoiceTranslated.value, isTrue);
+    translatedRooms.value = {'room2'};
+    expect(cubit.isOwnVoiceTranslated.value, isFalse);
   });
 }

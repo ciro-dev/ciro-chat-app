@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:livekit_client/livekit_client.dart';
 
+import '../../data/services/translation_consent.dart';
 import '../../domain/entities/caption.dart';
 import '../../domain/entities/translation_subscription.dart';
 import '../../domain/repositories/translation_repository.dart';
@@ -55,6 +56,7 @@ class _SegmentTracker {
 @injectable
 class TranslationCubit extends Cubit<TranslationState> {
   final TranslationRepository _repository;
+  final TranslationConsent _consent;
 
   String? _roomId;
   StreamSubscription<Caption>? _captionSubscription;
@@ -71,6 +73,10 @@ class TranslationCubit extends Cubit<TranslationState> {
   /// the next packet from that speaker opens a new row.
   final ValueNotifier<List<Caption>> transcriptList = ValueNotifier(const []);
 
+  /// Somebody in this call has the user's own voice translated.
+  ValueListenable<bool> get isOwnVoiceTranslated => _isOwnVoiceTranslated;
+  final _isOwnVoiceTranslated = ValueNotifier(false);
+
   final Map<String, _SegmentTracker> _lastApplied = {};
 
   /// Speakers whose new language the server hasn't answered yet.
@@ -80,7 +86,8 @@ class TranslationCubit extends Cubit<TranslationState> {
       StreamController<TranslationSideEvent>.broadcast();
   Stream<TranslationSideEvent> get sideEvents => _sideEventController.stream;
 
-  TranslationCubit(this._repository) : super(const TranslationState()) {
+  TranslationCubit(this._repository, this._consent)
+    : super(const TranslationState()) {
     _repository.onSubscribed =
         (
           speakerId,
@@ -154,6 +161,28 @@ class TranslationCubit extends Cubit<TranslationState> {
     };
 
     _repository.addReconnectListener(_onReconnect);
+    _repository.translatedRooms.addListener(_onTranslatedRooms);
+    _consent.given.addListener(_onConsent);
+  }
+
+  void _onTranslatedRooms() => _isOwnVoiceTranslated.value = _repository
+      .translatedRooms
+      .value
+      .contains(_roomId);
+
+  /// Stops everything when the user takes the consent back. Also without a
+  /// connection: then the server has stopped by itself, and nothing is left
+  /// here that starts again after a reconnect.
+  void _onConsent() {
+    final roomId = _roomId;
+    if (_consent.given.value || roomId == null) return;
+    for (final MapEntry(key: speakerId, value: sub)
+        in state.subscriptions.entries.toList()) {
+      if (sub.isOn) {
+        _repository.unsubscribe(roomId: roomId, speakerId: speakerId);
+      }
+      _clearSpeaker(speakerId);
+    }
   }
 
   bool _isTranslating(String speakerId) =>
@@ -211,6 +240,7 @@ class TranslationCubit extends Cubit<TranslationState> {
   /// for [room]. The UI never wires a `DataReceivedEvent` handler itself.
   void attachRoom(Room room, {required String roomId}) {
     _roomId = roomId;
+    _onTranslatedRooms();
     _captionSubscription?.cancel();
     _captionSubscription = _repository.attachRoom(room).listen(_onCaption);
   }
@@ -296,14 +326,15 @@ class TranslationCubit extends Cubit<TranslationState> {
   /// FR-001: enables translation for [speakerId] into [targetLanguage].
   /// Advances to `pending` only on a successful dispatch (`Right`); on
   /// `Left` the prior status is left unchanged and a [TranslationSocketError]
-  /// side event is emitted (Constitution VII).
+  /// side event is emitted (Constitution VII). Does nothing without the
+  /// user's [TranslationConsent].
   void subscribe({
     required String speakerId,
     required String targetLanguage,
     TranslationMode mode = TranslationMode.captions,
   }) {
     final roomId = _roomId;
-    if (roomId == null) return;
+    if (roomId == null || !_consent.given.value) return;
     _repository
         .subscribe(
           roomId: roomId,
@@ -351,7 +382,7 @@ class TranslationCubit extends Cubit<TranslationState> {
   }) {
     final roomId = _roomId;
     final current = state.subscriptions[speakerId];
-    if (roomId == null || current == null) return;
+    if (roomId == null || current == null || !_consent.given.value) return;
     _repository
         .changeLanguage(
           roomId: roomId,
@@ -518,6 +549,8 @@ class TranslationCubit extends Cubit<TranslationState> {
     }
     _retryTimers.clear();
     _repository.removeReconnectListener(_onReconnect);
+    _repository.translatedRooms.removeListener(_onTranslatedRooms);
+    _consent.given.removeListener(_onConsent);
 
     final roomId = _roomId;
     if (roomId != null) {
@@ -535,6 +568,7 @@ class TranslationCubit extends Cubit<TranslationState> {
       notifier.dispose();
     }
     transcriptList.dispose();
+    _isOwnVoiceTranslated.dispose();
     _sideEventController.close();
     return super.close();
   }

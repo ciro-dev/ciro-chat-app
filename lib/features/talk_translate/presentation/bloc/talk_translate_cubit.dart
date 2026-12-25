@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../translation/data/services/translation_consent.dart';
 import '../../../translation/domain/repositories/translation_repository.dart';
 import '../../../video_call/presentation/bloc/call_cubit.dart';
 import '../../domain/entities/talk_event.dart';
@@ -53,6 +54,7 @@ class TalkTranslateCubit extends Cubit<TalkTranslateState> {
     this._player,
     this._translation,
     this._calls,
+    this._consent,
   ) : super(TalkTranslateState(inCall: _isBusy(_calls.state))) {
     _subscriptions = [
       _repository.events.listen(_onEvent),
@@ -60,6 +62,7 @@ class TalkTranslateCubit extends Cubit<TalkTranslateState> {
       _calls.stream.listen(_onCall),
     ];
     _repository.isConnected.addListener(_onConnection);
+    _consent.given.addListener(_onConsent);
   }
 
   /// 100 ms of the microphone.
@@ -77,6 +80,7 @@ class TalkTranslateCubit extends Cubit<TalkTranslateState> {
   final TalkPlayer _player;
   final TranslationRepository _translation;
   final CallCubit _calls;
+  final TranslationConsent _consent;
 
   late final List<StreamSubscription<void>> _subscriptions;
   final _notices = StreamController<TalkNotice>.broadcast();
@@ -100,6 +104,7 @@ class TalkTranslateCubit extends Cubit<TalkTranslateState> {
       ),
     );
     unawaited(loadBalance());
+    unawaited(_consent.load());
     final last = await _repository.lastOtherLanguage();
     if (isClosed || state.myLanguage != mine) return;
     emit(
@@ -136,6 +141,7 @@ class TalkTranslateCubit extends Cubit<TalkTranslateState> {
   /// [side] holds their button. [region] is the phone's country.
   Future<void> press(TalkSide side, {String? region}) async {
     if (!state.canSpeak) return;
+    if (!_consent.given.value) return _notices.add(TalkNotice.consentNeeded);
     if (!_repository.isConnected.value) return _notices.add(TalkNotice.offline);
     if (state.remainingSeconds == 0) {
       return _notices.add(TalkNotice.outOfMinutes);
@@ -345,6 +351,10 @@ class TalkTranslateCubit extends Cubit<TalkTranslateState> {
     }
   }
 
+  void _onConsent() {
+    if (!_consent.given.value) interrupt();
+  }
+
   void _onCall(CallState call) {
     final inCall = _isBusy(call);
     if (inCall == state.inCall) return;
@@ -405,6 +415,7 @@ class TalkTranslateCubit extends Cubit<TalkTranslateState> {
     }
     _silence?.cancel();
     _repository.isConnected.removeListener(_onConnection);
+    _consent.given.removeListener(_onConsent);
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }

@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../family_allowance/presentation/ui_test_helpers.dart';
 import '../../payment/minutes_shop_stub.dart';
+import '../../translation/consent_stub.dart';
 import '../talk_harness.dart';
 
 void main() {
@@ -32,9 +33,11 @@ void main() {
     double height = 800,
     String? otherLanguage,
     Map<String, WidgetBuilder> extraRoutes = const {},
+    bool consent = true,
   }) async {
     registerMinutesShop(forSale);
-    final talk = TalkHarness(balance: balance, call: call);
+    final talk = TalkHarness(balance: balance, call: call, consent: consent);
+    registerConsent(talk.consent);
     talk.repository.otherLanguage = otherLanguage;
     addTearDown(talk.cubit.close);
     await pumpUi(
@@ -370,6 +373,44 @@ void main() {
       ..reply((id) => TalkAudio(id, Uint8List(2)));
     await tester.pump();
     expect(find.textContaining('google-plus'), findsOneWidget);
+    await finger.up();
+    talk.cubit.interrupt();
+    await pumpSome(tester);
+  });
+
+  testWidgets('asks before the first translation, once for two fingers', (
+    tester,
+  ) async {
+    const locale = Locale('ar');
+    final talk = await open(tester, consent: false);
+    Future<void> pressBoth() async {
+      final fingers = [
+        for (final (i, button) in [microphones.first, microphones.last].indexed)
+          await tester.startGesture(tester.getCenter(button), pointer: i + 1),
+      ];
+      for (final finger in fingers) {
+        await finger.up();
+      }
+      await pumpSome(tester);
+      expect(
+        find.text(tr(locale, 'translation_consent.title')),
+        findsOneWidget,
+      );
+      expect(talk.repository.sent, isEmpty);
+      expect(talk.log, isEmpty);
+    }
+
+    await pressBoth();
+    await tester.tap(find.text(tr(locale, 'translation_consent.refuse')));
+    await pumpSome(tester);
+    // The next press asks again.
+    await pressBoth();
+    await tester.tap(find.text(tr(locale, 'translation_consent.allow')));
+    await pumpSome(tester);
+    expect(talk.repository.sent, isEmpty);
+
+    final finger = await hold(tester, talk);
+    expect(talk.repository.sent.single, startsWith('start'));
     await finger.up();
     talk.cubit.interrupt();
     await pumpSome(tester);

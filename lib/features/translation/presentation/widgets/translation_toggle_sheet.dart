@@ -8,6 +8,7 @@ import '../../domain/entities/supported_languages.dart';
 import '../../domain/entities/translation_subscription.dart';
 import '../bloc/translation_cubit.dart';
 import '../bloc/translation_state.dart';
+import 'translation_consent_dialog.dart';
 import 'translation_notice.dart';
 
 /// Modal bottom sheet with a CC on/off toggle, a target-language picker (T025)
@@ -65,6 +66,12 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
 
   TranslationSubscription? get _current =>
       widget.cubit.state.subscriptions[widget.speakerId];
+
+  /// On needs the consent. A refusal leaves the switch off.
+  Future<void> _switch(bool on) async {
+    if (on && !await askTranslationConsent(context)) return;
+    if (mounted) setState(() => _enabled = on);
+  }
 
   void _apply() {
     final cubit = widget.cubit;
@@ -147,7 +154,7 @@ class _TranslationToggleSheetState extends State<TranslationToggleSheet> {
               contentPadding: EdgeInsets.zero,
               title: Text('translation_toggle_enable'.tr()),
               value: _enabled,
-              onChanged: (value) => setState(() => _enabled = value),
+              onChanged: _switch,
             ),
             if (_enabled) ...[
               // The server translates to a voice in 1:1 calls only.

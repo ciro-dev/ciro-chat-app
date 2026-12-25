@@ -7,11 +7,13 @@ import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/core/services/audio_route_service.dart';
 import 'package:ciro_chat_app/core/services/call_audio_session_service.dart';
 import 'package:ciro_chat_app/features/auth/presentation/bloc/auth_cubit.dart';
+import 'package:ciro_chat_app/features/chat/data/datasources/chat_local_data_source.dart';
 import 'package:ciro_chat_app/features/translation/domain/entities/translation_subscription.dart';
 import 'package:ciro_chat_app/features/translation/domain/repositories/translation_repository.dart';
 import 'package:ciro_chat_app/features/translation/presentation/bloc/translation_cubit.dart';
 import 'package:ciro_chat_app/features/video_call/domain/repositories/video_call_repository.dart';
 import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.dart';
+import 'package:ciro_chat_app/features/video_call/presentation/pages/group_call_screen.dart';
 import 'package:ciro_chat_app/features/video_call/presentation/pages/video_call_screen.dart';
 import 'package:flutter/material.dart' hide ConnectionState;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,6 +26,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../family_allowance/presentation/ui_test_helpers.dart';
 import '../../payment/minutes_shop_stub.dart';
+import '../../translation/consent_stub.dart';
 
 class MockRoom extends Mock implements Room {}
 
@@ -39,6 +42,8 @@ class _MockVideoCallRepository extends Mock implements VideoCallRepository {}
 
 class _MockAudioSession extends Mock implements CallAudioSessionService {}
 
+class _MockChats extends Mock implements ChatLocalDataSource {}
+
 class _MockAudioRoute extends Mock implements AudioRouteService {}
 
 /// The real 1:1 call screen in a room whose people the test decides.
@@ -50,7 +55,11 @@ class CallScreenHarness {
   final roomEvents = EventsEmitter<RoomEvent>();
   final _people = <String, RemoteParticipant>{};
   final _roomListeners = <VoidCallback>[];
-  late final translation = TranslationCubit(translationRepository);
+  late final translation = TranslationCubit(translationRepository, consent);
+  final consent = FakeConsent();
+
+  /// The calls in which somebody translates the voice of this user.
+  final translatedRooms = ValueNotifier<Set<String>>(const {});
 
   // The server's side of the translation.
   late void Function(String, String, int) onSubscribed;
@@ -130,6 +139,7 @@ class CallScreenHarness {
         speakerId: any(named: 'speakerId'),
       ),
     ).thenReturn(const Right(unit));
+    when(() => t.translatedRooms).thenReturn(translatedRooms);
     when(t.remainingSeconds).thenAnswer((_) async => const Right(600));
     when(() => t.onSubscribed = any()).thenAnswer((i) {
       onSubscribed = i.positionalArguments.first as dynamic;
@@ -162,14 +172,19 @@ class CallScreenHarness {
       () => route.applyDefaultForCall(isVideo: any(named: 'isVideo')),
     ).thenAnswer((_) async {});
 
+    final chats = _MockChats();
+    when(() => chats.getRoomById(any())).thenAnswer((_) async => null);
+
     await getIt.reset();
     getIt
       ..registerSingleton<AuthCubit>(auth)
+      ..registerSingleton<ChatLocalDataSource>(chats)
       ..registerSingleton<CallCubit>(calls)
       ..registerSingleton<VideoCallRepository>(calling)
       ..registerSingleton<CallAudioSessionService>(session)
       ..registerSingleton<AudioRouteService>(route);
     registerMinutesShop();
+    registerConsent(consent);
   }
 
   Future<void> tearDown() async {
@@ -178,10 +193,12 @@ class CallScreenHarness {
     await getIt.reset();
   }
 
-  /// Opens the call over a page that says "chats".
+  /// Opens the 1:1 call, or the [group] call, over a page that says "chats".
   Future<void> open(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    double textScale = 1,
+    bool group = false,
   }) async {
     await pumpUi(
       tester,
@@ -193,6 +210,7 @@ class CallScreenHarness {
       ),
       scaffold: true,
       locale: locale,
+      textScale: textScale,
       width: 390,
       height: 844,
       extraRoutes: {
@@ -200,14 +218,20 @@ class CallScreenHarness {
           designSize: const Size(390, 844),
           builder: (_, _) => BlocProvider<CallCubit>.value(
             value: calls,
-            child: VideoCallScreen(
-              contactName: 'Omar',
-              livekitUrl: 'wss://call.test',
-              livekitToken: 'token',
-              roomName: 'call_me_omar',
-              externalRoom: room,
-              translationCubit: translation,
-            ),
+            child: group
+                ? GroupCallScreen(
+                    roomId: 'group-1',
+                    externalRoom: room,
+                    translationCubit: translation,
+                  )
+                : VideoCallScreen(
+                    contactName: 'Omar',
+                    livekitUrl: 'wss://call.test',
+                    livekitToken: 'token',
+                    roomName: 'call_me_omar',
+                    externalRoom: room,
+                    translationCubit: translation,
+                  ),
           ),
         ),
       },

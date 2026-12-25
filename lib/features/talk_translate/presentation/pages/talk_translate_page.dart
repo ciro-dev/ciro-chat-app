@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../payment/presentation/widgets/buy_minutes_link.dart';
+import '../../../translation/presentation/widgets/translation_consent_dialog.dart';
 import '../../../translation/presentation/widgets/translation_notice.dart';
 import '../../../translation/presentation/widgets/translation_page.dart';
 import '../bloc/talk_translate_cubit.dart';
@@ -61,6 +62,10 @@ class _TalkTranslatePageState extends State<TalkTranslatePage> {
       unawaited(_showOutOfMinutes());
       return;
     }
+    if (notice == TalkNotice.consentNeeded) {
+      unawaited(_askConsent());
+      return;
+    }
     final key = switch (notice) {
       TalkNotice.tryAgain => 'try_again',
       TalkNotice.offline => 'offline',
@@ -68,7 +73,9 @@ class _TalkTranslatePageState extends State<TalkTranslatePage> {
       TalkNotice.microphoneRefused => 'microphone_refused',
       TalkNotice.unsupportedLanguage => 'unsupported_language',
       TalkNotice.busy => 'busy',
-      TalkNotice.serviceOutage || TalkNotice.outOfMinutes => 'service_outage',
+      TalkNotice.serviceOutage ||
+      TalkNotice.outOfMinutes ||
+      TalkNotice.consentNeeded => 'service_outage',
     };
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -83,6 +90,18 @@ class _TalkTranslatePageState extends State<TalkTranslatePage> {
               : null,
         ),
       );
+  }
+
+  bool _asking = false;
+
+  /// The finger is not on the button any more after it, so an allowed
+  /// translation starts with the next press.
+  Future<void> _askConsent() async {
+    // Two people can press at the same time.
+    if (_asking) return;
+    _asking = true;
+    await askTranslationConsent(context);
+    _asking = false;
   }
 
   Future<void> _showOutOfMinutes() => showModalBottomSheet<void>(

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -37,6 +39,7 @@ class MinimizedCallController {
   // Translation goes on while minimized, so it is handed over like the room.
   TranslationCubit? _translation;
   StreamSubscription<TranslationSideEvent>? _translationSub;
+  ValueListenable<bool>? _ownVoice;
 
   bool get isActive => _entry != null;
 
@@ -80,12 +83,28 @@ class MinimizedCallController {
       final context = globalNavigatorKey.currentContext;
       if (context != null) showTranslationNotice(context, event);
     });
+    _ownVoice?.removeListener(_tellOwnVoice);
+    _ownVoice = translation?.isOwnVoiceTranslated?..addListener(_tellOwnVoice);
 
     // Own the room while minimized: tear it down when the call ends.
     _callSub?.cancel();
     _callSub = getIt<CallCubit>().stream.listen((s) {
       if (s is CallEnded || s is CallIdle) dismiss(disconnect: true);
     });
+  }
+
+  /// The window is too small for the notice of the call screens.
+  void _tellOwnVoice() {
+    final context = globalNavigatorKey.currentContext;
+    if (context == null || _ownVoice?.value != true) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text('translation_consent.own_voice'.tr())),
+    );
+  }
+
+  void _stopTellingOwnVoice() {
+    _ownVoice?.removeListener(_tellOwnVoice);
+    _ownVoice = null;
   }
 
   void _restore(
@@ -99,6 +118,7 @@ class MinimizedCallController {
   }) {
     final room = _room;
     final translation = _translation;
+    _stopTellingOwnVoice();
     _translation = null;
     _translationSub?.cancel();
     _translationSub = null;
@@ -149,6 +169,7 @@ class MinimizedCallController {
     _room = null;
     _translationSub?.cancel();
     _translationSub = null;
+    _stopTellingOwnVoice();
     _translation?.close();
     _translation = null;
     if (disconnect && room != null) {

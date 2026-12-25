@@ -254,6 +254,12 @@ class SocketService {
   /// Every `voiceTranslate:*` event the server sends, by event name.
   void Function(String event, Map<String, dynamic> data)? onVoiceTranslate;
 
+  /// The calls in which somebody has this user's voice translated now
+  /// (`translation:translatedRooms`). The server sends all of them on every
+  /// change and on every connection. Kept here because the event can come
+  /// before the call screen is open.
+  final ValueNotifier<Set<String>> translatedRooms = ValueNotifier(const {});
+
   // ── Translation callbacks (set by TranslationCubit) ───────────────────────
   /// `translation:subscribed` — `pending -> active`.
   void Function(Map<String, dynamic> data)? onTranslationSubscribed;
@@ -800,6 +806,13 @@ class SocketService {
       onTranslationUnavailable?.call(speakerId, reason, transient);
     });
 
+    _socket?.on(SocketEvents.translatedRooms, (data) {
+      _logEvent('translation:translatedRooms', data);
+      final roomIds = data is Map ? data['roomIds'] : null;
+      if (roomIds is! List) return;
+      translatedRooms.value = {for (final id in roomIds) '$id'};
+    });
+
     _socket?.on(SocketEvents.creditsLow, (data) {
       _logEvent('credits_low', data);
       if (data is! Map) return;
@@ -1052,6 +1065,7 @@ class SocketService {
   void disconnect() {
     _wantConnected = false;
     _teardown();
+    translatedRooms.value = const {};
   }
 
   void _teardown() {

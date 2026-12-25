@@ -76,6 +76,7 @@ class SocketEvents {
   static const String translationUnsubscribed = 'translation:unsubscribed';
   static const String translationDenied = 'translation:denied';
   static const String translationUnavailable = 'translation_unavailable';
+  static const String translatedRooms = 'translation:translatedRooms';
   static const String creditsLow = 'credits_low';
   static const String creditsExhausted = 'credits_exhausted';
 
