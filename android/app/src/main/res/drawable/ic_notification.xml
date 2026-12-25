@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The two speech bubbles of the logo. Android uses only the shape, so it is
+     white on a transparent background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="284"
+    android:viewportHeight="284">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M142,77.5 A81,81 0,0 1,230,72 L271,62 L265,109 A81,81 0,0 1,142,206.5 A81,81 0,0 1,54,212 L12,223 L20,174 A81,81 0,0 1,142,77.5 Z M62,142 a20,20 0,1 0,40 0 a20,20 0,1 0,-40 0 Z M122,142 a20,20 0,1 0,40 0 a20,20 0,1 0,-40 0 Z M182,142 a20,20 0,1 0,40 0 a20,20 0,1 0,-40 0 Z" />
+</vector>
