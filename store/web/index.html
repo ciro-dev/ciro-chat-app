@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CiroChat</title>
+<style>
+:root { --bg: #fff; --text: #1c211a; --soft: #586154; --line: #dfe4dc; --link: #2f6a18; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141712; --text: #e9ede6; --soft: #a7b0a2; --line: #343a31; --link: #94d376; }
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 44rem; padding: 0 1.25rem 3rem; background: var(--bg); color: var(--text);
+  font: 1.0625rem/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+  overflow-wrap: break-word; }
+a { color: var(--link); }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .5rem 0; border-bottom: 1px solid var(--line); }
+header a { display: inline-block; padding: .6rem 0; text-decoration: none; }
+header a:first-child { font-weight: 700; color: var(--text); }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 2rem 0 1rem; }
+h2 { font-size: 1.2rem; line-height: 1.4; margin: 2rem 0 .5rem; }
+p, ul, ol { margin: .6rem 0; }
+ul, ol { padding-inline-start: 1.4rem; }
+li { margin: .35rem 0; }
+.soft, footer { color: var(--soft); font-size: .95rem; }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+footer a { display: inline-block; padding: .5rem 0; margin-inline-end: 1.25rem; }
+</style>
+</head>
+<body>
+<header><a href="index.html">CiroChat</a><a href="ar/index.html" lang="ar" hreflang="ar">العربية</a></header>
+<main>
+<h1>CiroChat</h1>
+<p>Chat, calls, reels, statuses and a map of your friends, in one app. In a call, the app can translate what the other person says.</p>
+<p>In our texts we also call the app “Ciro”.</p>
+<h2>Help and rules</h2>
+<ul>
+<li><a href="support.html">Get help or write to us</a></li>
+<li><a href="delete-account.html">Delete your account and your data</a></li>
+<li><a href="privacy.html">Which data we use, and why</a></li>
+<li><a href="terms.html">The rules of the app</a></li>
+<li><a href="child-safety.html">How we protect children</a></li>
+</ul>
+<h2>Who we are</h2>
+<p>CiroChat is made by [COMPANY NAME], [COMPANY ADDRESS]. Email: <a href="mailto:support@ciro.app"><bdi>support@ciro.app</bdi></a></p>
+</main>
+<footer>
+<nav><a href="privacy.html">Privacy Policy</a>
+<a href="terms.html">Terms of Service</a>
+<a href="support.html">Help and contact</a>
+<a href="delete-account.html">Delete your CiroChat account</a>
+<a href="child-safety.html">Child safety standards</a></nav>
+<p>CiroChat · [COMPANY NAME]</p>
+</footer>
+</body>
+</html>
