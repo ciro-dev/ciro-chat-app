@@ -7,7 +7,8 @@
 #
 # Checks first what must never reach a store: a test server, a secret in `.env`
 # (that file is packed inside the app, where anyone can read it), and an Android
-# app signed with the debug key. How to make the key: docs/release.md.
+# app signed with the debug key. How to make the key: docs/release.md. Also that
+# the Firebase files belong to this app: without that no notification arrives.
 # It passes no --dart-define, so ENABLE_DEV_TOOLS and DEV_ADMIN_API_KEY stay off.
 #
 # Keep the folder build/symbols of every published version: without it nobody
@@ -65,6 +66,23 @@ if [[ "$platform" == android ]]; then
     [[ "$store" == /* ]] || store="android/$store"
     [[ -f "$store" ]] || problem "The key file named in android/key.properties does not exist."
   fi
+fi
+
+# ── Name of the app and Firebase ──────────────────────────────────────────────
+if [[ "$platform" == android ]]; then
+  app_id="$(sed -nE 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' android/app/build.gradle.kts)"
+  firebase=android/app/google-services.json
+  [[ "$app_id" != com.example.* ]] ||
+    problem "applicationId is still $app_id. Google Play refuses com.example."
+  grep -q "\"package_name\": \"$app_id\"" "$firebase" 2>/dev/null ||
+    problem "$firebase is not for $app_id."
+else
+  app_id=com.cirochat.zooz.chinaparts
+  firebase=ios/Runner/GoogleService-Info.plist
+  grep -A1 '<key>BUNDLE_ID</key>' "$firebase" 2>/dev/null | grep -q "<string>$app_id</string>" ||
+    problem "$firebase is not for $app_id."
+  grep -q "iosBundleId: '$app_id'" lib/firebase_options.dart ||
+    problem "lib/firebase_options.dart is not for $app_id. Run flutterfire configure."
 fi
 
 if ((${#problems[@]})); then
