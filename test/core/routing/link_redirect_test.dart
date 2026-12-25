@@ -4,6 +4,7 @@ import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:ciro_chat_app/core/routing/app_links.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/core/routing/go_router_refresh_stream.dart';
+import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/auth/presentation/bloc/auth_cubit.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:ciro_chat_app/features/profile/domain/repositories/profile_repository.dart';
@@ -40,6 +41,15 @@ void main() {
   group('authRedirect', () {
     String? go(AuthState state, String uri) =>
         authRedirect(state, Uri.parse(uri));
+
+    test('the wallet and its pages open only with the money features', () {
+      for (final page in ['/wallet', '/wallet/fuel', '/wallet/children/c1']) {
+        expect(go(_loggedIn, page), AppRouterName.home);
+      }
+      AppConstants.moneyFeatures = true;
+      addTearDown(() => AppConstants.moneyFeatures = false);
+      expect(go(_loggedIn, '/wallet/fuel'), null);
+    });
 
     test('a link waits for the splash when it starts the app', () {
       for (final link in [_profile, _reel]) {

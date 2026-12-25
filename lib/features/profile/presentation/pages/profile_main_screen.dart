@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/theme/app_constants.dart';
 import '../../../../core/utils/share_text.dart';
 import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../payment/presentation/widgets/buy_minutes_link.dart';
@@ -17,10 +18,12 @@ class ProfileMainScreen extends StatelessWidget {
   const ProfileMainScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<ParentWalletCubit>()..start(),
-    child: const ProfileMainView(),
-  );
+  Widget build(BuildContext context) => AppConstants.moneyFeatures
+      ? BlocProvider(
+          create: (_) => getIt<ParentWalletCubit>()..start(),
+          child: const ProfileMainView(),
+        )
+      : const ProfileMainView();
 }
 
 @visibleForTesting
@@ -75,15 +78,17 @@ class _ProfileMainViewState extends State<ProfileMainView> {
             const SizedBox(height: 24),
 
             // Wallet Card
-            GestureDetector(
-              onTap: () {
-                context.push(AppRouterName.wallet);
-              },
-              child: BlocBuilder<ParentWalletCubit, ParentWalletState>(
-                builder: (context, state) => WalletCard(state: state),
+            if (AppConstants.moneyFeatures) ...[
+              GestureDetector(
+                onTap: () {
+                  context.push(AppRouterName.wallet);
+                },
+                child: BlocBuilder<ParentWalletCubit, ParentWalletState>(
+                  builder: (context, state) => WalletCard(state: state),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
 
             // Profile Completion Bar
             BlocSelector<ProfileCubit, ProfileState, int?>(

@@ -38,6 +38,12 @@ class AppConstants {
   /// the terms and the privacy policy show it too.
   static const String supportEmail = 'support@ciro.app';
 
+  /// The wallet, the allowance for children and Ciro Fuel. Off in version 1:
+  /// holding money of customers needs a licence, and the server answers their
+  /// addresses with 404 in production. Try them on a test server with
+  /// `--dart-define=MONEY_FEATURES=true`. Only tests change it.
+  static bool moneyFeatures = const bool.fromEnvironment('MONEY_FEATURES');
+
   static const bool kDevTools = bool.fromEnvironment('ENABLE_DEV_TOOLS');
 
   /// Ciro Fuel: check each locked camera frame for a photo of a screen

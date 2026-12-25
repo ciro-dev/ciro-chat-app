@@ -454,6 +454,12 @@ String? authRedirect(AuthState authState, Uri uri) {
   // FR-043: a link opened while logged out completes the normal login flow
   // first, then continues to its target.
   if (authState is Authenticated) {
+    // An old notification could still open one of these pages.
+    if (!AppConstants.moneyFeatures &&
+        (location == AppRouterName.wallet ||
+            location.startsWith('${AppRouterName.wallet}/'))) {
+      return AppRouterName.home;
+    }
     return isAuthRoute ? linkTargetOf(uri) ?? AppRouterName.profileInfo : null;
   }
 

@@ -1,6 +1,7 @@
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/network/socket_service.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
+import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/chat/presentation/pages/chat_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -41,6 +42,8 @@ void main() {
 
   for (final locale in kLocales) {
     testWidgets('three buttons fit a small phone in $locale', (tester) async {
+      AppConstants.moneyFeatures = true;
+      addTearDown(() => AppConstants.moneyFeatures = false);
       await pump(tester, locale);
       expectNoOverflow(tester);
       for (final (key, page) in [
@@ -49,7 +52,12 @@ void main() {
         ('chats_new', 'contacts'),
       ]) {
         final button = find.byTooltip(tr(locale, key));
-        expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(44));
+        // With the invisible space around the circle, which also takes taps.
+        final target = find.ancestor(
+          of: button,
+          matching: find.byType(IconButton),
+        );
+        expect(tester.getSize(target).shortestSide, greaterThanOrEqualTo(44));
         await tester.tap(button);
         await tester.pumpAndSettle();
         expect(find.text(page), findsOneWidget);
@@ -58,6 +66,17 @@ void main() {
       }
     });
   }
+
+  testWidgets('no way to Ciro Fuel while the money features are off', (
+    tester,
+  ) async {
+    await pump(tester, const Locale('en'));
+    expect(find.byType(IconButton), findsNWidgets(2));
+    expect(
+      find.byTooltip(tr(const Locale('en'), 'fuel.common.title')),
+      findsNothing,
+    );
+  });
 }
 
 class _ChatsAppBar extends StatelessWidget implements PreferredSizeWidget {

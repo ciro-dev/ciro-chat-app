@@ -8,6 +8,7 @@ import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_constants.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/chat_session.dart';
 import '../widgets/chat_tile_widget.dart';
@@ -370,7 +371,6 @@ class ChatsTopBarActions extends StatelessWidget {
     context.locale; // Subscribe to locale changes
     return Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 10,
       children: [
         _TopBarButton(
           icon: Icons.translate_rounded,
@@ -379,11 +379,12 @@ class ChatsTopBarActions extends StatelessWidget {
           onTap: () => context.push(AppRouterName.talkTranslate),
         ),
         // Ciro Fuel shortcut: opens the owner's fuel home.
-        _TopBarButton(
-          icon: Icons.local_gas_station_rounded,
-          label: 'fuel.common.title'.tr(),
-          onTap: () => context.push(AppRouterName.fuelHome),
-        ),
+        if (AppConstants.moneyFeatures)
+          _TopBarButton(
+            icon: Icons.local_gas_station_rounded,
+            label: 'fuel.common.title'.tr(),
+            onTap: () => context.push(AppRouterName.fuelHome),
+          ),
         _TopBarButton(
           icon: Icons.add_rounded,
           label: 'chats_new'.tr(),
@@ -415,9 +416,8 @@ class _TopBarButton extends StatelessWidget {
     style: IconButton.styleFrom(
       fixedSize: const Size.square(34),
       padding: EdgeInsets.zero,
-      // The default adds invisible space around the circle, which widens the
-      // gap between buttons.
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      // Invisible space around the circle, so that a finger hits it.
+      tapTargetSize: MaterialTapTargetSize.padded,
       backgroundColor: AppColors.primaryDark,
       foregroundColor: Colors.white,
     ),

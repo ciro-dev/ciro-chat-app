@@ -7,6 +7,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/revocation_exception.dart';
+import '../../../../core/theme/app_constants.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../data/datasources/auth_local_data_source.dart';
 
@@ -64,8 +65,7 @@ class AuthCubit extends Cubit<AuthState> {
           getIt<PushNotificationService>().init().ignore();
           getIt<ProfileCubit>().load().ignore();
           getIt<MapCubit>().refreshSession().ignore();
-          getIt<AllowanceRealtimeSync>().start();
-          getIt<NotificationActionService>().start().ignore();
+          _startMoneyFeatures();
         }
         emit(const Authenticated());
         return true;
@@ -177,8 +177,7 @@ class AuthCubit extends Cubit<AuthState> {
         getIt<PushNotificationService>().init().ignore();
         getIt<ProfileCubit>().load().ignore();
         getIt<MapCubit>().refreshSession().ignore();
-        getIt<AllowanceRealtimeSync>().start();
-        getIt<NotificationActionService>().start().ignore();
+        _startMoneyFeatures();
       }
 
       emit(Authenticated(userData: response));
@@ -209,6 +208,12 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void>? _loggingOut;
+
+  void _startMoneyFeatures() {
+    if (!AppConstants.moneyFeatures) return;
+    getIt<AllowanceRealtimeSync>().start();
+    getIt<NotificationActionService>().start().ignore();
+  }
 
   /// Signs out and removes everything of this account from the phone. A call
   /// that comes while it runs shares that run: the server can end a session

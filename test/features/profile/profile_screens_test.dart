@@ -5,6 +5,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
+import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:ciro_chat_app/features/contacts/data/contacts_service.dart';
@@ -28,6 +29,7 @@ import 'package:ciro_chat_app/features/profile/presentation/pages/profile_main_s
 import 'package:ciro_chat_app/features/profile/presentation/pages/qr_code_screen.dart';
 import 'package:ciro_chat_app/features/profile/presentation/pages/verify_new_phone_number_screen.dart';
 import 'package:ciro_chat_app/features/profile/presentation/widgets/profile_avatar.dart';
+import 'package:ciro_chat_app/features/profile/presentation/widgets/wallet_card.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -255,31 +257,20 @@ void main() {
     for (final locale in kLocales) {
       testWidgets('shows the server data ($locale)', (tester) async {
         serverHas(const Right(_sara));
-        final wallet = stub(
-          _Wallet(),
-          const ParentWalletState(
-            loaded: true,
-            wallet: ParentWallet(accountId: 'w1', balance: Money(1245050)),
-          ),
-        );
         await pumpUi(
           tester,
           const ProfileMainView(),
           locale: locale,
           height: 2600,
-          providers: [
-            BlocProvider<ProfileCubit>.value(value: profile),
-            BlocProvider<ParentWalletCubit>.value(value: wallet),
-          ],
+          providers: [BlocProvider<ProfileCubit>.value(value: profile)],
         );
 
         expect(find.text('Sara Ali'), findsOneWidget);
         expect(find.text('sara_1'), findsOneWidget);
         expect(find.text('80%'), findsOneWidget);
         expect(find.text('SA'), findsOneWidget);
-        if (locale.languageCode == 'en') {
-          expect(find.textContaining('12,450.50'), findsOneWidget);
-        }
+        // The wallet is one of the money features, which are off.
+        expect(find.byType(WalletCard), findsNothing);
         // Hidden until a backend has them: cards, payments history, billing
         // info, bank account and identity verification.
         for (final icon in [
@@ -295,6 +286,30 @@ void main() {
         expectDirection(tester, locale);
       });
     }
+
+    testWidgets('shows the wallet with the money features', (tester) async {
+      AppConstants.moneyFeatures = true;
+      addTearDown(() => AppConstants.moneyFeatures = false);
+      serverHas(const Right(_sara));
+      await pumpUi(
+        tester,
+        const ProfileMainView(),
+        height: 2600,
+        providers: [
+          BlocProvider<ProfileCubit>.value(value: profile),
+          BlocProvider<ParentWalletCubit>.value(
+            value: stub(
+              _Wallet(),
+              const ParentWalletState(
+                loaded: true,
+                wallet: ParentWallet(accountId: 'w1', balance: Money(1245050)),
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.textContaining('12,450.50'), findsOneWidget);
+    });
 
     testWidgets('the settings stay reachable when nothing loads', (
       tester,

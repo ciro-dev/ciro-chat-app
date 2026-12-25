@@ -21,6 +21,7 @@ import '../routing/app_router.dart'
         navigateToReelsNotification,
         navigateToStatusReaction;
 import '../services/callkit_service.dart';
+import '../theme/app_constants.dart';
 import '../utils/release_logging.dart';
 import 'background_delivery.dart';
 import '../../features/chat/presentation/bloc/chat_cubit.dart';
@@ -72,6 +73,38 @@ class PushNotificationService {
   /// logout that runs after it still has to name this device to the server.
   String? get registeredDeviceToken => _registeredDeviceToken;
   String? _registeredDeviceToken;
+
+  /// What the user can switch off one by one in the settings of Android. The
+  /// server names one of these in each notification.
+  @visibleForTesting
+  static List<AndroidNotificationChannel> get androidChannels => [
+    const AndroidNotificationChannel(
+      'ciro_chat_messages',
+      'Messages',
+      description: 'New chat messages',
+      importance: Importance.high,
+    ),
+    const AndroidNotificationChannel(
+      'ciro_chat_reels',
+      'Reels',
+      description: 'Likes, comments, mentions and new followers',
+      importance: Importance.defaultImportance,
+    ),
+    if (AppConstants.moneyFeatures) ...const [
+      AndroidNotificationChannel(
+        allowanceChannelId,
+        'Allowance',
+        description: 'Allowance payments, requests and purchases',
+        importance: Importance.high,
+      ),
+      AndroidNotificationChannel(
+        fuelChannelId,
+        'Ciro Fuel',
+        description: 'Payments and rejected fuelings for your cars',
+        importance: Importance.high,
+      ),
+    ],
+  ];
 
   static const String allowanceChannelId = 'allowance';
   static const String _allowancePayloadPrefix = 'allowance:';
@@ -230,42 +263,13 @@ class PushNotificationService {
     );
 
     if (Platform.isAndroid) {
-      await _localNotifications
+      final android = _localNotifications
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              'ciro_chat_messages',
-              'Messages',
-              description: 'New chat messages',
-              importance: Importance.high,
-            ),
-          );
-      await _localNotifications
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              allowanceChannelId,
-              'Allowance',
-              description: 'Allowance payments, requests and purchases',
-              importance: Importance.high,
-            ),
-          );
-      await _localNotifications
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              fuelChannelId,
-              'Ciro Fuel',
-              description: 'Payments and rejected fuelings for your cars',
-              importance: Importance.high,
-            ),
-          );
+          >();
+      for (final channel in androidChannels) {
+        await android?.createNotificationChannel(channel);
+      }
     }
   }
 
