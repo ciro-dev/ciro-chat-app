@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_target.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/creator_profile.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/creator_profile_cubit.dart';
@@ -19,7 +21,7 @@ import 'package:ciro_chat_app/features/reels/presentation/widgets/video_grid_ske
 /// Creator info, stats, and a 3-column video grid (FR-023–027). Tapping a
 /// grid thumbnail opens the creator-scoped feed starting at that video.
 /// When [userId] is the current user, gains owner-only Liked/Saved tabs
-/// (US7/US8) and a Block entry point (FR-052).
+/// (US7/US8); every other profile can be reported and blocked (FR-052).
 class CreatorProfileScreen extends StatelessWidget {
   const CreatorProfileScreen({super.key, required this.userId});
 
@@ -62,7 +64,7 @@ class CreatorProfileScreen extends StatelessWidget {
                     tooltip: 'reels.upload_entry'.tr(),
                   ),
                 if (profile != null && !profile.isSelf)
-                  _BlockMenu(profile: profile),
+                  _MoreButton(profile: profile),
               ],
             ),
             body: switch (state.status) {
@@ -91,54 +93,27 @@ class CreatorProfileScreen extends StatelessWidget {
   }
 }
 
-class _BlockMenu extends StatelessWidget {
-  const _BlockMenu({required this.profile});
+/// Report or block this creator. A blocked creator has no profile any more,
+/// so the page closes.
+class _MoreButton extends StatelessWidget {
+  const _MoreButton({required this.profile});
 
   final CreatorProfile profile;
 
   @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<CreatorProfileCubit>();
-    return PopupMenuButton<void>(
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          child: Text('reels.block_user'.tr()),
-          onTap: () async {
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: Text('reels.block_confirm_title'.tr()),
-                content: Text('reels.block_confirm_body'.tr()),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: Text('reels.retry'.tr()),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: Text('reels.block_user'.tr()),
-                  ),
-                ],
-              ),
-            );
-            if (confirmed != true) return;
-            final blocked = await cubit.toggleBlock();
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  blocked
-                      ? 'reels.blocked_notice'.tr()
-                      : 'reels.unblocked_notice'.tr(),
-                ),
-              ),
-            );
-            if (blocked) context.pop();
-          },
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.more_vert),
+    tooltip: 'moderation.more'.tr(),
+    onPressed: () async {
+      final blocked = await showModerationSheet(
+        context,
+        target: ReportTarget.user(profile.id),
+        userId: profile.id,
+        name: profile.name,
+      );
+      if (blocked && context.mounted) context.pop();
+    },
+  );
 }
 
 class _ProfileBody extends StatefulWidget {

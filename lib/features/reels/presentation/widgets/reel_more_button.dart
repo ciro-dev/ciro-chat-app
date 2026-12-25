@@ -6,6 +6,7 @@ import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/core/theme/app_typography.dart';
 import 'package:ciro_chat_app/features/auth/data/datasources/auth_local_data_source.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
 import 'package:ciro_chat_app/features/reels/domain/repositories/reels_repository.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_interaction_cubit.dart';
@@ -14,7 +15,8 @@ import 'report_reasons_sheet.dart';
 /// Three-dot "more options" entry in the interaction column (TikTok-style,
 /// FR-067/FR-068). Rendered for every viewer since v4 — the sheet's content
 /// is ownership-gated instead: everyone sees Save/Unsave (relocated from
-/// the action column, FR-068), plus Report (non-owner) or Delete (owner).
+/// the action column, FR-068), plus Report and Block (non-owner) or Delete
+/// (owner).
 class ReelMoreButton extends StatefulWidget {
   const ReelMoreButton({super.key, required this.reel});
 
@@ -42,11 +44,14 @@ class _ReelMoreButtonState extends State<ReelMoreButton> {
   }
 
   Future<void> _openSheet() async {
-    await showModalBottomSheet<void>(
+    final block = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => _MoreOptionsSheet(reel: widget.reel, isOwner: _isOwner),
     );
+    if (block != true || !mounted) return;
+    final creator = widget.reel.creator;
+    await blockPerson(context, userId: creator.id, name: creator.name);
   }
 
   @override
@@ -63,6 +68,7 @@ class _ReelMoreButtonState extends State<ReelMoreButton> {
   }
 }
 
+/// Pops `true` when the user wants to block the creator.
 class _MoreOptionsSheet extends StatefulWidget {
   const _MoreOptionsSheet({required this.reel, required this.isOwner});
 
@@ -126,12 +132,11 @@ class _MoreOptionsSheetState extends State<_MoreOptionsSheet> {
   Widget build(BuildContext context) {
     final cubit = getIt<ReelsInteractionCubit>();
     return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.all(AppConstants.spacingSm),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-        ),
+      minimum: const EdgeInsets.all(AppConstants.spacingSm),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -190,18 +195,18 @@ class _MoreOptionsSheetState extends State<_MoreOptionsSheet> {
                 ),
                 onTap: _deleting ? null : _delete,
               )
-            else
-              ListTile(
-                leading: const Icon(
-                  Icons.flag_outlined,
-                  color: AppColors.error,
-                ),
-                title: Text(
-                  'reels.report_menu'.tr(),
-                  style: AppTypography.body1.copyWith(color: AppColors.error),
-                ),
+            else ...[
+              DangerTile(
+                icon: Icons.flag_outlined,
+                label: 'reels.report_menu'.tr(),
                 onTap: _report,
               ),
+              DangerTile(
+                icon: Icons.block,
+                label: 'moderation.block_person'.tr(),
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+            ],
             const SizedBox(height: AppConstants.spacingSm),
           ],
         ),

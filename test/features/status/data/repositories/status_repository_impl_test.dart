@@ -114,6 +114,41 @@ void main() {
     );
   });
 
+  group('getRecentStatuses', () {
+    final status = StatusModel(
+      id: 's1',
+      authorName: 'Sara',
+      authorAvatar: '',
+      timestamp: DateTime(2026),
+      expiresAt: DateTime(2026, 1, 2),
+    );
+
+    setUp(() {
+      when(() => mockLocalDataSource.keepOnly(any())).thenAnswer((_) async {});
+      when(
+        () => mockLocalDataSource.getStatuses(isViewed: false),
+      ).thenAnswer((_) async => [status]);
+      when(
+        () => mockChatLocalDataSource.watchContacts(),
+      ).thenAnswer((_) => Stream.value([]));
+    });
+
+    test('keeps only what the server sent', () async {
+      when(
+        () => mockRemoteDataSource.getFeed(),
+      ).thenAnswer((_) async => [status]);
+      await repository.getRecentStatuses();
+      verify(() => mockLocalDataSource.keepOnly({'s1'})).called(1);
+    });
+
+    test('keeps everything without a connection', () async {
+      when(() => mockRemoteDataSource.getFeed()).thenThrow(Exception());
+      final result = await repository.getRecentStatuses();
+      verifyNever(() => mockLocalDataSource.keepOnly(any()));
+      expect(result.getOrElse((_) => []), hasLength(1));
+    });
+  });
+
   group('uploadStatus', () {
     test(
       'text status: caches optimistically and stays pending until socket ACK',

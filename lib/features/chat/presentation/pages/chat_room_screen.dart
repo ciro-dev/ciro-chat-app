@@ -11,6 +11,9 @@ import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../domain/entities/message.dart';
 import 'package:ciro_chat_app/features/chat/presentation/pages/group_info_page.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_target.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/report_sheet.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/chat_session.dart';
@@ -211,12 +214,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           Icon(icon, color: color, size: 22),
           const SizedBox(width: 14),
 
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -243,8 +248,34 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     super.dispose();
   }
 
+  void _onMenu(String value) {
+    setState(() => _isMenuOpen = false);
+    final chat = widget.chatData;
+    final userId = chat.contactUserId;
+    switch (value) {
+      case 'search':
+        setState(() => _isSearching = true);
+      case 'block':
+        blockPerson(context, userId: userId, name: chat.name);
+      case 'unblock':
+        unblockPerson(context, userId);
+      case 'report':
+        showReportSheet(
+          context,
+          chat.type == ChatRoomType.GROUP
+              ? ReportTarget.group(chat.id)
+              : ReportTarget.user(userId),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isGroup = widget.chatData.type == ChatRoomType.GROUP;
+    final contactUserId = widget.chatData.contactUserId;
+    final isBlocked = context.select<ChatCubit, bool>(
+      (chat) => chat.isUserBlocked(contactUserId),
+    );
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -291,7 +322,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ),
           ),
           actions: [
-            if (widget.chatData.type == ChatRoomType.PRIVATE) ...[
+            if (!isGroup && !isBlocked) ...[
               IconButton(
                 icon: Icon(
                   Icons.phone_outlined,
@@ -322,7 +353,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 },
               ),
             ],
-            if (widget.chatData.type == ChatRoomType.GROUP) ...[
+            if (isGroup) ...[
               JoinCallAppBarAction(
                 roomId: widget.chatData.id,
                 onJoin: (isVideo) =>
@@ -354,44 +385,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               offset: const Offset(0, 48), // push dropdown below the icon
               onOpened: () => setState(() => _isMenuOpen = true),
               onCanceled: () => setState(() => _isMenuOpen = false),
-              onSelected: (value) {
-                setState(() => _isMenuOpen = false);
-                if (value == 'search') {
-                  setState(() => _isSearching = true);
-                }
-                // Handle other menu actions here
-              },
+              onSelected: _onMenu,
               itemBuilder: (context) => [
                 _buildMenuItem(
                   'search',
                   Icons.search,
-                  'Search in conversation',
+                  'chat.search_in_chat'.tr(),
                   AppColors.textPrimary,
                 ),
-                _buildMenuItem(
-                  'mute',
-                  Icons.notifications_off_outlined,
-                  'Mute notification',
-                  AppColors.textPrimary,
-                ),
-                _buildMenuItem(
-                  'block',
-                  Icons.person_off_outlined,
-                  'Block user',
-                  AppColors.error,
-                ),
-                _buildMenuItem(
-                  'report',
-                  Icons.flag_outlined,
-                  'Report',
-                  AppColors.error,
-                ),
-                _buildMenuItem(
-                  'delete',
-                  Icons.delete_outline,
-                  'Delete chat',
-                  AppColors.error,
-                ),
+                if (contactUserId.isNotEmpty)
+                  _buildMenuItem(
+                    isBlocked ? 'unblock' : 'block',
+                    Icons.block,
+                    (isBlocked ? 'moderation.unblock' : 'moderation.block')
+                        .tr(),
+                    AppColors.error,
+                  ),
+                if (isGroup || contactUserId.isNotEmpty)
+                  _buildMenuItem(
+                    'report',
+                    Icons.flag_outlined,
+                    'moderation.report'.tr(),
+                    AppColors.error,
+                  ),
               ],
             ),
           ],
@@ -477,16 +493,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   ),
 
                   // Bottom Input Bar
-                  ChatInputBar(
-                    initialText: widget.initialDraftText,
-                    onAttachmentTap: () => _showAttachmentSheet(context),
-                    onSendText: (text) {
-                      context.read<ChatCubit>().sendLocalMessage(
-                        MessageDraft(text: text),
-                      );
-                      _scrollToBottom();
-                    },
-                  ),
+                  if (isBlocked)
+                    _BlockedBar(
+                      name: widget.chatData.name,
+                      onUnblock: () => unblockPerson(context, contactUserId),
+                    )
+                  else
+                    ChatInputBar(
+                      initialText: widget.initialDraftText,
+                      onAttachmentTap: () => _showAttachmentSheet(context),
+                      onSendText: (text) {
+                        context.read<ChatCubit>().sendLocalMessage(
+                          MessageDraft(text: text),
+                        );
+                        _scrollToBottom();
+                      },
+                    ),
                 ],
               ),
             ), // AnimatedOpacity
@@ -515,6 +537,42 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       ), // Scaffold
     ); // PopScope
   }
+}
+
+/// Takes the place of the input bar in the chat with a blocked person.
+class _BlockedBar extends StatelessWidget {
+  const _BlockedBar({required this.name, required this.onUnblock});
+
+  final String name;
+  final VoidCallback onUnblock;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.surface,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'moderation.you_blocked'.tr(namedArgs: {'name': name}),
+                style: AppTypography.body2,
+              ),
+            ),
+            TextButton(
+              onPressed: onUnblock,
+              child: Text(
+                'moderation.unblock'.tr(),
+                style: const TextStyle(color: AppColors.primary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class ChatRoomIcon extends StatelessWidget {

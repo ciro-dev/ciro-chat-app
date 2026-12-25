@@ -4,7 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/error/failures.dart';
-import 'package:ciro_chat_app/features/reels/domain/entities/report_reason.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_reason.dart';
 import 'package:ciro_chat_app/features/reels/domain/repositories/reels_repository.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/report_reasons_sheet.dart';
 

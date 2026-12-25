@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ciro_chat_app/core/utils/url_utils.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_target.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_entity.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_content_type.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_reaction.dart';
@@ -102,6 +104,20 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     }
   }
 
+  /// Report this status or block its author. The story waits meanwhile.
+  Future<void> _showModeration(String authorName) async {
+    _pause();
+    final status = _currentStatus;
+    final blocked = await showModerationSheet(
+      context,
+      target: ReportTarget.status(status.id),
+      userId: status.authorId,
+      name: authorName,
+    );
+    if (!mounted) return;
+    blocked ? _safePop() : _resume();
+  }
+
   void _safePop() {
     if (_isPopping || !mounted) return;
     _isPopping = true;
@@ -140,7 +156,11 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
               ),
             ),
             const SizedBox(height: 8),
-            _StoryHeader(status: status, onBack: _safePop),
+            _StoryHeader(
+              status: status,
+              onBack: _safePop,
+              onMore: status.isMine ? null : _showModeration,
+            ),
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
@@ -296,7 +316,14 @@ class _StoryHeader extends StatelessWidget {
   final StatusEntity status;
   final VoidCallback onBack;
 
-  const _StoryHeader({required this.status, required this.onBack});
+  /// Gets the shown name of the author. Null for the user's own status.
+  final ValueChanged<String>? onMore;
+
+  const _StoryHeader({
+    required this.status,
+    required this.onBack,
+    required this.onMore,
+  });
 
   /// Returns the contact-resolved name for this status from the current cubit
   /// state, falling back to [status.authorName] when not found.
@@ -368,24 +395,34 @@ class _StoryHeader extends StatelessWidget {
                     : null,
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    displayName,
-                    style: TextStyle(
-                      color: titleColor,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 16,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: titleColor,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 16,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _formatTimestamp(status.timestamp),
-                    style: TextStyle(color: subtitleColor, fontSize: 13),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      _formatTimestamp(status.timestamp),
+                      style: TextStyle(color: subtitleColor, fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
+              if (onMore case final onMore?)
+                IconButton(
+                  icon: Icon(Icons.more_vert, color: iconColor),
+                  tooltip: 'moderation.more'.tr(),
+                  onPressed: () => onMore(displayName),
+                ),
             ],
           ),
         );

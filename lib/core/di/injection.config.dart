@@ -207,6 +207,10 @@ import '../../features/map/domain/repositories/map_repository.dart' as _i973;
 import '../../features/map/presentation/bloc/map_cubit.dart' as _i301;
 import '../../features/map/presentation/utils/marker_icon_factory.dart'
     as _i548;
+import '../../features/moderation/data/repositories/moderation_repository_impl.dart'
+    as _i378;
+import '../../features/moderation/domain/repositories/moderation_repository.dart'
+    as _i106;
 import '../../features/payment/data/datasources/minutes_remote_data_source.dart'
     as _i122;
 import '../../features/payment/data/datasources/top_up_remote_data_source.dart'
@@ -570,6 +574,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i667.DioClient>(),
         gh<_i852.AuthLocalDataSource>(),
       ),
+    );
+    gh.lazySingleton<_i106.ModerationRepository>(
+      () => _i378.ModerationRepositoryImpl(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i1018.StationsRepository>(
       () => _i787.StationsRepositoryImpl(

@@ -11,6 +11,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:ciro_chat_app/core/utils/url_utils.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_target.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/report_sheet.dart';
 import '../bloc/voice_note_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -242,14 +245,14 @@ class MessageBubbleWidget extends StatelessWidget {
           : bubble,
     );
 
-    // FR-022: Long-press menu for delete options.
+    // FR-022: Long-press menu: delete, and report or block the sender.
     return GestureDetector(
-      onLongPress: () => _showDeleteMenu(context),
+      onLongPress: () => _showMenu(context),
       child: aligned,
     );
   }
 
-  void _showDeleteMenu(BuildContext context) {
+  void _showMenu(BuildContext context) {
     final cubit = context.read<ChatCubit>();
     final canDeleteForEveryone =
         _isMine && DateTime.now().difference(message.timestamp).inHours < 1;
@@ -265,21 +268,46 @@ class MessageBubbleWidget extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.delete_outline,
-                  color: Colors.redAccent,
+              if (!_isMine)
+                DangerTile(
+                  icon: Icons.flag_outlined,
+                  label: 'moderation.report_message'.tr(),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showReportSheet(
+                      context,
+                      ReportTarget.message(message.clientMessageId),
+                    );
+                  },
                 ),
-                title: const Text('Delete for me'),
+              // A private chat has "Block" in its own menu.
+              if (!_isMine && isGroup)
+                DangerTile(
+                  icon: Icons.block,
+                  label: 'moderation.block_person'.tr(),
+                  onTap: () {
+                    Navigator.pop(context);
+                    blockPerson(
+                      context,
+                      userId: message.senderId,
+                      name: message.senderName.isNotEmpty
+                          ? message.senderName
+                          : message.senderPhone,
+                    );
+                  },
+                ),
+              DangerTile(
+                icon: Icons.delete_outline,
+                label: 'chat.delete_for_me'.tr(),
                 onTap: () {
                   Navigator.pop(context);
                   cubit.deleteMessageForMe(message.clientMessageId);
                 },
               ),
               if (canDeleteForEveryone)
-                ListTile(
-                  leading: const Icon(Icons.delete_forever, color: Colors.red),
-                  title: const Text('Delete for everyone'),
+                DangerTile(
+                  icon: Icons.delete_forever,
+                  label: 'chat.delete_for_everyone'.tr(),
                   onTap: () {
                     Navigator.pop(context);
                     cubit.deleteMessageForEveryone(message.clientMessageId);
@@ -290,7 +318,7 @@ class MessageBubbleWidget extends StatelessWidget {
                   Icons.cancel_outlined,
                   color: AppColors.textSecondary,
                 ),
-                title: const Text('Cancel'),
+                title: Text('chat.cancel'.tr(), style: AppTypography.body1),
                 onTap: () => Navigator.pop(context),
               ),
             ],

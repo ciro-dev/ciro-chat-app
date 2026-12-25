@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
+import '../../../moderation/presentation/pages/blocked_people_page.dart';
 import '../../domain/entities/privacy_settings.dart';
 import '../bloc/privacy_cubit.dart';
 import '../widgets/profile_failure_text.dart';
@@ -162,7 +163,7 @@ class PrivacyScreen extends StatelessWidget {
               for (final field in PrivacyField.values)
                 _buildPrivacyOption(
                   _titleKey(field).tr(),
-                  _audienceKey(settings.of(field)),
+                  _audienceKey(settings.of(field)).tr(),
                   () => _change(context, field, settings.of(field)),
                 ),
               const SizedBox(height: 16),
@@ -171,6 +172,17 @@ class PrivacyScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: Colors.grey),
               ),
+              const SizedBox(height: 24),
+              _buildPrivacyOption(
+                'moderation.blocked_people'.tr(),
+                '',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BlockedPeoplePage(),
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -178,11 +190,7 @@ class PrivacyScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPrivacyOption(
-    String title,
-    String valueKey,
-    VoidCallback onTap,
-  ) {
+  Widget _buildPrivacyOption(String title, String value, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Material(
@@ -209,7 +217,7 @@ class PrivacyScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                valueKey.tr(),
+                value,
                 style: const TextStyle(color: Colors.grey, fontSize: 14),
               ),
               const SizedBox(width: 8),

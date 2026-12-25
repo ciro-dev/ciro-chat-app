@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
@@ -49,6 +51,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     on<ReelsNextPageRequested>(_onNextPage, transformer: droppable());
     on<ReelsItemRetryRequested>(_onItemRetry);
     on<ReelsItemOpenFailed>(_onItemOpenFailed);
+    on<ReelsCreatorBlocked>(_onCreatorBlocked);
     on<ReelsFeedReset>(_onReset);
   }
 
@@ -56,6 +59,9 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
   final ReelsPlayerPool _playerPool;
   final ReelsPrefetchService _prefetchService;
   final ReelsInteractionCubit _interactionCubit;
+
+  /// Whether the feed is off the screen, where nothing may start to play.
+  bool _paused = false;
 
   /// Called from the global logout sequence (constitution V-A). Convenience
   /// wrapper matching the `getIt<X>().reset()` call-site pattern used by the
@@ -100,6 +106,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
       ),
     );
     _playerPool.disposeAll();
+    _paused = false;
 
     Reel? seedReel;
     if (event.initialReelId != null) {
@@ -184,10 +191,12 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
   }
 
   void _onPaused(ReelsFeedPaused event, Emitter<ReelsFeedState> emit) {
+    _paused = true;
     _playerPool.pauseAll();
   }
 
   void _onResumed(ReelsFeedResumed event, Emitter<ReelsFeedState> emit) {
+    _paused = false;
     if (state.reels.isEmpty) return;
     _playerPool.syncWindow(state.currentIndex, state.reels);
   }
@@ -384,6 +393,41 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     emit(state.copyWith(failedItemIds: {...state.failedItemIds}..remove(id)));
     _playerPool.evict(event.index);
     _playerPool.syncWindow(state.currentIndex, state.reels);
+  }
+
+  /// Takes the reels of a blocked person out of both tabs. The server leaves
+  /// them out of every later page.
+  void _onCreatorBlocked(
+    ReelsCreatorBlocked event,
+    Emitter<ReelsFeedState> emit,
+  ) {
+    ReelsScopeSnapshot without(List<Reel> reels, int index, String? cursor) {
+      bool keep(Reel reel) => reel.creator.id != event.userId;
+      final kept = reels.where(keep).toList();
+      final before = reels.take(index).where(keep).length;
+      return ReelsScopeSnapshot(
+        reels: kept,
+        currentIndex: min(before, max(0, kept.length - 1)),
+        nextCursor: cursor,
+      );
+    }
+
+    final feed = without(state.reels, state.currentIndex, state.nextCursor);
+    final changed = feed.reels.length != state.reels.length;
+    emit(
+      state.copyWith(
+        reels: changed ? feed.reels : null,
+        currentIndex: feed.currentIndex,
+        scopeSnapshots: {
+          for (final MapEntry(:key, value: tab) in state.scopeSnapshots.entries)
+            key: without(tab.reels, tab.currentIndex, tab.nextCursor),
+        },
+      ),
+    );
+    if (!changed) return;
+    // Players belong to an index, and the reels have moved.
+    _playerPool.disposeAll();
+    if (!_paused) _playerPool.syncWindow(feed.currentIndex, feed.reels);
   }
 
   void _onReset(ReelsFeedReset event, Emitter<ReelsFeedState> emit) {

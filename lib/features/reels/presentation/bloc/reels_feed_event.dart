@@ -108,6 +108,16 @@ class ReelsItemOpenFailed extends ReelsFeedEvent {
   List<Object?> get props => [index];
 }
 
+/// The user blocked [userId]: their reels leave the feed at once.
+class ReelsCreatorBlocked extends ReelsFeedEvent {
+  const ReelsCreatorBlocked(this.userId);
+
+  final String userId;
+
+  @override
+  List<Object?> get props => [userId];
+}
+
 /// Full teardown for the global logout sequence (constitution V-A) — unlike
 /// [ReelsRefreshRequested], this returns the bloc to its pristine [initial]
 /// state (no reels, no cursor, no scope) so the next login's first Reels

@@ -183,14 +183,6 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
     );
   }
 
-  /// FR-052: toggles the block relationship with the viewed profile.
-  Future<bool> toggleBlock() async {
-    final profile = state.profile;
-    if (profile == null) return false;
-    final result = await _repository.toggleBlock(profile.id);
-    return result.fold((_) => false, (blocked) => blocked);
-  }
-
   /// v3 (FR-067): owner-only, any status. Removes the item from the own
   /// grid on success; caller (the UI) surfaces failure as a non-intrusive
   /// notice per FR-037's pattern.

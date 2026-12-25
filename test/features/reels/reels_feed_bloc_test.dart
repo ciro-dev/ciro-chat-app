@@ -18,13 +18,13 @@ class MockReelsPlayerPool extends Mock implements ReelsPlayerPool {}
 
 class MockReelsPrefetchService extends Mock implements ReelsPrefetchService {}
 
-Reel _reel(String id) => Reel(
+Reel _reel(String id, {String creatorId = 'creator-1'}) => Reel(
   id: id,
   videoUrl: 'https://example.com/$id.mp4',
   thumbnailUrl: 'https://example.com/$id.jpg',
   createdAt: DateTime(2026, 1, 1),
-  creator: const ReelCreator(
-    id: 'creator-1',
+  creator: ReelCreator(
+    id: creatorId,
     name: 'Creator',
     avatarUrl: '',
     viewerFollowing: false,
@@ -517,6 +517,90 @@ void main() {
         expect(bloc.state.feedScope, ReelFeedScope.forYou);
       },
     );
+  });
+
+  group('ReelsCreatorBlocked', () {
+    // Reels a1, a2 ... are by "a", b1 ... by "b", the one to block.
+    ReelsFeedState feed(
+      List<String> ids, {
+      int at = 0,
+      Map<ReelFeedScope, ReelsScopeSnapshot> otherTab = const {},
+    }) => ReelsFeedState(
+      status: ReelsFeedStatus.ready,
+      reels: [for (final id in ids) _reel(id, creatorId: id[0])],
+      currentIndex: at,
+      scopeSnapshots: otherTab,
+    );
+
+    Future<ReelsFeedBloc> blockB(
+      ReelsFeedState state, {
+      bool paused = false,
+    }) async {
+      final bloc = build()..emit(state);
+      addTearDown(bloc.close);
+      if (paused) bloc.add(const ReelsFeedPaused());
+      bloc.add(const ReelsCreatorBlocked('b'));
+      await Future<void>.delayed(Duration.zero);
+      return bloc;
+    }
+
+    Iterable<String> ids(List<Reel> reels) => reels.map((r) => r.id);
+
+    test('takes out their reels and stays on the same reel', () async {
+      final bloc = await blockB(feed(['a1', 'b1', 'a2', 'b2'], at: 2));
+
+      expect(ids(bloc.state.reels), ['a1', 'a2']);
+      expect(bloc.state.currentIndex, 1);
+      // Players belong to an index, so they start again.
+      verifyInOrder([
+        () => playerPool.disposeAll(),
+        () => playerPool.syncWindow(1, bloc.state.reels),
+      ]);
+    });
+
+    test('moves on when their reel was on the screen', () async {
+      final next = await blockB(feed(['a1', 'b1', 'a2'], at: 1));
+      expect(next.state.currentIndex, 1);
+      expect(ids(next.state.reels), ['a1', 'a2']);
+
+      final last = await blockB(feed(['a1', 'b1'], at: 1));
+      expect(last.state.currentIndex, 0);
+
+      final nothingLeft = await blockB(feed(['b1', 'b2'], at: 1));
+      expect(nothingLeft.state.reels, isEmpty);
+      expect(nothingLeft.state.currentIndex, 0);
+    });
+
+    test('also takes them out of the other tab', () async {
+      final bloc = await blockB(
+        feed(
+          ['a1'],
+          otherTab: {
+            ReelFeedScope.following: ReelsScopeSnapshot(
+              reels: [
+                _reel('b1', creatorId: 'b'),
+                _reel('a2', creatorId: 'a'),
+              ],
+              currentIndex: 1,
+              nextCursor: '9',
+            ),
+          },
+        ),
+      );
+
+      final other = bloc.state.scopeSnapshots[ReelFeedScope.following]!;
+      expect(ids(other.reels), ['a2']);
+      expect(other.currentIndex, 0);
+      expect(other.nextCursor, '9');
+      // Nothing changed in the open tab, so its video plays on.
+      verifyNever(() => playerPool.disposeAll());
+    });
+
+    test('starts no video while another page covers the feed', () async {
+      await blockB(feed(['a1', 'b1']), paused: true);
+      verify(() => playerPool.disposeAll()).called(1);
+      verifyNever(() => playerPool.syncWindow(any(), any()));
+    });
   });
 
   group('Polish — logout teardown (constitution V-A)', () {

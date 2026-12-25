@@ -11,6 +11,9 @@ abstract class StatusLocalDataSource {
   /// story viewer in the order they were posted.
   Future<List<StatusModel>> getMyStatuses();
   Future<void> cacheStatus(StatusModel status);
+
+  /// Deletes every cached status of other people that is not in [ids].
+  Future<void> keepOnly(Set<String> ids);
   Future<void> markAsViewed(String statusId);
   Future<void> deleteExpiredStatuses();
   Future<void> clearAll();
@@ -80,6 +83,22 @@ class StatusLocalDataSourceImpl implements StatusLocalDataSource {
       status.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+  }
+
+  @override
+  Future<void> keepOnly(Set<String> ids) async {
+    final db = await database;
+    final cached = await db.query(
+      'statuses',
+      columns: ['id'],
+      where: 'is_mine = 0',
+    );
+    final batch = db.batch();
+    for (final row in cached) {
+      if (ids.contains(row['id'])) continue;
+      batch.delete('statuses', where: 'id = ?', whereArgs: [row['id']]);
+    }
+    await batch.commit(noResult: true);
   }
 
   @override

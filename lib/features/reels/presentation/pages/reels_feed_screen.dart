@@ -193,6 +193,19 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
               });
             },
           ),
+          // Reels of a person who was just blocked are gone, so the current
+          // one can have another index.
+          BlocListener<ReelsFeedBloc, ReelsFeedState>(
+            bloc: _bloc,
+            listenWhen: (previous, current) =>
+                current.status == ReelsFeedStatus.ready &&
+                current.reels.length < previous.reels.length,
+            listener: (context, state) {
+              if (_pageController.hasClients && state.reels.isNotEmpty) {
+                _pageController.jumpToPage(state.currentIndex);
+              }
+            },
+          ),
         ],
         child: Stack(
           children: [

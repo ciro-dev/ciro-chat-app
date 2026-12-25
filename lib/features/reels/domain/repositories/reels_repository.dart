@@ -1,11 +1,11 @@
 import 'package:ciro_chat_app/core/error/failures.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_reason.dart';
 import 'package:fpdart/fpdart.dart';
 import '../entities/creator_profile.dart';
 import '../entities/followed_user.dart';
 import '../entities/reel.dart';
 import '../entities/reel_comment.dart';
 import '../entities/reels_page.dart';
-import '../entities/report_reason.dart';
 import '../entities/search_user.dart';
 import '../entities/upload_cancel_token.dart';
 
@@ -86,9 +86,6 @@ abstract class ReelsRepository {
   /// FR-057: users whose ciroId/name contain [query].
   Future<Either<Failure, ({List<SearchUser> items, String? nextCursor})>>
   searchUsers(String query, {String? cursor});
-
-  /// FR-052: toggles the shared block relationship with [userId].
-  Future<Either<Failure, bool>> toggleBlock(String userId);
 
   /// v4 (FR-069): reports [id] with [reason] (+ [customReason] iff
   /// `reason == ReportReason.other`). Reports only against `published`

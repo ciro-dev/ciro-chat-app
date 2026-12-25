@@ -3,12 +3,12 @@ import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_reason.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/creator_profile.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/followed_user.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel_comment.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reels_page.dart';
-import 'package:ciro_chat_app/features/reels/domain/entities/report_reason.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/search_user.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/upload_cancel_token.dart';
 import 'package:ciro_chat_app/features/reels/domain/repositories/reels_repository.dart';
@@ -174,11 +174,6 @@ class ReelsRepositoryImpl implements ReelsRepository {
   }
 
   @override
-  Future<Either<Failure, bool>> toggleBlock(String userId) {
-    return _guard(() => remoteDataSource.toggleBlock(userId));
-  }
-
-  @override
   Future<Either<Failure, bool>> reportReel(
     String id,
     ReportReason reason, {
@@ -187,7 +182,7 @@ class ReelsRepositoryImpl implements ReelsRepository {
     try {
       final alreadyReported = await remoteDataSource.reportReel(
         id,
-        reason.toJson(),
+        reason.code,
         customReason: customReason,
       );
       return Right(alreadyReported);

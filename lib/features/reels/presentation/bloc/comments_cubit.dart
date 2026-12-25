@@ -67,6 +67,12 @@ class CommentsCubit extends Cubit<CommentsState> {
     );
   }
 
+  /// Reads the comments again, for example after the user blocked a person:
+  /// the server leaves out what a blocked person wrote.
+  Future<void> reload() async {
+    if (_reelId case final reelId?) await load(reelId);
+  }
+
   Future<void> post(String text) async {
     final reelId = _reelId;
     final trimmed = text.trim();

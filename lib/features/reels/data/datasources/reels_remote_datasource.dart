@@ -58,7 +58,6 @@ abstract class ReelsRemoteDataSource {
     String? cursor,
     int limit,
   });
-  Future<bool> toggleBlock(String userId);
 
   /// v4 (FR-069): returns `alreadyReported` — `true` for a duplicate
   /// (idempotent no-op server-side). A 429 (daily limit) surfaces to the
@@ -292,13 +291,6 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
           .toList(),
       nextCursor: json['nextCursor'] as String?,
     );
-  }
-
-  @override
-  Future<bool> toggleBlock(String userId) async {
-    final response = await dioClient.dio.post('/api/users/$userId/block');
-    final json = _unwrap(response.data);
-    return json['blocked'] as bool? ?? false;
   }
 
   @override

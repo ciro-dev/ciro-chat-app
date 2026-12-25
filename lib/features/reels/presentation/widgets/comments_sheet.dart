@@ -5,6 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_typography.dart';
+import 'package:ciro_chat_app/core/utils/url_utils.dart';
+import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
+import 'package:ciro_chat_app/features/moderation/domain/entities/report_target.dart';
+import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel_comment.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/comments_cubit.dart';
 import 'comments_skeleton.dart';
@@ -59,11 +63,9 @@ class _CommentsSheetState extends State<CommentsSheet> {
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
+          child: Material(
+            color: AppColors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             child: Column(
               children: [
                 const SizedBox(height: 8),
@@ -185,14 +187,28 @@ class _CommentTile extends StatelessWidget {
 
   final ReelComment comment;
 
+  Future<void> _more(BuildContext context) async {
+    final comments = context.read<CommentsCubit>();
+    final blocked = await showModerationSheet(
+      context,
+      target: ReportTarget.comment(comment.id),
+      userId: comment.authorId,
+      name: comment.authorName,
+    );
+    if (blocked && !comments.isClosed) await comments.reload();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isMine = comment.authorId == context.read<ChatCubit>().currentUserId;
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: AppColors.surfaceVariant,
         backgroundImage: comment.authorAvatarUrl.isEmpty
             ? null
-            : CachedNetworkImageProvider(comment.authorAvatarUrl),
+            : CachedNetworkImageProvider(
+                UrlUtils.resolveMediaUrl(comment.authorAvatarUrl),
+              ),
         child: comment.authorAvatarUrl.isEmpty
             ? const Icon(Icons.person, color: AppColors.textSecondary)
             : null,
@@ -205,6 +221,13 @@ class _CommentTile extends StatelessWidget {
         comment.text,
         style: AppTypography.body2.copyWith(color: AppColors.textPrimary),
       ),
+      trailing: isMine
+          ? null
+          : IconButton(
+              icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
+              tooltip: 'moderation.more'.tr(),
+              onPressed: () => _more(context),
+            ),
     );
   }
 }

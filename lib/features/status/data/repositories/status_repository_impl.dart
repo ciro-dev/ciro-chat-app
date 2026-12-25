@@ -90,6 +90,9 @@ class StatusRepositoryImpl implements StatusRepository {
         for (final status in feed) {
           await localDataSource.cacheStatus(status);
         }
+        // A status that the server no longer sends is deleted, taken down, or
+        // from someone in a block with this user.
+        await localDataSource.keepOnly({for (final s in feed) s.id});
       } catch (_) {
         // Offline or request failed — fall back to whatever is cached locally.
       }
