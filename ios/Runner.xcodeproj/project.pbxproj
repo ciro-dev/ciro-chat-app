@@ -31,6 +31,7 @@
 		6C31B8F52FC4998800B4588D /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C31B8F42FC4998800B4588D /* UIKit.framework */; };
 		6C31B8FC2FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C31B8F22FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6C31B8FF2FC4998800B4588D /* ScreenShareBroadcast.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C31B8E72FC4998700B4588D /* ScreenShareBroadcast.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6C735F9030AEE4320072107B /* CiroWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 6C735F8630AEE42C0072107B /* CiroWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6D0B8182F53C3D4E72554158 /* KeychainTokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		86A6E03CD28EC6B3A2E123FF /* TransactionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */; };
@@ -86,6 +87,13 @@
 			remoteGlobalIDString = 6C31B8E62FC4998700B4588D;
 			remoteInfo = ScreenShareBroadcast;
 		};
+		6C735F8E30AEE4320072107B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6C735F8530AEE42C0072107B;
+			remoteInfo = "CiroWatch Watch App";
+		};
 		867227B394C5AB24D28E45D8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
@@ -117,6 +125,17 @@
 				6C31B8FC2FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C735F9130AEE4320072107B /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				6C735F9030AEE4320072107B /* CiroWatch Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
@@ -634,6 +653,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				6C31B9002FC4998800B4588D /* Embed Foundation Extensions */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				6C735F9130AEE4320072107B /* Embed Watch Content */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				65FF9E9B18CE04D2A4B1893E /* [CP] Embed Pods Frameworks */,
 				22293430A740BEF9307E9573 /* [CP] Copy Pods Resources */,
@@ -643,6 +663,7 @@
 			dependencies = (
 				6C31B8FB2FC4998800B4588D /* PBXTargetDependency */,
 				6C31B8FE2FC4998800B4588D /* PBXTargetDependency */,
+				6C735F8F30AEE4320072107B /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -1016,6 +1037,11 @@
 			isa = PBXTargetDependency;
 			target = 6C31B8E62FC4998700B4588D /* ScreenShareBroadcast */;
 			targetProxy = 6C31B8FD2FC4998800B4588D /* PBXContainerItemProxy */;
+		};
+		6C735F8F30AEE4320072107B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6C735F8530AEE42C0072107B /* CiroWatch Watch App */;
+			targetProxy = 6C735F8E30AEE4320072107B /* PBXContainerItemProxy */;
 		};
 		DE680FFC1DC92CB46513A952 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;

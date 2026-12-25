@@ -60,6 +60,16 @@ keyPassword=<the same password>
 - `NSLocationAlwaysAndWhenInUseUsageDescription` and `NFCReaderUsageDescription` in `Info.plist` are only there because the packages `geolocator` and `nfc_manager` contain the code for them, and Apple refuses an upload without these texts. The app never asks for the "always" permission and never reads NFC.
 - The two screen share extensions take their version from the app (`ios/Flutter/ScreenShare.xcconfig`).
 
+## The branch `dev`: every feature, for TestFlight
+
+`dev` is `prepare-before-prod` plus everything that version 1 leaves out: the wallet, the allowance for children, Ciro Fuel with NFC, and the Apple Watch app. It belongs to the test server of the backend branch `dev`.
+
+- `.env` needs `API_URL=https://dev-api.ciro.app`.
+- Raise the number after `+` in `version:` of `pubspec.yaml`, then run `flutter build ipa --release` and upload `build/ios/ipa/*.ipa` with Transporter. Do not use `tool/build_release.sh`: it refuses a test server and the money features.
+- The App ID needs the capability NFC Tag Reading, besides those under **iPhone**.
+- Use **internal testing** in TestFlight, and never send a build of this branch to App Review.
+- New work goes from `prepare-before-prod` into `dev`, never the other way.
+
 ## What is left out of version 1
 
 - **Apple Watch app.** Its targets and files are still in the project, but Runner does not build it. To bring it back in Xcode: target Runner, **Build Phases**, add `CiroWatch Watch App` to **Target Dependencies** and to a phase **Embed Watch Content** (destination *Products Directory*, path `$(CONTENTS_FOLDER_PATH)/Watch`) that stands before **Thin Binary**.

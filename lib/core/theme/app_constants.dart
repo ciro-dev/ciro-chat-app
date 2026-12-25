@@ -40,9 +40,13 @@ class AppConstants {
 
   /// The wallet, the allowance for children and Ciro Fuel. Off in version 1:
   /// holding money of customers needs a licence, and the server answers their
-  /// addresses with 404 in production. Try them on a test server with
-  /// `--dart-define=MONEY_FEATURES=true`. Only tests change it.
-  static bool moneyFeatures = const bool.fromEnvironment('MONEY_FEATURES');
+  /// addresses with 404 in production. On in the branch `dev`, which talks to
+  /// the test server; `tool/build_release.sh` refuses to build with this
+  /// default. Only tests change it.
+  static bool moneyFeatures = const bool.fromEnvironment(
+    'MONEY_FEATURES',
+    defaultValue: true,
+  );
 
   static const bool kDevTools = bool.fromEnvironment('ENABLE_DEV_TOOLS');
 

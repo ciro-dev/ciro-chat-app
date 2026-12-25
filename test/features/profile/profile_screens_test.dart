@@ -257,6 +257,8 @@ void main() {
 
     for (final locale in kLocales) {
       testWidgets('shows the server data ($locale)', (tester) async {
+        AppConstants.moneyFeatures = false;
+        addTearDown(() => AppConstants.moneyFeatures = true);
         serverHas(const Right(_sara));
         await pumpUi(
           tester,
@@ -289,8 +291,6 @@ void main() {
     }
 
     testWidgets('shows the wallet with the money features', (tester) async {
-      AppConstants.moneyFeatures = true;
-      addTearDown(() => AppConstants.moneyFeatures = false);
       serverHas(const Right(_sara));
       await pumpUi(
         tester,

@@ -114,9 +114,9 @@ void main() {
       _MockReelsInteractionCubit(),
     );
     getIt.registerSingleton<AllowanceRealtimeSync>(_MockAllowanceSync());
-    getIt.registerSingleton<NotificationActionService>(
-      _MockNotificationActions(),
-    );
+    final notificationActions = _MockNotificationActions();
+    when(() => notificationActions.start()).thenAnswer((_) async {});
+    getIt.registerSingleton<NotificationActionService>(notificationActions);
   });
 
   setUp(() {

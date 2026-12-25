@@ -42,8 +42,6 @@ void main() {
 
   for (final locale in kLocales) {
     testWidgets('three buttons fit a small phone in $locale', (tester) async {
-      AppConstants.moneyFeatures = true;
-      addTearDown(() => AppConstants.moneyFeatures = false);
       await pump(tester, locale);
       expectNoOverflow(tester);
       for (final (key, page) in [
@@ -70,6 +68,8 @@ void main() {
   testWidgets('no way to Ciro Fuel while the money features are off', (
     tester,
   ) async {
+    AppConstants.moneyFeatures = false;
+    addTearDown(() => AppConstants.moneyFeatures = true);
     await pump(tester, const Locale('en'));
     expect(find.byType(IconButton), findsNWidgets(2));
     expect(

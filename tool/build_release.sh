@@ -68,6 +68,13 @@ if [[ "$platform" == android ]]; then
   fi
 fi
 
+# ── Branch dev ───────────────────────────────────────────────────────────────
+# There the money features are on by default (docs/release.md).
+if grep -A3 "fromEnvironment($" lib/core/theme/app_constants.dart |
+  grep -A1 "'MONEY_FEATURES'" | grep -q 'defaultValue: true'; then
+  problem "The wallet, the allowance and Ciro Fuel are on (branch dev). Build the store app from another branch."
+fi
+
 # ── Name of the app and Firebase ──────────────────────────────────────────────
 if [[ "$platform" == android ]]; then
   app_id="$(sed -nE 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' android/app/build.gradle.kts)"

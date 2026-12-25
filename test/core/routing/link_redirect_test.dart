@@ -45,11 +45,12 @@ void main() {
         authRedirect(state, Uri.parse(uri));
 
     test('the wallet and its pages open only with the money features', () {
+      AppConstants.moneyFeatures = false;
+      addTearDown(() => AppConstants.moneyFeatures = true);
       for (final page in ['/wallet', '/wallet/fuel', '/wallet/children/c1']) {
         expect(go(_loggedIn, page), AppRouterName.home);
       }
       AppConstants.moneyFeatures = true;
-      addTearDown(() => AppConstants.moneyFeatures = false);
       expect(go(_loggedIn, '/wallet/fuel'), null);
     });
 

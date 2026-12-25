@@ -56,9 +56,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
     <!-- This name, as flutter_sound writes it. -->
     <uses-permission android:name="Manifest.permission.CAPTURE_AUDIO_OUTPUT" tools:node="remove" />
-    <!-- Only Ciro Fuel reads NFC tags, and it is hidden (AppConstants.moneyFeatures).
-         Remove tools:node here to bring it back. -->
-    <uses-permission android:name="android.permission.NFC" tools:node="remove" />
+    <!-- Ciro Fuel reads the NFC tag of a car. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
