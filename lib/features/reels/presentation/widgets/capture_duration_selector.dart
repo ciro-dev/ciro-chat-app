@@ -1,9 +1,10 @@
+import 'package:ciro_chat_app/features/reels/reels_constants.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// v5 (FR-080): the "Video | 15s | 30s | 60s" selector above the record
+/// v5 (FR-080): the "Video | 15s | 30s | 59s" selector above the record
 /// button. "Video" is a static mode label (no other capture modes exist);
-/// 15s/30s/60s pick the recording auto-stop cap. Disabled while recording
+/// 15s/30s/59s pick the recording auto-stop cap. Disabled while recording
 /// (clarified).
 class CaptureDurationSelector extends StatelessWidget {
   const CaptureDurationSelector({
@@ -19,7 +20,6 @@ class CaptureDurationSelector extends StatelessWidget {
 
   static const _fifteenSeconds = Duration(seconds: 15);
   static const _thirtySeconds = Duration(seconds: 30);
-  static const _sixtySeconds = Duration(seconds: 60);
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +43,14 @@ class CaptureDurationSelector extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         _DurationChip(
-          label: 'reels.capture_duration_60s'.tr(),
-          selected: cap == _sixtySeconds,
+          label: 'reels.capture_duration_max'.tr(
+            namedArgs: {
+              'seconds': '${ReelsConstants.maxReelDuration.inSeconds}',
+            },
+          ),
+          selected: cap == ReelsConstants.maxReelDuration,
           enabled: enabled,
-          onTap: () => onCapSelected(_sixtySeconds),
+          onTap: () => onCapSelected(ReelsConstants.maxReelDuration),
         ),
       ],
     );

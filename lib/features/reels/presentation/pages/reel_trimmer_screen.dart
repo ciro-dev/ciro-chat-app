@@ -12,11 +12,12 @@ import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
 import 'package:ciro_chat_app/features/reels/presentation/pages/upload_reel_screen.dart';
 import 'package:ciro_chat_app/features/reels/presentation/services/reel_video_export.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/reel_trimmer_skeleton.dart';
+import 'package:ciro_chat_app/features/reels/reels_constants.dart';
 
 /// WhatsApp-Status-style segment selector — every captured/picked source now
 /// passes through this screen regardless of length (v5, FR-081, supersedes
 /// the earlier >60s-only rule). [maxDuration] is the capture-time cap
-/// (15s/30s/60s) for an in-app recording, or 60s for a gallery pick (binding
+/// (15s/30s/59s) for an in-app recording, or 59s for a gallery pick (binding
 /// rule 15). The confirm CTA reads "Next"; on tap it exports the trimmed clip
 /// and pushes the post-details step directly (B3 — never popping back to the
 /// live camera first), then returns the posted [Reel] up to the capture screen.
@@ -27,7 +28,7 @@ class ReelTrimmerScreen extends StatefulWidget {
   const ReelTrimmerScreen({
     super.key,
     required this.sourceFile,
-    this.maxDuration = const Duration(seconds: 60),
+    this.maxDuration = ReelsConstants.maxReelDuration,
   });
 
   final File sourceFile;
@@ -42,6 +43,10 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
   bool _initialized = false;
   bool _exporting = false;
   FFmpegSession? _exportSession;
+
+  Map<String, String> get _maxSeconds => {
+    'seconds': '${widget.maxDuration.inSeconds}',
+  };
 
   @override
   void initState() {
@@ -202,7 +207,7 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          title: Text('reels.trim_title'.tr()),
+          title: Text('reels.trim_title'.tr(namedArgs: _maxSeconds)),
           actions: [
             if (_initialized && !_exporting)
               TextButton(
@@ -235,7 +240,7 @@ class _ReelTrimmerScreenState extends State<ReelTrimmerScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        'reels.trim_duration_hint'.tr(),
+                        'reels.trim_duration_hint'.tr(namedArgs: _maxSeconds),
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 13,

@@ -10,7 +10,7 @@ enum UploadStatus { idle, composing, uploading, success, failure }
 /// v3 (FR-060): upload flow state. `picked`/`trimming` (the file-selection
 /// and trim steps) live entirely in [UploadReelScreen]/[ReelTrimmerScreen]
 /// local state — this cubit only owns the network-facing part (compose →
-/// upload → success/failure) once a final ≤60s file is ready to send.
+/// upload → success/failure) once a final ≤59s file is ready to send.
 class UploadState extends Equatable {
   const UploadState({
     this.status = UploadStatus.idle,

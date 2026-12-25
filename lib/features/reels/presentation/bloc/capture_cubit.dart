@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ciro_chat_app/core/helpers/permission_service.dart';
+import 'package:ciro_chat_app/features/reels/reels_constants.dart';
 
 enum CaptureStatus { idle, recording, captured, permissionDenied }
 
@@ -19,7 +20,7 @@ class CaptureState extends Equatable {
   const CaptureState({
     this.status = CaptureStatus.idle,
     this.elapsed = Duration.zero,
-    this.cap = const Duration(seconds: 60),
+    this.cap = ReelsConstants.maxReelDuration,
     this.videoPath,
     this.discardCount = 0,
   });
@@ -62,7 +63,7 @@ const _tick = Duration(milliseconds: 100);
 
 /// Drives the FR-079/FR-080 capture lifecycle: a single continuous clip
 /// (no pause/resume segments, clarified), auto-stopped at the selected
-/// 15s/30s/60s cap, with sub-1s takes discarded rather than proceeding to the
+/// 15s/30s/59s cap, with sub-1s takes discarded rather than proceeding to the
 /// trimmer (binding rule 13).
 @injectable
 class CaptureCubit extends Cubit<CaptureState> {
@@ -102,7 +103,7 @@ class CaptureCubit extends Cubit<CaptureState> {
     return true;
   }
 
-  /// FR-080: the Video | 15s | 30s | 60s selector — a no-op while recording.
+  /// FR-080: the Video | 15s | 30s | 59s selector — a no-op while recording.
   void setCap(Duration cap) {
     if (state.isRecording) return;
     emit(state.copyWith(cap: cap));

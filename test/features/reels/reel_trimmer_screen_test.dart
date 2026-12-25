@@ -9,9 +9,10 @@ void main() {
     // to hit the real `video_player` platform channel, which isn't
     // available in a plain widget test. The parameter itself (the trimmer's
     // capture-cap contract) is what this test verifies.
-    test('defaults to 60 seconds when not specified (gallery-pick path)', () {
+    test('defaults to 59 seconds when not specified (gallery-pick path)', () {
       final widget = ReelTrimmerScreen(sourceFile: File('irrelevant.mp4'));
-      expect(widget.maxDuration, const Duration(seconds: 60));
+      // The server refuses 60 seconds or more.
+      expect(widget.maxDuration, const Duration(seconds: 59));
     });
 
     test('honors a 15s cap passed from the capture screen', () {
@@ -20,14 +21,6 @@ void main() {
         maxDuration: const Duration(seconds: 15),
       );
       expect(widget.maxDuration, const Duration(seconds: 15));
-    });
-
-    test('honors a 60s cap passed from the capture screen', () {
-      final widget = ReelTrimmerScreen(
-        sourceFile: File('irrelevant.mp4'),
-        maxDuration: const Duration(seconds: 60),
-      );
-      expect(widget.maxDuration, const Duration(seconds: 60));
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/capture_cubit.dart';
+import 'package:ciro_chat_app/features/reels/reels_constants.dart';
 
 void main() {
   group('CaptureCubit (v5, FR-079/FR-080)', () {
@@ -40,7 +41,7 @@ void main() {
         final cubit = CaptureCubit();
         cubit.startRecording(onCapReached: () {});
         cubit.setCap(const Duration(seconds: 15));
-        expect(cubit.state.cap, const Duration(seconds: 60));
+        expect(cubit.state.cap, ReelsConstants.maxReelDuration);
         cubit.close();
       });
     });

@@ -19,6 +19,9 @@ class ReelsConstants {
   /// OS link-association files (research.md R7).
   static const String deepLinkScheme = 'cirochat';
 
+  /// Longest video a reel can have. The server refuses 60 seconds or more.
+  static const Duration maxReelDuration = Duration(seconds: 59);
+
   /// Page size for `GET /api/reels` pagination.
   static const int feedPageSize = 10;
 

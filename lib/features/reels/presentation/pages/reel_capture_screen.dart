@@ -15,11 +15,12 @@ import 'package:ciro_chat_app/features/reels/presentation/pages/reel_trimmer_scr
 import 'package:ciro_chat_app/features/reels/presentation/services/reel_video_export.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/capture_duration_selector.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/record_button.dart';
+import 'package:ciro_chat_app/features/reels/reels_constants.dart';
 
 /// v5 (FR-079/FR-080): the camera-first entry point for reel creation —
 /// replaces the earlier source-choice screen. Full-screen live preview, a
 /// red record toggle (single continuous clip), a gallery thumbnail, flip +
-/// flash only, and the Video | 15s | 30s | 60s duration selector. Every captured
+/// flash only, and the Video | 15s | 30s | 59s duration selector. Every captured
 /// or picked source proceeds straight to the trimmer (FR-081), then the
 /// post-details step; the final posted [Reel] (or `null` if the flow was
 /// abandoned) bubbles back to whoever pushed this screen.
@@ -216,7 +217,10 @@ class _ReelCaptureViewState extends State<_ReelCaptureView>
     try {
       final picked = await ImagePicker().pickVideo(source: ImageSource.gallery);
       if (picked == null || !mounted) return;
-      await _proceedToTrimmer(File(picked.path), const Duration(seconds: 60));
+      await _proceedToTrimmer(
+        File(picked.path),
+        ReelsConstants.maxReelDuration,
+      );
     } catch (e) {
       debugPrint('[ReelCaptureScreen] gallery pick failed: $e');
     } finally {
