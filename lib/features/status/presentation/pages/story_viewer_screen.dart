@@ -434,9 +434,9 @@ class _StoryHeader extends StatelessWidget {
     final now = DateTime.now();
     final diff = now.difference(timestamp);
     if (diff.inDays == 0) {
-      return '${'status.today'.tr()} ${DateFormat.jm().format(timestamp)}';
+      return '${'calls_today'.tr()} ${DateFormat.jm().format(timestamp)}';
     } else if (diff.inDays == 1) {
-      return '${'status.yesterday'.tr()} ${DateFormat.jm().format(timestamp)}';
+      return '${'calls_yesterday'.tr()} ${DateFormat.jm().format(timestamp)}';
     }
     return DateFormat.yMMMd().format(timestamp);
   }
@@ -512,7 +512,7 @@ class _StoryBottomBarState extends State<_StoryBottomBar> {
                 controller: _textController,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  hintText: 'status.reply'.tr(),
+                  hintText: 'status_create.reply'.tr(),
                   hintStyle: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
@@ -621,8 +621,10 @@ class _StoryViewersBarState extends State<_StoryViewersBar> {
                 const SizedBox(width: 8),
                 Text(
                   viewers.isEmpty
-                      ? 'status.no_views'.tr()
-                      : '${'status.views'.tr()} ${viewers.length}',
+                      ? 'status_create.no_views'.tr()
+                      : 'status_create.views'.tr(
+                          namedArgs: {'count': '${viewers.length}'},
+                        ),
                   style: const TextStyle(color: Colors.white70, fontSize: 14),
                 ),
                 if (viewers.isNotEmpty) ...[
@@ -691,7 +693,9 @@ class _ViewersSheet extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '${viewers.length} ${'status.views'.tr()}',
+                'status_create.views'.tr(
+                  namedArgs: {'count': '${viewers.length}'},
+                ),
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,

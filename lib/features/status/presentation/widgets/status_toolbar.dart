@@ -1,7 +1,7 @@
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_content_type.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_privacy.dart';
-import 'package:ciro_chat_app/features/status/presentation/widgets/privacy_dropdown.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 class StatusToolbar extends StatelessWidget {
@@ -76,19 +76,19 @@ class StatusToolbar extends StatelessWidget {
                       height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: RichText(
-                        text: const TextSpan(
+                        text: TextSpan(
                           children: [
                             TextSpan(
-                              text: 'Public ',
-                              style: TextStyle(
+                              text: '${'status_create.public'.tr()} ',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                               ),
                             ),
                             TextSpan(
-                              text: '(All contacts)',
-                              style: TextStyle(
+                              text: '(${'status_create.all_contacts'.tr()})',
+                              style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 13,
                               ),
@@ -102,19 +102,19 @@ class StatusToolbar extends StatelessWidget {
                       height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: RichText(
-                        text: const TextSpan(
+                        text: TextSpan(
                           children: [
                             TextSpan(
-                              text: 'Private ',
-                              style: TextStyle(
+                              text: '${'status_create.private'.tr()} ',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                               ),
                             ),
                             TextSpan(
-                              text: '(Select contacts)',
-                              style: TextStyle(
+                              text: '(${'status_create.select_contacts'.tr()})',
+                              style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 13,
                               ),
@@ -123,13 +123,13 @@ class StatusToolbar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: StatusPrivacy.showOnMap,
                       height: 36,
-                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
-                        'Show on Map',
-                        style: TextStyle(
+                        'status_create.show_on_map'.tr(),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
@@ -175,9 +175,9 @@ class StatusToolbar extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'Done',
-                  style: TextStyle(
+                child: Text(
+                  'done'.tr(),
+                  style: const TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
                   ),
@@ -224,11 +224,11 @@ class StatusToolbar extends StatelessWidget {
   String _getPrivacyLabel(StatusPrivacy privacy) {
     switch (privacy) {
       case StatusPrivacy.public:
-        return 'Public';
+        return 'status_create.public'.tr();
       case StatusPrivacy.private:
-        return 'Private';
+        return 'status_create.private'.tr();
       case StatusPrivacy.showOnMap:
-        return 'Map';
+        return 'status_create.map'.tr();
     }
   }
 }

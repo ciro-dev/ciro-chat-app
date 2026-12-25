@@ -12,7 +12,6 @@ import 'package:ciro_chat_app/features/status/data/models/status_audience_contac
 import 'package:ciro_chat_app/features/status/data/models/status_model.dart';
 import 'package:ciro_chat_app/features/status/data/models/status_reaction_model.dart';
 import 'package:ciro_chat_app/features/status/data/models/status_viewer_model.dart';
-import 'package:ciro_chat_app/features/status/domain/entities/ai_image_result.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_audience_contact.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_entity.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_reaction.dart';
@@ -375,16 +374,6 @@ class StatusRepositoryImpl implements StatusRepository {
           .toList();
     } catch (_) {
       return null;
-    }
-  }
-
-  @override
-  Future<Either<Failure, AIImageResult>> generateAIImage(String prompt) async {
-    try {
-      final result = await remoteDataSource.generateAIImage(prompt);
-      return Right(result);
-    } catch (e) {
-      return Left(ServerFailure(e.toString()));
     }
   }
 

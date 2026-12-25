@@ -1,4 +1,3 @@
-import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_content_type.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -21,10 +20,26 @@ class ModeSwitcherBar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildModeItem(context, StatusContentType.video, 'status.video'.tr()),
-          _buildModeItem(context, StatusContentType.image, 'status.image'.tr()),
-          _buildModeItem(context, StatusContentType.text, 'status.text'.tr()),
-          _buildModeItem(context, StatusContentType.voice, 'status.voice'.tr()),
+          _buildModeItem(
+            context,
+            StatusContentType.video,
+            'status_create.video'.tr(),
+          ),
+          _buildModeItem(
+            context,
+            StatusContentType.image,
+            'status_create.image'.tr(),
+          ),
+          _buildModeItem(
+            context,
+            StatusContentType.text,
+            'status_create.text'.tr(),
+          ),
+          _buildModeItem(
+            context,
+            StatusContentType.voice,
+            'status_create.voice'.tr(),
+          ),
         ],
       ),
     );

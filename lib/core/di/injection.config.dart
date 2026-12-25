@@ -274,21 +274,14 @@ import '../../features/reels/presentation/bloc/search_cubit.dart' as _i981;
 import '../../features/reels/presentation/bloc/upload_cubit.dart' as _i646;
 import '../../features/reels/presentation/services/reels_player_pool.dart'
     as _i210;
-import '../../features/status/data/datasources/music_remote_data_source.dart'
-    as _i1015;
 import '../../features/status/data/datasources/status_local_data_source.dart'
     as _i137;
 import '../../features/status/data/datasources/status_remote_data_source.dart'
     as _i483;
-import '../../features/status/data/repositories/music_repository_impl.dart'
-    as _i95;
 import '../../features/status/data/repositories/status_repository_impl.dart'
     as _i539;
-import '../../features/status/domain/repositories/music_repository.dart'
-    as _i289;
 import '../../features/status/domain/repositories/status_repository.dart'
     as _i171;
-import '../../features/status/presentation/bloc/music_cubit.dart' as _i208;
 import '../../features/status/presentation/bloc/status_creation_cubit.dart'
     as _i451;
 import '../../features/status/presentation/bloc/status_cubit.dart' as _i484;
@@ -477,9 +470,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i562.TranslationConsent>(
       () => _i562.TranslationConsent(gh<_i852.AuthLocalDataSource>()),
-    );
-    gh.lazySingleton<_i1015.MusicRemoteDataSource>(
-      () => _i1015.MusicRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i220.VideoCallRepository>(
       () => _i786.LivekitVideoCallRepositoryImpl(
@@ -733,9 +723,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i804.VideoCallCubit>(
       () => _i804.VideoCallCubit(gh<_i220.VideoCallRepository>()),
     );
-    gh.lazySingleton<_i289.MusicRepository>(
-      () => _i95.MusicRepositoryImpl(gh<_i1015.MusicRemoteDataSource>()),
-    );
     gh.lazySingleton<_i420.ChatRepository>(
       () => _i505.ChatRepositoryImpl(gh<_i980.ChatRemoteDataSource>()),
     );
@@ -749,9 +736,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i527.CallKitService>(),
         gh<_i454.CallHistoryRepository>(),
       ),
-    );
-    gh.factory<_i208.MusicCubit>(
-      () => _i208.MusicCubit(gh<_i289.MusicRepository>()),
     );
     gh.lazySingleton<_i301.MapCubit>(
       () => _i301.MapCubit(

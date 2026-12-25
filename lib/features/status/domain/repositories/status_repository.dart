@@ -1,5 +1,4 @@
 import 'package:ciro_chat_app/core/error/failures.dart';
-import 'package:ciro_chat_app/features/status/domain/entities/ai_image_result.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_audience_contact.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_entity.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_reaction.dart';
@@ -19,7 +18,6 @@ abstract class StatusRepository {
 
   // New methods for Creation Flow
   Future<Either<Failure, void>> uploadStatus(StatusEntity status);
-  Future<Either<Failure, AIImageResult>> generateAIImage(String prompt);
 
   // 014-status-feature-integration: feed, viewers, audience, reactions/replies
   Future<Either<Failure, List<StatusEntity>>> getFeed();

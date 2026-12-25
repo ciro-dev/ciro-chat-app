@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:ciro_chat_app/core/network/dio_client.dart';
 import 'package:ciro_chat_app/core/network/socket_service.dart';
 import 'package:ciro_chat_app/core/utils/url_utils.dart';
-import 'package:ciro_chat_app/features/status/data/models/ai_image_result_model.dart';
 import 'package:ciro_chat_app/features/status/data/models/status_audience_contact_model.dart';
 import 'package:ciro_chat_app/features/status/data/models/status_model.dart';
 import 'package:ciro_chat_app/features/status/data/models/status_reaction_model.dart';
@@ -35,7 +34,6 @@ abstract class StatusRemoteDataSource {
   /// Returns the server-created chat [Message] JSON (with `statusRef`) so the
   /// caller can insert it into the existing chat history (FR-018).
   Future<Map<String, dynamic>> reply(String statusId, String message);
-  Future<AIImageResultModel> generateAIImage(String prompt);
   Future<List<StatusModel>> getFeed();
   Future<List<StatusViewerModel>> getViewers(String statusId);
   Future<List<StatusReactionModel>> getReactions(String statusId);
@@ -180,15 +178,6 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
       data: {'message': message},
     );
     return Map<String, dynamic>.from(response.data as Map);
-  }
-
-  @override
-  Future<AIImageResultModel> generateAIImage(String prompt) async {
-    final response = await dioClient.dio.post(
-      '/ai/generate-image',
-      data: {'prompt': prompt},
-    );
-    return AIImageResultModel.fromJson(response.data);
   }
 
   @override

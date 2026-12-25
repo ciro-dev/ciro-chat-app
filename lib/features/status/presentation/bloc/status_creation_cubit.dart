@@ -6,6 +6,7 @@ import 'package:ciro_chat_app/features/status/domain/entities/status_privacy.dar
 import 'package:ciro_chat_app/features/status/domain/repositories/status_repository.dart';
 import 'package:audio_waveforms/audio_waveforms.dart';
 import 'package:ciro_chat_app/features/status/presentation/bloc/status_creation_state.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:uuid/uuid.dart';
@@ -127,14 +128,6 @@ class StatusCreationCubit extends Cubit<StatusCreationState> {
     return path;
   }
 
-  void attachMusicTrack(String trackId) {
-    _updateDraft((draft) => draft.copyWith(musicTrackId: trackId));
-  }
-
-  void attachAIImage(String imageUrl) {
-    attachMedia(imageUrl, StatusContentType.image);
-  }
-
   Future<void> submitStatus() async {
     if (state is StatusCreationComposing) {
       // Refresh the timestamp to the moment of actual submission — the draft
@@ -156,10 +149,7 @@ class StatusCreationCubit extends Cubit<StatusCreationState> {
         final position = await locationService.getCurrentPosition();
         if (position == null) {
           emit(
-            StatusCreationError(
-              draft,
-              'Location permission is required to show on map.',
-            ),
+            StatusCreationError(draft, 'status_create.location_needed'.tr()),
           );
           return;
         }

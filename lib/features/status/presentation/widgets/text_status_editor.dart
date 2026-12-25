@@ -63,7 +63,7 @@ class _TextStatusEditorState extends State<TextStatusEditor> {
           style: textStyle,
           cursorColor: Colors.white,
           decoration: InputDecoration(
-            hintText: 'status.write_status'.tr(),
+            hintText: 'status_create.write_status'.tr(),
             hintStyle: textStyle.copyWith(color: Colors.white54),
             border: InputBorder.none,
             enabledBorder: InputBorder.none,

@@ -332,7 +332,10 @@ class _UpdatesViewState extends State<_UpdatesView> {
   }
 
   Future<void> _captureFromCamera(BuildContext context) async {
-    final xfile = await ImagePicker().pickImage(source: ImageSource.camera);
+    final xfile = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      requestFullMetadata: false,
+    );
     if (xfile == null || !context.mounted) return;
     await _openCreationScreen(
       context,
@@ -363,8 +366,6 @@ class _UpdatesViewState extends State<_UpdatesView> {
           Navigator.of(sheetContext).pop();
           await _openCreationScreen(context, mode: mode);
         },
-        onMusicTap: () => Navigator.of(sheetContext).pop(),
-        onAITap: () => Navigator.of(sheetContext).pop(),
       ),
     );
   }

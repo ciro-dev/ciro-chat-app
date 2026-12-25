@@ -5,7 +5,6 @@ import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_content_type.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_entity.dart';
-import 'package:ciro_chat_app/features/status/domain/entities/status_privacy.dart';
 import 'package:ciro_chat_app/features/status/presentation/bloc/status_creation_cubit.dart';
 import 'package:ciro_chat_app/features/status/presentation/bloc/status_creation_state.dart';
 import 'package:ciro_chat_app/features/status/presentation/bloc/status_cubit.dart';
@@ -87,7 +86,10 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
   Future<void> _pickMedia(StatusContentType mode) async {
     final picker = ImagePicker();
     if (mode == StatusContentType.image) {
-      final xfile = await picker.pickImage(source: ImageSource.gallery);
+      final xfile = await picker.pickImage(
+        source: ImageSource.gallery,
+        requestFullMetadata: false,
+      );
       if (xfile != null) {
         _cubit.attachMedia(xfile.path, mode);
       }
@@ -182,54 +184,6 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
                         },
                       ),
                     ),
-
-                    // Music Indicator
-                    if (draft.musicTrackId != null)
-                      Positioned(
-                        top: 100,
-                        left: AppConstants.spacingMd,
-                        right: AppConstants.spacingMd,
-                        child: Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppConstants.spacingMd,
-                              vertical: AppConstants.spacingSm,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(
-                                AppConstants.radiusPill,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.music_note,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: AppConstants.spacingSm),
-                                Text(
-                                  'status.music_attached'.tr(),
-                                  style: const TextStyle(color: Colors.white),
-                                ),
-                                const SizedBox(width: AppConstants.spacingSm),
-                                GestureDetector(
-                                  onTap: () => _cubit.attachMusicTrack(
-                                    '',
-                                  ), // clear music
-                                  child: const Icon(
-                                    Icons.close,
-                                    color: Colors.white70,
-                                    size: 16,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
 
                     // Bottom Controls
                     Positioned(
@@ -362,7 +316,7 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
               )
             : Center(
                 child: Text(
-                  'status.image'.tr(),
+                  'status_create.image'.tr(),
                   style: const TextStyle(color: Colors.white),
                 ),
               );
@@ -371,7 +325,7 @@ class _StatusCreationScreenState extends State<StatusCreationScreen> {
             ? VideoStatusPreview(filePath: draft.mediaUrl!)
             : Center(
                 child: Text(
-                  'status.video'.tr(),
+                  'status_create.video'.tr(),
                   style: const TextStyle(color: Colors.white),
                 ),
               );

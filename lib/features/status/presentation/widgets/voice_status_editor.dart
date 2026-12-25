@@ -1,6 +1,5 @@
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/helpers/permission_service.dart';
-import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/auth/presentation/bloc/auth_cubit.dart';
 import 'package:ciro_chat_app/features/status/presentation/bloc/status_creation_cubit.dart';
@@ -175,7 +174,7 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
                         )
                       : Text(
                           _recordedPath != null
-                              ? 'status.preview'.tr()
+                              ? 'status_create.preview'.tr()
                               : '.......................................',
                           style: const TextStyle(
                             color: Colors.white70,
