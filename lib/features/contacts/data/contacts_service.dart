@@ -1,75 +1,108 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
+import 'package:flutter_contacts/flutter_contacts.dart' hide PermissionStatus;
 import 'package:injectable/injectable.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ciro_chat_app/core/network/dio_client.dart';
+import 'package:ciro_chat_app/core/utils/phone_number.dart';
+import 'package:ciro_chat_app/features/auth/data/datasources/auth_local_data_source.dart';
+import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
 
-// TOP LEVEL: Safe Isolate Context Execution stripping UI boundaries natively
-Future<Map<String, String>> _normalizeContactsIsolate(
-  Map<String, dynamic> params,
-) async {
-  final List<Contact> rawContacts = params['contacts'] as List<Contact>;
-  final String defaultCountryCode = params['defaultCountryCode'] as String;
-
-  final Map<String, String> phoneToName = {};
-
-  for (var contact in rawContacts) {
-    if (contact.phones.isEmpty) continue;
-
-    for (var phone in contact.phones) {
-      String normalized = phone.number.replaceAll(RegExp(r'[^\d+]'), '');
-      if (normalized.isEmpty) continue;
-
-      if (normalized.startsWith('00')) {
-        normalized = '+${normalized.substring(2)}';
-      }
-
-      if (!normalized.startsWith('+')) {
-        if (normalized.startsWith('0')) {
-          normalized = '$defaultCountryCode${normalized.substring(1)}';
-        } else {
-          normalized = '$defaultCountryCode$normalized';
-        }
-      }
-
-      if (normalized.length >= 8) {
-        phoneToName[normalized] = contact.displayName ?? '';
-      }
-    }
-  }
-  return phoneToName;
-}
+/// The name of each number in [params.contacts], with the numbers written the
+/// way the server has them. [params.countryCode] belongs to the user's own
+/// number: it completes the numbers that were saved without one.
+@visibleForTesting
+Map<String, String> namesByPhone(
+  ({List<Contact> contacts, String? countryCode}) params,
+) => {
+  for (final contact in params.contacts)
+    for (final phone in contact.phones)
+      ?internationalNumber(phone.number, countryCode: params.countryCode):
+          contact.displayName ?? '',
+};
 
 enum SaveContactResult { saved, noAccess, failed }
 
+enum ContactsAnswer {
+  allowed,
+  refused,
+
+  /// The phone does not ask again: only its settings can change the answer.
+  refusedForGood,
+}
+
+/// The user did not allow the app to send their contacts.
+class ContactsNotAllowed implements Exception {
+  const ContactsNotAllowed();
+
+  @override
+  String toString() => 'Contact permission denied';
+}
+
+/// Finds the people of the phone's address book who use Ciro. For that the
+/// numbers go to the server, so it happens only after the user agreed to it on
+/// the page that explains it, and stops when they turn it off.
 @lazySingleton
 class ContactsService {
+  ContactsService(this._dioClient, this._authLocal);
+
   final DioClient _dioClient;
+  final AuthLocalDataSource _authLocal;
 
-  ContactsService(this._dioClient);
+  /// The id of the account whose user agreed. Another account on the same
+  /// phone is asked again.
+  static const _agreedKey = 'contacts_sync_agreed_by';
 
-  /// Raw device-contacts phone→name lookup, without the backend sync
-  /// round-trip `syncContacts()` does. Used to resolve a saved contact's
-  /// name locally (e.g. for map markers) — returns an empty map rather than
-  /// throwing if permission isn't granted, since callers treat this as a
-  /// best-effort display enhancement, not a hard requirement.
-  Future<Map<String, String>> getDeviceContactsPhoneToName({
-    String defaultCountryCode = '+20',
-  }) async {
-    final status = await Permission.contacts.status;
-    if (!status.isGranted) return {};
+  /// The server refuses a longer list.
+  static const maxNumbers = 5000;
 
-    final contacts = await FlutterContacts.getAll(
-      properties: {ContactProperty.phone},
-    );
+  /// Whether the user agreed and the phone still gives access.
+  Future<bool> isAllowed() async =>
+      await _hasAgreed() && _canRead(await Permission.contacts.status);
 
-    return compute(_normalizeContactsIsolate, {
-      'contacts': contacts,
-      'defaultCountryCode': defaultCountryCode,
-    });
+  Future<bool> _hasAgreed() async {
+    final userId = await _authLocal.getUserId();
+    final prefs = await SharedPreferences.getInstance();
+    return userId != null && prefs.getString(_agreedKey) == userId;
   }
+
+  /// iPhone users can share only some of their contacts.
+  static bool _canRead(PermissionStatus status) =>
+      status.isGranted || status.isLimited;
+
+  /// The user agreed to send the numbers: asks the phone for access.
+  Future<ContactsAnswer> allow() async {
+    final status = await Permission.contacts.request();
+    if (!_canRead(status)) {
+      return status.isPermanentlyDenied || status.isRestricted
+          ? ContactsAnswer.refusedForGood
+          : ContactsAnswer.refused;
+    }
+    final userId = await _authLocal.getUserId();
+    if (userId == null) return ContactsAnswer.refused;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_agreedKey, userId);
+    return ContactsAnswer.allowed;
+  }
+
+  /// Deletes the numbers from the server and sends no more. Throws when the
+  /// server cannot be reached; then nothing has changed.
+  Future<void> turnOff() async {
+    await _dioClient.dio.delete<void>('/users/me/contacts');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_agreedKey);
+  }
+
+  Future<Map<String, String>> _readPhone() async => compute(namesByPhone, (
+    contacts: await FlutterContacts.getAll(properties: {ContactProperty.phone}),
+    countryCode: countryCodeOf(await _authLocal.getUserPhone() ?? ''),
+  ));
+
+  /// The names of the saved numbers, for example for the map. Nothing leaves
+  /// the phone. Empty without access.
+  Future<Map<String, String>> getDeviceContactsPhoneToName() async =>
+      _canRead(await Permission.contacts.status) ? _readPhone() : {};
 
   /// Adds a contact to the phone's own address book.
   Future<SaveContactResult> saveContact({
@@ -78,8 +111,7 @@ class ContactsService {
     required String phone,
   }) async {
     try {
-      final access = await Permission.contacts.request();
-      if (!access.isGranted && !access.isLimited) {
+      if (!_canRead(await Permission.contacts.request())) {
         return SaveContactResult.noAccess;
       }
       await FlutterContacts.create(
@@ -95,99 +127,41 @@ class ContactsService {
     }
   }
 
-  Future<List<ChatSession>> syncContacts({
-    String defaultCountryCode = '+20',
-  }) async {
-    // 1. Request Permission
-    final status = await Permission.contacts.request();
-    if (!status.isGranted) {
-      throw Exception('Contact permission denied');
+  /// Sends the numbers to the server and returns the people who use Ciro.
+  /// Throws [ContactsNotAllowed] unless [isAllowed].
+  Future<List<ChatSession>> syncContacts() async {
+    if (!await _hasAgreed()) throw const ContactsNotAllowed();
+    if (!_canRead(await Permission.contacts.status)) {
+      // Taken back in the phone's settings, so the server forgets them too.
+      await turnOff();
+      throw const ContactsNotAllowed();
     }
 
-    // 2. Fetch raw device contacts (with phones)
-    final contacts = await FlutterContacts.getAll(
-      properties: {ContactProperty.phone},
-    );
-
-    // 3. Normalize numbers & Create a Lookup Map purely inside a Background Isolate Thread protecting 60fps!
-    final Map<String, String> phoneToName = await compute(
-      _normalizeContactsIsolate,
-      {'contacts': contacts, 'defaultCountryCode': defaultCountryCode},
-    );
-
+    final phoneToName = await _readPhone();
     if (phoneToName.isEmpty) return [];
 
-    // 4. Send bulk list to API
-    try {
-      debugPrint(
-        '[ContactsService] Syncing ${phoneToName.length} numbers exclusively via Background Isolate payload',
-      );
-
-      final payload = {'phoneNumbers': phoneToName.keys.toList()};
-
-      final response = await _dioClient.dio.post(
-        '/users/sync-contacts',
-        data: payload,
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final raw = response.data;
-        final List<dynamic> data = (raw is List)
-            ? raw
-            : (raw['data'] ?? raw['users'] ?? []);
-
-        return data.map((json) {
-          // Extract the exact phone number returned from your backend
-          final String phoneFromApi = json['phoneNumber'] ?? '';
-
-          // Match it instantly natively
-          final String resolvedName = phoneToName[phoneFromApi] ?? "Unknown";
-
-          return ChatSession(
-            id: json['id'] ?? json['_id'] ?? 'tmp',
-            // Fallback: 1. Contact Name -> 2. Backend Name -> 3. "Unknown"
-            name: resolvedName.isNotEmpty && resolvedName != "Unknown"
-                ? resolvedName
-                : (json['name'] ?? "Unknown"),
-            lastMessage: 'Tap to start chatting',
-            timestamp: DateTime.now(),
-            avatarUrl: json['avatarUrl'] ?? json['profilePicture'] ?? '',
-            isOnline: json['isOnline'] == true,
-            phoneNumber: phoneFromApi,
-          );
-        }).toList();
-      }
-
-      return [];
-    } catch (e) {
-      throw Exception('Failed to synchronize contacts: $e');
-    }
+    final response = await _dioClient.dio.post<dynamic>(
+      '/users/sync-contacts',
+      data: {'phoneNumbers': phoneToName.keys.take(maxNumbers).toList()},
+    );
+    final raw = response.data;
+    final people = raw is List
+        ? raw
+        : (raw['data'] ?? raw['users'] ?? []) as List<dynamic>;
+    return [for (final person in people) _session(person, phoneToName)];
   }
 
-  Future<String> resolvePrivateChat({
-    required String targetPhoneNumber,
-    required ChatSession chatSession,
-  }) async {
-    try {
-      final response = await _dioClient.dio.post(
-        '/chat/private/resolve',
-        data: {'phoneNumber': targetPhoneNumber},
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final responseData = response.data['data'] ?? response.data;
-
-        final roomId =
-            responseData['roomId'] ?? responseData['_id'] ?? responseData['id'];
-
-        if (roomId != null) {
-          return roomId.toString();
-        }
-      }
-      throw Exception('Server failed to return a valid roomId');
-    } catch (e) {
-      debugPrint('Resolve Chat Error: $e');
-      throw Exception('Failed to resolve private chat: $e');
-    }
+  static ChatSession _session(dynamic json, Map<String, String> phoneToName) {
+    final phone = json['phoneNumber'] as String? ?? '';
+    final savedName = phoneToName[phone] ?? '';
+    return ChatSession(
+      id: json['id'] ?? json['_id'] ?? 'tmp',
+      name: savedName.isNotEmpty ? savedName : (json['name'] ?? 'Unknown'),
+      lastMessage: 'Tap to start chatting',
+      timestamp: DateTime.now(),
+      avatarUrl: json['avatarUrl'] ?? json['profilePicture'] ?? '',
+      isOnline: json['isOnline'] == true,
+      phoneNumber: phone,
+    );
   }
 }

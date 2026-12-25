@@ -46,7 +46,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>We need camera access for video calls, to record reels, and to read your car's dashboard and the fuel pump display in Ciro Fuel.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>We need access to your contacts to help you find friends to chat with.</string>
+	<string>If you agree, Ciro sends the phone numbers in your contacts to its server to find friends who use Ciro. The names stay on your phone.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.cirochat.zooz.chinaparts.task</string>

@@ -1,4 +1,5 @@
 import 'package:ciro_chat_app/core/routing/app_router.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
@@ -8,6 +9,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../chat/domain/entities/chat_session.dart';
 import '../../../chat/presentation/widgets/chat_tile_widget.dart';
 import '../../../chat/presentation/bloc/chat_cubit.dart';
+import '../../data/contacts_service.dart';
+import '../widgets/contacts_access_view.dart';
 
 import 'package:permission_handler/permission_handler.dart';
 
@@ -19,16 +22,13 @@ class ContactsScreen extends StatefulWidget {
 }
 
 class _ContactsScreenState extends State<ContactsScreen> {
-  bool _hasPermission = true;
+  bool _allowed = true;
 
   @override
   void initState() {
     super.initState();
-    // Dispatch silent network fetch purely evaluating permission cleanly without UI destruction
-    context.read<ChatCubit>().silentSyncContacts().then((granted) {
-      if (mounted && !granted) {
-        setState(() => _hasPermission = false);
-      }
+    context.read<ChatCubit>().silentSyncContacts().then((allowed) {
+      if (mounted && !allowed) setState(() => _allowed = false);
     });
   }
 
@@ -46,39 +46,20 @@ class _ContactsScreenState extends State<ContactsScreen> {
     }
   }
 
-  Widget _buildPermissionDenied() {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.resW),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.perm_contact_calendar,
-              size: 60.resW,
-              color: Colors.grey,
-            ),
-            SizedBox(height: 16.resH),
-            Text(
-              'We need access to your contacts to automatically connect you with your friends on Ciro Connect.',
-              textAlign: TextAlign.center,
-              style: AppTypography.subtitle1,
-            ),
-            SizedBox(height: 24.resH),
-            ElevatedButton(
-              onPressed: () => openAppSettings(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-              ),
-              child: const Text(
-                'Open Settings',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
+  void _onAnswer(ContactsAnswer answer) {
+    if (answer == ContactsAnswer.allowed) {
+      setState(() => _allowed = true);
+    } else if (answer == ContactsAnswer.refusedForGood) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('contacts.refused'.tr()),
+          action: SnackBarAction(
+            label: 'calls_open_settings'.tr(),
+            onPressed: openAppSettings,
+          ),
         ),
-      ),
-    );
+      );
+    }
   }
 
   Widget _buildShimmer() {
@@ -110,7 +91,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
-          'Select Contact',
+          'contacts.select'.tr(),
           style: AppTypography.headline2.copyWith(color: Colors.black),
         ),
         backgroundColor: Colors.white,
@@ -120,8 +101,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
           onPressed: () => context.pop(),
         ),
       ),
-      body: !_hasPermission
-          ? _buildPermissionDenied()
+      body: !_allowed
+          ? ContactsAccessView(onAnswer: _onAnswer)
           : StreamBuilder<List<ChatSession>>(
               stream: context.read<ChatCubit>().watchLocalContacts,
               builder: (context, snapshot) {
@@ -135,7 +116,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 if (contacts.isEmpty) {
                   return Center(
                     child: Text(
-                      'None of your contacts are on Ciro Connect yet.\nInvite them to join!',
+                      'contacts.nobody'.tr(),
                       textAlign: TextAlign.center,
                       style: AppTypography.body1.copyWith(
                         color: AppColors.textSecondary,

@@ -140,4 +140,23 @@ void main() {
     expect(await source.getMessageStatus('sent'), MessageStatus.sent);
     expect(await source.getPendingMessages(), isEmpty);
   });
+
+  test('forgets the contacts, but not the chats', () async {
+    await source.initDB();
+    final person = ChatSession(
+      id: 'u2',
+      name: 'Sara',
+      lastMessage: '',
+      timestamp: DateTime(2026),
+      avatarUrl: '',
+      phoneNumber: '+966501234567',
+    );
+    await source.upsertContacts([person]);
+    await source.saveMessage(_message('m1'));
+
+    await source.clearContacts();
+
+    expect(await source.watchContacts().first, isEmpty);
+    expect(await source.getMessageStatus('m1'), isNotNull);
+  });
 }

@@ -1354,28 +1354,31 @@ class ChatCubit extends Cubit<ChatState> {
 
   // ── Contact sync ────────────────────────────────────────────────────────────
 
+  /// Finds out which contacts use Ciro. False when the user does not allow it.
   Future<bool> silentSyncContacts() async {
     try {
-      final myPhoneNumber = await _authLocalDataSource.getUserPhone() ?? '';
-
-      String userCountryCode = '+20';
-      if (myPhoneNumber.isNotEmpty && myPhoneNumber.startsWith('+')) {
-        if (myPhoneNumber.startsWith('+20')) {
-          userCountryCode = '+20';
-        } else if (myPhoneNumber.length >= 4) {
-          userCountryCode = myPhoneNumber.substring(0, 4);
-        }
-      }
-
-      final contacts = await _contactsService.syncContacts(
-        defaultCountryCode: userCountryCode,
+      await _localDataSource.upsertContacts(
+        await _contactsService.syncContacts(),
       );
-      await _localDataSource.upsertContacts(contacts);
       return true;
+    } on ContactsNotAllowed {
+      return false;
     } catch (e) {
       debugPrint('[ChatCubit] silentSyncContacts failed: $e');
-      if (e.toString().toLowerCase().contains('permission')) return false;
       return true;
+    }
+  }
+
+  /// Turns the contact sync off and forgets the contacts, on the server and on
+  /// this phone. False when the server could not be reached.
+  Future<bool> forgetContacts() async {
+    try {
+      await _contactsService.turnOff();
+      await _localDataSource.clearContacts();
+      return true;
+    } catch (e) {
+      debugPrint('[ChatCubit] forgetContacts failed: $e');
+      return false;
     }
   }
 

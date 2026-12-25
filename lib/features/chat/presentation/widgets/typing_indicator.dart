@@ -12,8 +12,8 @@ import '../bloc/chat_cubit.dart';
 // for the current room. It is intentionally decoupled from the message list
 // so that typing events never cause the heavy [ListView.builder] to rebuild.
 //
-// Usage: drop inside the AppBar subtitle column of [ChatRoomScreen] /
-// [GroupChatScreen] instead of a raw [StreamBuilder].
+// Usage: drop inside the AppBar subtitle column of [ChatRoomScreen]
+// instead of a raw [StreamBuilder].
 // ─────────────────────────────────────────────────────────────────────────────
 
 class TypingIndicatorWidget extends StatelessWidget {

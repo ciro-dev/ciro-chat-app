@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/utils/share_text.dart';
 import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../payment/presentation/widgets/buy_minutes_link.dart';
 import '../bloc/profile_cubit.dart';
@@ -110,20 +111,7 @@ class _ProfileMainViewState extends State<ProfileMainView> {
                 onTap: open,
               ),
             ),
-            _buildSettingsItem(
-              icon: Icons.palette_outlined,
-              title: 'profile_appearance'.tr(),
-              subtitle: 'profile_appearance_subtitle'.tr(),
-              onTap: () => context.push(AppRouterName.appearance),
-            ),
-            _buildSettingsItem(
-              icon: Icons.person_add_outlined,
-              title: 'profile_invite_friend'.tr(),
-              subtitle: 'profile_invite_friend_subtitle'.tr(),
-              onTap: () {
-                context.push(AppRouterName.inviteFriend);
-              },
-            ),
+            const _InviteFriend(),
             _buildSettingsItem(
               icon: Icons.language,
               title: 'profile_language'.tr(),
@@ -194,7 +182,63 @@ class _ProfileMainViewState extends State<ProfileMainView> {
     Color? titleColor,
     Color? iconBackgroundColor,
     bool showTrailing = true,
-  }) {
+  }) => _SettingsItem(
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
+    onTap: onTap,
+    iconColor: iconColor,
+    titleColor: titleColor,
+    iconBackgroundColor: iconBackgroundColor,
+    showTrailing: showTrailing,
+  );
+}
+
+/// Shares the link of the user's own profile. Hidden until there is one.
+class _InviteFriend extends StatelessWidget {
+  const _InviteFriend();
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<ProfileCubit, ProfileState, String>(
+        selector: (state) => state.profile?.profileLink ?? '',
+        builder: (context, link) => link.isEmpty
+            ? const SizedBox.shrink()
+            : _SettingsItem(
+                icon: Icons.person_add_outlined,
+                title: 'profile_invite_friend'.tr(),
+                subtitle: 'profile_invite_friend_subtitle'.tr(),
+                onTap: () => shareText(
+                  context,
+                  'profile_share_text'.tr(namedArgs: {'link': link}),
+                ),
+              ),
+      );
+}
+
+class _SettingsItem extends StatelessWidget {
+  const _SettingsItem({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.iconColor,
+    this.titleColor,
+    this.iconBackgroundColor,
+    this.showTrailing = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final Color? iconColor;
+  final Color? titleColor;
+  final Color? iconBackgroundColor;
+  final bool showTrailing;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Material(
@@ -227,7 +271,7 @@ class _ProfileMainViewState extends State<ProfileMainView> {
           ),
           subtitle: subtitle != null
               ? Text(
-                  subtitle,
+                  subtitle!,
                   style: TextStyle(color: Colors.grey[500], fontSize: 13),
                 )
               : null,

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../profile/presentation/pages/legal_page.dart';
 import '../widgets/auth_error_text.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/phone_field_widget.dart';
 import '../bloc/auth_cubit.dart';
-import '../../../../core/helpers/permission_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_constants.dart';
@@ -21,20 +21,10 @@ class MobileNumberScreen extends StatefulWidget {
   State<MobileNumberScreen> createState() => _MobileNumberScreenState();
 }
 
-class _MobileNumberScreenState extends State<MobileNumberScreen>
-    with PermissionHandlerMixin {
+class _MobileNumberScreenState extends State<MobileNumberScreen> {
   String _phoneNumber = '';
   bool _isValid = false;
   final _formKey = GlobalKey<FormState>();
-
-  @override
-  void initState() {
-    super.initState();
-    // Request all required app permissions at the first screen the user sees
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      requestAppPermissions();
-    });
-  }
 
   void _onSendCode() {
     if (_isValid && _phoneNumber.isNotEmpty) {
@@ -132,11 +122,18 @@ class _MobileNumberScreenState extends State<MobileNumberScreen>
                       child: Container(
                         alignment: Alignment.bottomCenter,
                         padding: EdgeInsets.only(bottom: 16.resH),
-                        child: PrimaryButton(
-                          text: 'profile_change_phone_btn'.tr(),
-                          isLoading: isLoading,
-                          // The button is only enabled when the length is valid
-                          onPressed: _isValid ? () => _onSendCode() : null,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AcceptTermsText(),
+                            SizedBox(height: 16.resH),
+                            PrimaryButton(
+                              text: 'profile_change_phone_btn'.tr(),
+                              isLoading: isLoading,
+                              // The button is only enabled when the length is valid
+                              onPressed: _isValid ? () => _onSendCode() : null,
+                            ),
+                          ],
                         ),
                       ),
                     ),

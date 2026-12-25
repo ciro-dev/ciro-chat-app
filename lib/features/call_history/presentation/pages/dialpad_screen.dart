@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/helpers/responsive.dart';
 import '../../../chat/presentation/bloc/chat_cubit.dart';
 import '../../../profile/presentation/bloc/profile_cubit.dart';
+import '../../../../core/utils/phone_number.dart';
 import '../widgets/call_actions.dart';
 
 class DialpadScreen extends StatefulWidget {

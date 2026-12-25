@@ -89,7 +89,7 @@ class _ProfileInfoScreenState extends State<ProfileInfoScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(AppRouterName.profileVerificationWelcome);
+      context.go(AppRouterName.contactsAccess);
     }
   }
 

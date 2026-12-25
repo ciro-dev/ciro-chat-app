@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/utils/share_text.dart';
 import '../../domain/entities/user_profile.dart';
 import '../bloc/profile_cubit.dart';
 import '../widgets/profile_avatar.dart';
@@ -51,9 +52,17 @@ class _QrCodeScreenState extends State<QrCodeScreen> {
           onPressed: () => context.pop(),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.ios_share, size: 24),
-            onPressed: () {},
+          BlocSelector<ProfileCubit, ProfileState, String>(
+            selector: (state) => state.profile?.profileLink ?? '',
+            builder: (context, link) => link.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    icon: const Icon(Icons.ios_share, size: 24),
+                    onPressed: () => shareText(
+                      context,
+                      'profile_share_text'.tr(namedArgs: {'link': link}),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -95,47 +104,27 @@ class _QrCodeScreenState extends State<QrCodeScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: () => context.push(AppRouterName.scanCiroId),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4CA440),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        'profile_scan_btn'.tr(),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () => context.push(AppRouterName.scanCiroId),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF4CA440),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () {},
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF4CA440),
-                      minimumSize: const Size(double.infinity, 48),
-                    ),
-                    child: Text(
-                      'profile_reset_qr_btn'.tr(),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  child: Text(
+                    'profile_scan_btn'.tr(),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ],

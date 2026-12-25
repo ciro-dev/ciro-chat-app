@@ -7,14 +7,11 @@ import 'package:ciro_chat_app/features/status/presentation/pages/updates_screen.
 import 'package:ciro_chat_app/features/status/presentation/bloc/status_cubit.dart';
 import 'package:ciro_chat_app/features/auth/presentation/pages/mobile_number_screen.dart';
 import 'package:ciro_chat_app/features/auth/presentation/pages/verify_code_screen.dart';
-import 'package:ciro_chat_app/features/auth/presentation/pages/profile_verification_welcome_screen.dart';
-import 'package:ciro_chat_app/features/auth/presentation/pages/profile_verification_flow_screen.dart';
-import 'package:ciro_chat_app/features/auth/presentation/pages/profile_verification_success_screen.dart';
 import 'package:ciro_chat_app/features/chat/presentation/pages/chat_list_screen.dart';
 import 'package:ciro_chat_app/features/chat/presentation/pages/chat_room_screen.dart';
 import 'package:ciro_chat_app/features/chat/presentation/pages/create_group_page.dart';
-import 'package:ciro_chat_app/features/chat/presentation/pages/group_chat_screen.dart';
 import 'package:ciro_chat_app/features/contacts/data/contacts_service.dart';
+import 'package:ciro_chat_app/features/contacts/presentation/pages/contacts_access_page.dart';
 import 'package:ciro_chat_app/features/contacts/presentation/pages/contacts_screen.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
 import 'package:ciro_chat_app/features/splash/presentation/pages/splash_screen.dart';
@@ -58,25 +55,14 @@ import '../../features/profile/presentation/pages/ciro_id_scan_page.dart';
 import '../../features/profile/presentation/pages/profile_link_page.dart';
 import '../../features/profile/presentation/pages/qr_code_screen.dart';
 import '../../features/profile/presentation/pages/profile_info_screen.dart';
-import '../../features/profile/presentation/pages/appearance_screen.dart';
-import '../../features/profile/presentation/pages/chat_theme_preview_screen.dart';
 import '../../features/profile/presentation/pages/language_screen.dart';
 import '../../features/profile/presentation/pages/logout_screen.dart';
-import '../../features/profile/presentation/pages/invite_friend_screen.dart';
-import '../../features/profile/presentation/pages/invite_via_screen.dart';
-import '../../features/profile/presentation/pages/invite_link_screen.dart';
 import '../../features/profile/presentation/pages/notification_screen.dart';
 import '../../features/profile/presentation/pages/privacy_screen.dart';
 import '../../features/profile/presentation/pages/change_phone_number_screen.dart';
 import '../../features/profile/presentation/pages/delete_account_page.dart';
 import '../../features/profile/presentation/pages/verify_new_phone_number_screen.dart';
 import '../../features/profile/presentation/pages/help_feedback_screen.dart';
-import '../../features/profile/presentation/pages/contact_us_screen.dart';
-import '../../features/profile/presentation/pages/report_problem_screen.dart';
-import '../../features/profile/presentation/pages/faq_screen.dart';
-import '../../features/profile/presentation/pages/privacy_policy_screen.dart';
-import '../../features/profile/presentation/pages/terms_service_screen.dart';
-import '../../features/profile/presentation/pages/send_feedback_screen.dart';
 import '../di/injection.dart';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -159,15 +145,10 @@ class AppRouterName {
   static const String splash = '/splash';
   static const String auth = '/auth';
   static const String verify = 'verify';
-  static const String profileVerificationWelcome = '/profile/verification';
-  static const String profileVerificationFlow = '/profile/verification/flow';
-  static const String profileVerificationSuccess =
-      '/profile/verification/success';
   static const String home = '/home';
   static const String createGroup = '/home/create_group';
   static const String chatRoom = '/chat_room';
   static const String inviteToShareLocation = '/invite_to_share_location';
-  static const String groupChat = '/group_chat';
   static const String contacts = '/contacts';
   static const String incomingCall = '/incoming_call';
   static const String videoCall = '/video_call';
@@ -212,30 +193,15 @@ class AppRouterName {
   static String profileLinkPath(String ciroId, String code) =>
       '/u/$ciroId/$code';
   static const String profileInfo = '/profile/info';
-  static const String appearance = '/profile/appearance';
-  static const String chatThemePreview = '/profile/appearance/theme_preview';
   static const String language = '/profile/language';
   static const String logout = '/profile/logout';
-  static const String inviteFriend = '/profile/invite_friend';
-  static const String inviteVia = '/profile/invite_friend/via';
-  static const String inviteLink = '/profile/invite_friend/link';
   static const String notifications = '/profile/notifications';
   static const String privacy = '/profile/privacy';
   static const String changePhone = '/profile/change_phone';
   static const String verifyNewPhone = 'verify_new_phone';
   static const String deleteAccount = '/profile/delete_account';
-  // Not registered: identity verification is hidden until it has a backend.
-  static const String identityVerificationStepper =
-      '/profile/identity_verification/stepper';
-  static const String identityVerificationSuccess =
-      '/profile/identity_verification/success';
   static const String helpFeedback = '/profile/help_feedback';
-  static const String contactUs = '/profile/help_feedback/contact_us';
-  static const String faq = '/profile/help_feedback/faq';
-  static const String reportProblem = '/profile/help_feedback/report_problem';
-  static const String sendFeedback = '/profile/help_feedback/send_feedback';
-  static const String privacyPolicy = '/profile/help_feedback/privacy_policy';
-  static const String termsService = '/profile/help_feedback/terms_service';
+  static const String contactsAccess = '/contacts_access';
 
   static const String wallet = '/wallet';
 
@@ -548,18 +514,6 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
     GoRoute(
-      path: AppRouterName.profileVerificationWelcome,
-      builder: (context, state) => const ProfileVerificationWelcomeScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.profileVerificationFlow,
-      builder: (context, state) => const ProfileVerificationFlowScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.profileVerificationSuccess,
-      builder: (context, state) => const ProfileVerificationSuccessScreen(),
-    ),
-    GoRoute(
       path: AppRouterName.home,
       builder: (context, state) => const ChatListScreen(),
       routes: [
@@ -601,12 +555,11 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(
-      path: AppRouterName.groupChat,
-      builder: (context, state) {
-        final chat = state.extra as ChatSession?;
-        if (chat != null) return ChatRoomScreen(chatData: chat);
-        return const GroupChatScreen();
-      },
+      path: AppRouterName.contactsAccess,
+      redirect: (_, _) async => await getIt<ContactsService>().isAllowed()
+          ? AppRouterName.home
+          : null,
+      builder: (_, _) => const ContactsAccessPage(),
     ),
     GoRoute(
       path: AppRouterName.contacts,
@@ -966,32 +919,12 @@ final GoRouter appRouter = GoRouter(
       ),
     ),
     GoRoute(
-      path: AppRouterName.appearance,
-      builder: (context, state) => const AppearanceScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.chatThemePreview,
-      builder: (context, state) => const ChatThemePreviewScreen(),
-    ),
-    GoRoute(
       path: AppRouterName.language,
       builder: (context, state) => const LanguageScreen(),
     ),
     GoRoute(
       path: AppRouterName.logout,
       builder: (context, state) => const LogoutScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.inviteFriend,
-      builder: (context, state) => const InviteFriendScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.inviteVia,
-      builder: (context, state) => const InviteViaScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.inviteLink,
-      builder: (context, state) => const InviteLinkScreen(),
     ),
     GoRoute(
       path: AppRouterName.notifications,
@@ -1036,30 +969,6 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRouterName.helpFeedback,
       builder: (context, state) => const HelpFeedbackScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.contactUs,
-      builder: (context, state) => const ContactUsScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.faq,
-      builder: (context, state) => const FaqScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.reportProblem,
-      builder: (context, state) => const ReportProblemScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.sendFeedback,
-      builder: (context, state) => const SendFeedbackScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.privacyPolicy,
-      builder: (context, state) => const PrivacyPolicyScreen(),
-    ),
-    GoRoute(
-      path: AppRouterName.termsService,
-      builder: (context, state) => const TermsServiceScreen(),
     ),
     GoRoute(
       path: AppRouterName.wallet,

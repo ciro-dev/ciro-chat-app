@@ -1,15 +1,88 @@
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:easy_localization/easy_localization.dart';
-import '../../../../core/routing/app_router.dart';
+import 'dart:io';
 
-class HelpFeedbackScreen extends StatelessWidget {
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/theme/app_constants.dart';
+import 'legal_page.dart';
+
+class HelpFeedbackScreen extends StatefulWidget {
   const HelpFeedbackScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final isRtl = context.locale.languageCode == 'ar';
+  State<HelpFeedbackScreen> createState() => _HelpFeedbackScreenState();
+}
 
+class _HelpFeedbackScreenState extends State<HelpFeedbackScreen> {
+  /// Such as "1.0.0 (219)". Empty until it is loaded.
+  String _version = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    if (!mounted) return;
+    setState(() => _version = '${info.version} (${info.buildNumber})');
+  }
+
+  /// Opens the email app with a new message to the support address. Without an
+  /// email app the address is copied.
+  Future<void> _writeEmail(String subject) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = 'help_mail_failed'.tr(
+      namedArgs: {'email': AppConstants.supportEmail},
+    );
+    final system = Platform.isIOS ? 'iOS' : 'Android';
+    // Not `queryParameters`: it writes spaces as "+", and email apps show it.
+    final query = {
+      'subject': 'Ciro: $subject',
+      'body': '\n\n--\nCiro $_version, $system',
+    }.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri(scheme: 'mailto', path: AppConstants.supportEmail, query: query),
+      );
+    } on PlatformException {
+      // No email app.
+    }
+    if (opened) return;
+    await Clipboard.setData(
+      const ClipboardData(text: AppConstants.supportEmail),
+    );
+    messenger.showSnackBar(SnackBar(content: Text(failed)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final emails = [
+      (
+        icon: Icons.headset_mic_outlined,
+        title: 'help_contact_us',
+        subtitle: 'help_contact_us_desc',
+        warning: false,
+      ),
+      (
+        icon: Icons.warning_amber_rounded,
+        title: 'help_report_problem',
+        subtitle: 'help_report_problem_desc',
+        warning: true,
+      ),
+      (
+        icon: Icons.thumb_up_alt_outlined,
+        title: 'help_send_feedback',
+        subtitle: 'help_send_feedback_desc',
+        warning: false,
+      ),
+    ];
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -26,135 +99,123 @@ class HelpFeedbackScreen extends StatelessWidget {
         ),
         iconTheme: const IconThemeData(color: Colors.black),
         leading: IconButton(
-          icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
         children: [
-          _buildCard(
-            context: context,
-            icon: Icons.headset_mic_outlined,
-            title: 'help_contact_us'.tr(),
-            subtitle: 'help_contact_us_desc'.tr(),
-            onTap: () => context.push(AppRouterName.contactUs),
-          ),
-          const SizedBox(height: 12),
-          _buildCard(
-            context: context,
-            icon: Icons.help_outline_rounded,
-            title: 'help_faq'.tr(),
-            subtitle: 'help_faq_desc'.tr(),
-            onTap: () => context.push(AppRouterName.faq),
-          ),
-          const SizedBox(height: 12),
-          _buildCard(
-            context: context,
-            icon: Icons.warning_amber_rounded,
-            title: 'help_report_problem'.tr(),
-            subtitle: 'help_report_problem_desc'.tr(),
-            iconColor: const Color(0xFFE53935),
-            iconBackgroundColor: const Color(0xFFFFF0F0),
-            onTap: () => context.push(AppRouterName.reportProblem),
-          ),
-          const SizedBox(height: 12),
-          _buildCard(
-            context: context,
-            icon: Icons.thumb_up_alt_outlined,
-            title: 'help_send_feedback'.tr(),
-            subtitle: 'help_send_feedback_desc'.tr(),
-            onTap: () => context.push(AppRouterName.sendFeedback),
-          ),
-          const SizedBox(height: 12),
-          _buildCard(
-            context: context,
+          for (final email in emails)
+            _HelpCard(
+              icon: email.icon,
+              title: email.title.tr(),
+              subtitle: email.subtitle.tr(),
+              warning: email.warning,
+              onTap: () => _writeEmail(email.title.tr()),
+            ),
+          _HelpCard(
             icon: Icons.privacy_tip_outlined,
-            title: 'help_privacy_policy'.tr(),
-            onTap: () => context.push(AppRouterName.privacyPolicy),
+            title: LegalText.privacy.titleKey.tr(),
+            onTap: () => LegalPage.open(context, LegalText.privacy),
           ),
-          const SizedBox(height: 12),
-          _buildCard(
-            context: context,
+          _HelpCard(
             icon: Icons.description_outlined,
-            title: 'help_terms_service'.tr(),
-            onTap: () => context.push(AppRouterName.termsService),
+            title: LegalText.terms.titleKey.tr(),
+            onTap: () => LegalPage.open(context, LegalText.terms),
           ),
-          const SizedBox(height: 12),
-          _buildCard(
-            context: context,
+          _HelpCard(
             icon: Icons.info_outline_rounded,
             title: 'help_app_info'.tr(),
-            subtitle: '${'help_version'.tr()}\n${'help_last_updated'.tr()}',
-            onTap: () {},
+            subtitle: 'help_version'.tr(namedArgs: {'version': _version}),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildCard({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    Color? iconColor,
-    Color? iconBackgroundColor,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.grey.shade200, width: 1),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconBackgroundColor ?? Colors.grey.shade100,
-                  shape: BoxShape.circle,
+class _HelpCard extends StatelessWidget {
+  const _HelpCard({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.warning = false,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool warning;
+
+  /// None for a card that only tells something.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.grey.shade200),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: warning
+                      ? const Color(0xFFFFF0F0)
+                      : Colors.grey.shade100,
+                  child: Icon(
+                    icon,
+                    color: warning ? const Color(0xFFE53935) : Colors.black54,
+                    size: 22,
+                  ),
                 ),
-                child: Icon(icon, color: iconColor ?? Colors.black54, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 4),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: Colors.grey.shade400,
-                          fontSize: 13,
-                          height: 1.4,
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          color: Colors.black87,
                         ),
                       ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 22),
-            ],
+                if (onTap != null)
+                  Icon(
+                    Icons.chevron_right,
+                    color: Colors.grey.shade400,
+                    size: 22,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

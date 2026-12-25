@@ -121,45 +121,6 @@ class _UpdatesViewState extends State<_UpdatesView> {
                         },
                       ),
                     ),
-                    SizedBox(width: 8.resW),
-                    //explore reels button - future implementation
-                    // GestureDetector(
-                    //   onTap: () {
-                    //     Navigator.of(context).push(
-                    //       MaterialPageRoute(
-                    //         builder: (_) => const ReelsViewerScreen(),
-                    //       ),
-                    //     );
-                    //   },
-                    //   child: Container(
-                    //     padding: const EdgeInsets.symmetric(
-                    //       horizontal: 12,
-                    //       vertical: 6,
-                    //     ),
-                    //     decoration: BoxDecoration(
-                    //       color: AppColors.primary,
-                    //       borderRadius: BorderRadius.circular(16),
-                    //     ),
-                    //     child: Row(
-                    //       mainAxisSize: MainAxisSize.min,
-                    //       children: [
-                    //         const Icon(
-                    //           Icons.play_circle_outline,
-                    //           color: Colors.white,
-                    //           size: 16,
-                    //         ),
-                    //         const SizedBox(width: 4),
-                    //         Text(
-                    //           'map_explore'.tr(),
-                    //           style: AppTypography.caption.copyWith(
-                    //             color: Colors.white,
-                    //             fontWeight: FontWeight.w700,
-                    //           ),
-                    //         ),
-                    //       ],
-                    //     ),
-                    //   ),
-                    // ),
                   ],
                 ),
               ),

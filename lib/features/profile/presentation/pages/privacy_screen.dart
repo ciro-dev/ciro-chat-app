@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
+import '../../../../core/di/injection.dart';
+import '../../../../core/routing/app_router.dart';
+import '../../../chat/presentation/bloc/chat_cubit.dart';
+import '../../../contacts/data/contacts_service.dart';
 import '../../../moderation/presentation/pages/blocked_people_page.dart';
 import '../../domain/entities/privacy_settings.dart';
 import '../bloc/privacy_cubit.dart';
@@ -173,6 +177,8 @@ class PrivacyScreen extends StatelessWidget {
                 style: const TextStyle(fontSize: 13, color: Colors.grey),
               ),
               const SizedBox(height: 24),
+              const _ContactsSwitch(),
+              const SizedBox(height: 24),
               _buildPrivacyOption(
                 'moderation.blocked_people'.tr(),
                 '',
@@ -229,4 +235,65 @@ class PrivacyScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether the phone's contacts go to the server. Off also deletes them there.
+class _ContactsSwitch extends StatefulWidget {
+  const _ContactsSwitch();
+
+  @override
+  State<_ContactsSwitch> createState() => _ContactsSwitchState();
+}
+
+class _ContactsSwitchState extends State<_ContactsSwitch> {
+  /// Null while it is read or changed.
+  bool? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  Future<void> _read() async {
+    final on = await getIt<ContactsService>().isAllowed();
+    if (mounted) setState(() => _on = on);
+  }
+
+  Future<void> _change(bool on) async {
+    setState(() => _on = null);
+    if (on) {
+      await context.push(AppRouterName.contactsAccess);
+    } else if (!await context.read<ChatCubit>().forgetContacts() && mounted) {
+      showProfileMessage(context, 'contacts.sync_off_failed'.tr());
+    }
+    await _read();
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: Colors.grey.withAlpha(38)),
+    ),
+    child: SwitchListTile(
+      value: _on ?? false,
+      onChanged: _on == null ? null : _change,
+      activeThumbColor: const Color(0xFF4CA440),
+      title: Text(
+        'contacts.sync'.tr(),
+        style: const TextStyle(
+          fontWeight: FontWeight.w500,
+          fontSize: 15,
+          color: Colors.black87,
+        ),
+      ),
+      subtitle: Text(
+        'contacts.sync_note'.tr(),
+        style: const TextStyle(fontSize: 13, color: Colors.grey),
+      ),
+    ),
+  );
 }

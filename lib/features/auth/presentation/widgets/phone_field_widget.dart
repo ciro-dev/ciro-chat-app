@@ -325,7 +325,7 @@ class _CiroPhoneFieldState extends State<CiroPhoneField> {
   final _ctrl = TextEditingController();
 
   static Country get _defaultCountry =>
-      CountryService().findByCode('EG') ?? CountryService().getAll().first;
+      CountryService().findByCode('SA') ?? CountryService().getAll().first;
 
   @override
   void initState() {

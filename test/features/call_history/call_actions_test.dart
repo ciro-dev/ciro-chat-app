@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
+import 'package:ciro_chat_app/core/utils/phone_number.dart';
 import 'package:ciro_chat_app/features/call_history/domain/entities/call_history_record.dart';
 import 'package:ciro_chat_app/features/call_history/presentation/pages/call_information_screen.dart';
 import 'package:ciro_chat_app/features/call_history/presentation/pages/dialpad_screen.dart';
@@ -400,6 +401,9 @@ void main() {
       ('+966 50-123 4567', '20', _phone),
       ('٠٥٠١٢٣٤٥٦٧', '966', _phone),
       ('01012345678', '20', '+201012345678'),
+      ('050.123/4567', '966', _phone),
+      // Copied numbers can carry marks that nobody sees.
+      ('\u202a+966501234567\u202c', '20', _phone),
       // An Indian mobile number can itself start with 91.
       ('9123456789', '91', '+919123456789'),
       ('0501234567', null, null),

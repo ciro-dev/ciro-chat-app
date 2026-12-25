@@ -10,16 +10,11 @@
 	<array>
 		<string>group.com.cirochat.zeyad.chinaparts.shared</string>
 	</array>
-	<!-- 021-reels-video-feed: Universal Links for reel deep links (FR-038/FR-039).
-	     Requires apple-app-site-association hosted at
-	     https://ciro.chat/.well-known/apple-app-site-association — until that
-	     domain hosting exists, links resolve via the cirochat:// URL scheme
-	     registered in Info.plist instead.
-	     ciro.app: profile links (a user's QR code) and new reel links. -->
+	<!-- Links to profiles and reels. They open the app only when the domain
+	     serves /.well-known/apple-app-site-association (the backend does). -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:ciro.app</string>
-		<string>applinks:ciro.chat</string>
 	</array>
 </dict>
 </plist>

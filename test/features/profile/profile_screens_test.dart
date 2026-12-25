@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:ciro_chat_app/core/routing/app_router.dart';
 import 'package:ciro_chat_app/features/chat/domain/entities/chat_session.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
+import 'package:ciro_chat_app/features/contacts/data/contacts_service.dart';
 import 'package:ciro_chat_app/features/family_allowance/domain/entities/family_role.dart';
 import 'package:ciro_chat_app/features/family_allowance/domain/entities/money.dart';
 import 'package:ciro_chat_app/features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
@@ -44,6 +46,8 @@ class _Repository extends Mock implements ProfileRepository {}
 
 class _Wallet extends MockCubit<ParentWalletState>
     implements ParentWalletCubit {}
+
+class _Contacts extends Mock implements ContactsService {}
 
 class _Chat extends MockCubit<ChatState> implements ChatCubit {}
 
@@ -116,8 +120,8 @@ void main() {
         BlocProvider<ProfileFormCubit>.value(value: form),
       ],
       extraRoutes: {
-        AppRouterName.profileVerificationWelcome: (_) =>
-            const Scaffold(body: Text('welcome')),
+        AppRouterName.contactsAccess: (_) =>
+            const Scaffold(body: Text('contacts question')),
       },
     );
   }
@@ -140,7 +144,7 @@ void main() {
 
       verify(() => repository.updateProfile(bio: '')).called(1);
       verifyNever(() => repository.changeCiroId(any()));
-      expect(find.text('welcome'), findsOneWidget);
+      expect(find.text('contacts question'), findsOneWidget);
     });
 
     testWidgets('a new user sees empty fields and can go on', (tester) async {
@@ -148,7 +152,7 @@ void main() {
       await pumpInfo(tester);
       expect(find.text('New User'), findsNothing);
       await tapSave(tester, const Locale('en'));
-      expect(find.text('welcome'), findsOneWidget);
+      expect(find.text('contacts question'), findsOneWidget);
     });
 
     testWidgets('an offline user can retry, and can go on', (tester) async {
@@ -204,7 +208,7 @@ void main() {
         expect(find.textContaining(prefix), findsOneWidget);
         expect(find.textContaining('{date}'), findsNothing);
         expect(find.textContaining('raw backend'), findsNothing);
-        expect(find.text('welcome'), findsNothing);
+        expect(find.text('contacts question'), findsNothing);
         expectNoOverflow(tester);
         expectDirection(tester, locale);
       });
@@ -580,10 +584,88 @@ void main() {
     });
   });
 
+  group('the contacts switch', () {
+    const locale = Locale('en');
+    late _Contacts contacts;
+    late _Chat chat;
+
+    setUp(() {
+      contacts = _Contacts();
+      getIt.registerSingleton<ContactsService>(contacts);
+      addTearDown(() => getIt.unregister<ContactsService>());
+      chat = stub<_Chat, ChatState>(_Chat(), ChatInitial());
+    });
+
+    bool isOn(WidgetTester tester) =>
+        tester.widget<Switch>(find.byType(Switch)).value;
+
+    Future<void> open(WidgetTester tester, {required bool allowed}) async {
+      when(contacts.isAllowed).thenAnswer((_) async => allowed);
+      when(repository.fetchPrivacy).thenAnswer(
+        (_) async => const Right(
+          PrivacySettings(
+            lastSeen: PrivacyAudience.contacts,
+            profilePhoto: PrivacyAudience.contacts,
+            about: PrivacyAudience.contacts,
+            status: PrivacyAudience.contacts,
+          ),
+        ),
+      );
+      final cubit = PrivacyCubit(repository);
+      addTearDown(cubit.close);
+      await cubit.load();
+      await pumpUi(
+        tester,
+        const PrivacyScreen(),
+        providers: [
+          BlocProvider<PrivacyCubit>.value(value: cubit),
+          BlocProvider<ChatCubit>.value(value: chat),
+        ],
+        extraRoutes: {
+          AppRouterName.contactsAccess: (_) =>
+              const Scaffold(body: Text('contacts question')),
+        },
+      );
+    }
+
+    testWidgets('on asks first', (tester) async {
+      await open(tester, allowed: false);
+      expect(isOn(tester), isFalse);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('contacts question'), findsOneWidget);
+    });
+
+    testWidgets('off forgets the contacts', (tester) async {
+      await open(tester, allowed: true);
+      expect(isOn(tester), isTrue);
+      when(chat.forgetContacts).thenAnswer((_) async {
+        when(contacts.isAllowed).thenAnswer((_) async => false);
+        return true;
+      });
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(isOn(tester), isFalse);
+    });
+
+    testWidgets('stays on and says so without the server', (tester) async {
+      await open(tester, allowed: true);
+      when(chat.forgetContacts).thenAnswer((_) async => false);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(isOn(tester), isTrue);
+      expect(find.text(tr(locale, 'contacts.sync_off_failed')), findsOneWidget);
+    });
+  });
+
   testWidgets('PrivacyScreen puts a refused value back and says so', (
     tester,
   ) async {
     const locale = Locale('en');
+    final contacts = _Contacts();
+    when(contacts.isAllowed).thenAnswer((_) async => false);
+    getIt.registerSingleton<ContactsService>(contacts);
+    addTearDown(() => getIt.unregister<ContactsService>());
     const settings = PrivacySettings(
       lastSeen: PrivacyAudience.contacts,
       profilePhoto: PrivacyAudience.contacts,

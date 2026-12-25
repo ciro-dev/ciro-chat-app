@@ -424,12 +424,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i830.FuelEvidenceCacheManager>(
       () => _i830.FuelEvidenceCacheManager(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i850.ContactsService>(
+      () => _i850.ContactsService(
+        gh<_i667.DioClient>(),
+        gh<_i852.AuthLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i332.AppStore>(() => _i501.AppStoreImpl());
     gh.lazySingleton<_i64.PushNotificationService>(
       () => _i64.PushNotificationService(gh<_i667.DioClient>()),
-    );
-    gh.lazySingleton<_i850.ContactsService>(
-      () => _i850.ContactsService(gh<_i667.DioClient>()),
     );
     gh.factory<_i440.TranslationRemoteDataSource>(
       () => _i440.TranslationRemoteDataSource(gh<_i667.DioClient>()),

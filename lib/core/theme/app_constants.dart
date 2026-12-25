@@ -13,7 +13,7 @@ class AppConstants {
       dotenv.maybeGet('API_URL') ??
       const String.fromEnvironment(
         'API_URL',
-        defaultValue: 'https://cirochat.com',
+        defaultValue: 'https://api.ciro.app',
       );
 
   static String get liveKitWsUrl =>
@@ -33,6 +33,10 @@ class AppConstants {
         .where((e) => e.isNotEmpty)
         .toList(growable: false);
   }
+
+  /// Where people write for help, for reports and about their data. The texts of
+  /// the terms and the privacy policy show it too.
+  static const String supportEmail = 'support@ciro.app';
 
   static const bool kDevTools = bool.fromEnvironment('ENABLE_DEV_TOOLS');
 

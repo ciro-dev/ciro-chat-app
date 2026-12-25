@@ -43,6 +43,7 @@ abstract class ChatLocalDataSource {
   Stream<List<ChatSession>> watchRecentChats();
   Stream<List<ChatSession>> watchContacts();
   Future<void> upsertContacts(List<ChatSession> contacts);
+  Future<void> clearContacts();
   Future<void> resetUnreadCount(String roomId);
   void closeRoomStream(String roomId);
   void setRoomDisplayLimit(String roomId, int limit); // T006 — BN-03
@@ -1105,6 +1106,17 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
     if (!_contactsController.isClosed) {
       _contactsController.add(maps.map((e) => ChatSession.fromMap(e)).toList());
     }
+    await _dispatchRecentChatsUpdate();
+  }
+
+  // ── clearContacts ───────────────────────────────────────────────────────────
+
+  @override
+  Future<void> clearContacts() async {
+    final db = _db;
+    if (db == null) return;
+    await db.delete('contacts');
+    if (!_contactsController.isClosed) _contactsController.add(const []);
     await _dispatchRecentChatsUpdate();
   }
 
