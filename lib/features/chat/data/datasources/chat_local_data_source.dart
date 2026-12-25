@@ -1255,13 +1255,8 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
 
     final List<Map<String, dynamic>> maps = await db.query(
       'messages',
-      where: 'room_id = ? AND type IN (?, ?, ?)',
-      whereArgs: [
-        roomId,
-        MessageType.image.name,
-        MessageType.video.name,
-        MessageType.file.name,
-      ],
+      where: 'room_id = ? AND type IN (?, ?) AND is_deleted = 0',
+      whereArgs: [roomId, MessageType.image.name, MessageType.video.name],
       orderBy: 'timestamp DESC',
     );
     return maps.map((map) => Message.fromMap(map)).toList();

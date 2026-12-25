@@ -7,16 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-Message _message(String id, {MessageStatus status = MessageStatus.pending}) =>
-    Message(
-      id: id,
-      clientMessageId: id,
-      roomId: 'room',
-      senderId: 'me',
-      text: 'hello',
-      timestamp: DateTime(2026),
-      status: status,
-    );
+Message _message(
+  String id, {
+  MessageStatus status = MessageStatus.pending,
+  MessageType type = MessageType.text,
+}) => Message(
+  id: id,
+  clientMessageId: id,
+  roomId: 'room',
+  senderId: 'me',
+  text: 'hello',
+  timestamp: DateTime(2026),
+  status: status,
+  type: type,
+);
 
 ChatSession _chat({String id = 'room'}) => ChatSession(
   id: id,
@@ -104,6 +108,24 @@ void main() {
       await source.saveRoom(_chat());
       expect((await source.getRoomById('room'))!.contactUserId, 'badr-id');
     });
+  });
+
+  test('a deleted photo is not in the shared media any more', () async {
+    await source.initDB();
+    for (final (id, type) in [
+      ('photo', MessageType.image),
+      ('deleted', MessageType.image),
+      ('video', MessageType.video),
+      ('document', MessageType.file),
+      ('text', MessageType.text),
+    ]) {
+      await source.saveMessage(_message(id, type: type));
+    }
+    await source.markMessageDeleted('deleted');
+
+    final media = await source.getSharedMedia('room');
+
+    expect(media.map((m) => m.id), unorderedEquals(['photo', 'video']));
   });
 
   test('a message can fail only while it is not sent', () async {
