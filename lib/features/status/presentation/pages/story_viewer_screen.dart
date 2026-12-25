@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -9,11 +10,13 @@ import 'package:ciro_chat_app/features/status/domain/entities/status_content_typ
 import 'package:ciro_chat_app/features/status/domain/entities/status_reaction.dart';
 import 'package:ciro_chat_app/features/status/domain/entities/status_viewer.dart';
 import 'package:ciro_chat_app/features/status/presentation/bloc/status_cubit.dart';
+import 'package:ciro_chat_app/features/status/presentation/widgets/story_media.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// How long each segment of the progress bar takes to fill.
+/// How long a text or a picture stays. A video or a voice recording takes as
+/// long as it is.
 const _kStorySegmentDuration = Duration(seconds: 5);
 
 /// Full-screen story viewer for a group of statuses belonging to the same
@@ -40,16 +43,26 @@ class StoryViewerScreen extends StatefulWidget {
 }
 
 class _StoryViewerScreenState extends State<StoryViewerScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late int _currentIndex;
   late final AnimationController _progressController;
   bool _isPopping = false;
+
+  /// The video or voice recording of the current status, if it has one.
+  StoryMedia? _media;
+  bool _isStarted = false;
+
+  // Each of these stops the story.
+  bool _isPaused = false;
+  bool _isCovered = false;
+  bool _isInBackground = false;
 
   StatusEntity get _currentStatus => widget.statuses[_currentIndex];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialIndex.clamp(0, widget.statuses.length - 1);
     _progressController = AnimationController(
       vsync: this,
@@ -62,17 +75,70 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tickers are off below a page of the navigator above this one.
+    _isCovered =
+        !(ModalRoute.isCurrentOf(context) ?? true) ||
+        !TickerMode.valuesOf(context).enabled;
+    _playOrPause();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isInBackground = state != AppLifecycleState.resumed;
+    _playOrPause();
+  }
+
   void _onProgressStatusChanged(AnimationStatus status) {
-    if (status == AnimationStatus.completed) {
-      _goToNext();
-    }
+    if (status != AnimationStatus.completed) return;
+    // Later, because this can run inside a listener of the player, which
+    // cannot be disposed there.
+    scheduleMicrotask(() {
+      if (mounted) _goToNext();
+    });
   }
 
   void _startCurrent() {
     context.read<StatusCubit>().markStatusAsViewed(_currentStatus.id);
-    _progressController
-      ..reset()
-      ..forward();
+    _playFromStart();
+  }
+
+  void _playFromStart() {
+    _media?.dispose();
+    _media = null;
+    _isStarted = true;
+    _isPaused = false;
+    _progressController.reset();
+    final type = _currentStatus.contentType;
+    if (type == StatusContentType.video || type == StatusContentType.voice) {
+      final media = StoryMedia(_currentStatus);
+      media.addListener(() => _onMediaChanged(media));
+      media.load();
+      setState(() => _media = media);
+    }
+    _playOrPause();
+  }
+
+  void _onMediaChanged(StoryMedia media) {
+    if (media != _media) return;
+    _progressController.value = media.progress;
+    // The text about the failure stays as long as a picture does.
+    if (media.hasFailed) _playOrPause();
+  }
+
+  void _playOrPause() {
+    if (!_isStarted || _progressController.isCompleted) return;
+    final plays = !_isPaused && !_isCovered && !_isInBackground;
+    final media = _media;
+    if (media != null && !media.hasFailed) {
+      plays ? media.play() : media.pause();
+    } else if (!plays) {
+      _progressController.stop();
+    } else if (!_progressController.isAnimating) {
+      _progressController.forward();
+    }
   }
 
   void _goToNext() {
@@ -89,19 +155,19 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
       setState(() => _currentIndex--);
       _startCurrent();
     } else {
-      // Already on the first status — restart its progress.
-      _progressController
-        ..reset()
-        ..forward();
+      // Already on the first status — restart it.
+      _playFromStart();
     }
   }
 
-  void _pause() => _progressController.stop();
+  void _pause() {
+    _isPaused = true;
+    _playOrPause();
+  }
 
   void _resume() {
-    if (!_progressController.isAnimating) {
-      _progressController.forward();
-    }
+    _isPaused = false;
+    _playOrPause();
   }
 
   /// Report this status or block its author. The story waits meanwhile.
@@ -128,6 +194,8 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _media?.dispose();
     _progressController.dispose();
     super.dispose();
   }
@@ -240,9 +308,11 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
         }
         return const Icon(Icons.image, size: 100, color: Colors.white);
       case StatusContentType.video:
-        return const Icon(Icons.videocam, size: 100, color: Colors.white);
       case StatusContentType.voice:
-        return const Icon(Icons.mic, size: 100, color: Colors.white);
+        final media = _media;
+        // Null only until the first frame is done.
+        if (media == null) return const SizedBox.shrink();
+        return StoryMediaView(media: media);
     }
   }
 }
