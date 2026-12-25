@@ -1509,27 +1509,6 @@ class _PollBubble extends StatelessWidget {
             ],
           ),
         ),
-        // Divider + View votes button
-        Divider(height: 1, color: AppColors.divider.withOpacity(0.6)),
-        InkWell(
-          onTap: () {},
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: 11.resH,
-              horizontal: 14.resW,
-            ),
-            child: Center(
-              child: Text(
-                'View votes',
-                style: AppTypography.body2.copyWith(
-                  color: accentColor,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14.resSp,
-                ),
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -1550,7 +1529,7 @@ class _EventBubble extends StatelessWidget {
     required this.footer,
   });
 
-  String _formatEventDateRange(DateTime? start) {
+  String _formatEventDate(DateTime? start) {
     if (start == null) return '';
     const months = [
       'Jan',
@@ -1585,12 +1564,7 @@ class _EventBubble extends StatelessWidget {
         : (start.hour > 12 ? start.hour - 12 : start.hour);
     final m = start.minute.toString().padLeft(2, '0');
     final ampm = start.hour < 12 ? 'AM' : 'PM';
-    // Show end as 2 hours later by default
-    final end = start.add(const Duration(hours: 2));
-    final eh = end.hour == 0 ? 12 : (end.hour > 12 ? end.hour - 12 : end.hour);
-    final em = end.minute.toString().padLeft(2, '0');
-    final eampm = end.hour < 12 ? 'AM' : 'PM';
-    return '${fmtDay(start)}, $h:$m $ampm - ${fmtDay(end)}, $eh:$em $eampm';
+    return '${fmtDay(start)}, $h:$m $ampm';
   }
 
   @override
@@ -1601,10 +1575,9 @@ class _EventBubble extends StatelessWidget {
     final desc = meta['description'] as String? ?? '';
 
     DateTime? date;
-    if (dateStr != null) date = DateTime.tryParse(dateStr);
-    final dateLabel = _formatEventDateRange(date);
+    if (dateStr != null) date = DateTime.tryParse(dateStr)?.toLocal();
+    final dateLabel = _formatEventDate(date);
 
-    final accentColor = AppColors.primaryDark;
     final textColor = AppColors.textPrimary;
     final dimColor = AppColors.textSecondary;
     const iconBg = Color(0xFF2D5A1B);
@@ -1669,67 +1642,11 @@ class _EventBubble extends StatelessWidget {
                       ),
                     ],
                     SizedBox(height: 6.resH),
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 10.resR,
-                          backgroundColor: AppColors.primary.withOpacity(0.3),
-                          child: Icon(
-                            Icons.person,
-                            size: 12.resW,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        SizedBox(width: 6.resW),
-                        Text(
-                          '1 Going',
-                          style: AppTypography.caption.copyWith(
-                            color: dimColor,
-                            fontSize: 12.resSp,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 6.resH),
                     footer,
                   ],
                 ),
               ),
             ],
-          ),
-        ),
-        Divider(height: 1, color: AppColors.divider.withOpacity(0.6)),
-        InkWell(
-          onTap: () {},
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 11.resH),
-            child: Center(
-              child: Text(
-                'Join call',
-                style: AppTypography.body2.copyWith(
-                  color: accentColor,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14.resSp,
-                ),
-              ),
-            ),
-          ),
-        ),
-        Divider(height: 1, color: AppColors.divider.withOpacity(0.6)),
-        InkWell(
-          onTap: () {},
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 11.resH),
-            child: Center(
-              child: Text(
-                'Add to calendar',
-                style: AppTypography.body2.copyWith(
-                  color: accentColor,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14.resSp,
-                ),
-              ),
-            ),
           ),
         ),
       ],

@@ -50,6 +50,9 @@ class VideoCallScreen extends StatefulWidget {
   /// the camera from the control bar turns it into a normal video call.
   final bool startWithCamera;
 
+  /// The user turned the microphone off while it was ringing.
+  final bool startMuted;
+
   /// The running translation, handed back when a minimized call is restored.
   final TranslationCubit? translationCubit;
 
@@ -62,6 +65,7 @@ class VideoCallScreen extends StatefulWidget {
     this.callStartedAt,
     this.roomName = '',
     this.startWithCamera = true,
+    this.startMuted = false,
     this.translationCubit,
   });
 
@@ -458,10 +462,11 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
           await _room!.localParticipant?.setCameraEnabled(true);
         }
         _isCameraDisabled = !cameraAllowed;
-        if (micAllowed) {
+        final micOn = micAllowed && !widget.startMuted;
+        if (micOn) {
           await _room!.localParticipant?.setMicrophoneEnabled(true);
         }
-        _isMicMuted = !micAllowed;
+        _isMicMuted = !micOn;
       }
 
       // Video → speakerphone, voice → earpiece; BT takes precedence (FR-VoIP-10).

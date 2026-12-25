@@ -23,8 +23,9 @@ class MapTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          _GlassIconButton(icon: Icons.search, onTap: () {}),
-          const SizedBox(width: 8),
+          // As wide as the two buttons on the other side, to keep the tabs in
+          // the middle.
+          const SizedBox(width: 96),
           Expanded(
             child: Center(
               child: _FollowingExplorePill(

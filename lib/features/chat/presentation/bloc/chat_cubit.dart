@@ -1232,18 +1232,6 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
-  // ── sendPollMessage ─────────────────────────────────────────────────────────
-
-  Future<void> sendPollMessage(String question, List<String> options) async {
-    await sendLocalMessage(
-      MessageDraft(
-        text: '📊 Poll',
-        type: MessageType.poll,
-        metadata: {'question': question, 'options': options},
-      ),
-    );
-  }
-
   // ── sendEventMessage ────────────────────────────────────────────────────────
 
   Future<void> sendEventMessage(
@@ -1257,7 +1245,7 @@ class ChatCubit extends Cubit<ChatState> {
         type: MessageType.event,
         metadata: {
           'title': title,
-          'dateTime': dateTime.toIso8601String(),
+          'dateTime': dateTime.toUtc().toIso8601String(),
           'description': description,
         },
       ),

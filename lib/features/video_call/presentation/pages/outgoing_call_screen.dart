@@ -91,7 +91,9 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
               'livekitUrl': state.livekitUrl,
               'livekitToken': state.livekitToken,
               'roomName': state.chatRoomId,
-              'startWithCamera': state.isVideo,
+              // What the user chose while it was ringing.
+              'startWithCamera': !_isCameraOff,
+              'startMuted': _isMicMuted,
             },
           );
         } else if (state is CallEnded || state is CallIdle) {
@@ -372,18 +374,6 @@ class _OutgoingCallScreenState extends State<OutgoingCallScreen> {
                               active: _isMicMuted,
                               onTap: () =>
                                   setState(() => _isMicMuted = !_isMicMuted),
-                            ),
-                            // Emoji
-                            _BottomBtn(
-                              icon: Icons.emoji_emotions_outlined,
-                              active: false,
-                              onTap: () {},
-                            ),
-                            // Menu
-                            _BottomBtn(
-                              icon: Icons.menu,
-                              active: false,
-                              onTap: () {},
                             ),
                           ],
                         ),

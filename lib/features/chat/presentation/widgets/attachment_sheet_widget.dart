@@ -64,11 +64,6 @@ final List<AttachmentOptionModel> _attachmentOptions = [
     iconColor: const Color(0xFFF9A825),
   ),
   AttachmentOptionModel(
-    label: 'Poll',
-    icon: Icons.view_headline_outlined,
-    iconColor: const Color(0xFFFBC02D),
-  ),
-  AttachmentOptionModel(
     label: 'Event',
     icon: Icons.calendar_today_outlined,
     iconColor: const Color(0xFFE53935),
@@ -288,264 +283,15 @@ class AttachmentSheetWidget extends StatelessWidget {
     await cubit.sendAudioMessage(host);
   }
 
-  Future<void> _handlePoll(BuildContext context) async {
-    Navigator.pop(context);
-
-    final questionController = TextEditingController();
-    final optionControllers = [
-      TextEditingController(),
-      TextEditingController(),
-    ];
-    bool allowMultiple = false;
-
-    // Dark themed constants
-    const darkBg = Color(0xFF111111);
-    const darkCard = Color(0xFF1E1E1E);
-
-    await showDialog(
-      context: context,
-      useSafeArea: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx2, setState) {
-          return Dialog.fullscreen(
-            child: Scaffold(
-              backgroundColor: darkBg,
-              appBar: AppBar(
-                backgroundColor: darkBg,
-                elevation: 0,
-                leading: TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(color: Colors.white, fontSize: 16),
-                  ),
-                ),
-                leadingWidth: 80,
-                title: const Text(
-                  'Create poll',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 17,
-                  ),
-                ),
-                centerTitle: true,
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      final question = questionController.text.trim();
-                      final opts = optionControllers
-                          .map((c) => c.text.trim())
-                          .where((t) => t.isNotEmpty)
-                          .toList();
-                      if (question.isNotEmpty && opts.length >= 2) {
-                        Navigator.pop(ctx);
-                        ctx2.read<ChatCubit>().sendPollMessage(question, opts);
-                      }
-                    },
-                    child: Text(
-                      'Send',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              body: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // QUESTION section
-                    Text(
-                      'QUESTION',
-                      style: TextStyle(
-                        color: Colors.grey[500],
-                        fontSize: 12,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: darkCard,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: TextField(
-                        controller: questionController,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                        ),
-                        maxLines: 3,
-                        minLines: 1,
-                        decoration: InputDecoration(
-                          hintText: 'Ask a question…',
-                          hintStyle: TextStyle(color: Colors.grey[600]),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // OPTIONS section
-                    Text(
-                      'OPTIONS',
-                      style: TextStyle(
-                        color: Colors.grey[500],
-                        fontSize: 12,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: darkCard,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        children: [
-                          ...optionControllers.asMap().entries.map((entry) {
-                            final i = entry.key;
-                            return Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: entry.value,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                        ),
-                                        decoration: InputDecoration(
-                                          hintText: i < 2
-                                              ? 'Option ${i + 1}'
-                                              : 'Add',
-                                          hintStyle: TextStyle(
-                                            color: Colors.grey[600],
-                                          ),
-                                          border: InputBorder.none,
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 14,
-                                                vertical: 14,
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: 12),
-                                      child: Icon(
-                                        Icons.drag_handle,
-                                        color: Colors.grey[600],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (i < optionControllers.length - 1)
-                                  Divider(
-                                    height: 1,
-                                    indent: 14,
-                                    color: Colors.grey[800],
-                                  ),
-                              ],
-                            );
-                          }),
-                          // "Add" placeholder row
-                          Divider(
-                            height: 1,
-                            indent: 14,
-                            color: Colors.grey[800],
-                          ),
-                          InkWell(
-                            onTap: () => setState(
-                              () => optionControllers.add(
-                                TextEditingController(),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 14,
-                              ),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'Add',
-                                    style: TextStyle(
-                                      color: Colors.grey[600],
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Allow multiple answers toggle
-                    Container(
-                      decoration: BoxDecoration(
-                        color: darkCard,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: SwitchListTile(
-                        title: const Text(
-                          'Allow multiple answers',
-                          style: TextStyle(color: Colors.white, fontSize: 16),
-                        ),
-                        value: allowMultiple,
-                        activeColor: AppColors.primary,
-                        onChanged: (v) => setState(() => allowMultiple = v),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   Future<void> _handleEvent(BuildContext context) async {
     final c = context;
     Navigator.pop(c);
 
     final titleController = TextEditingController();
     final descController = TextEditingController();
-    final locationController = TextEditingController();
     DateTime startDate = DateTime.now().add(const Duration(hours: 1));
-    DateTime endDate = DateTime.now().add(const Duration(hours: 3));
-    bool includeEndTime = true;
-    bool allowGuests = false;
-    bool callLink = false;
-    String reminder = '1 hour before';
-
     const darkBg = Color(0xFF111111);
     const darkCard = Color(0xFF1E1E1E);
-    final reminderOptions = [
-      'At time of event',
-      '5 minutes before',
-      '15 minutes before',
-      '30 minutes before',
-      '1 hour before',
-      '1 day before',
-    ];
 
     String _fmtDate(DateTime d) {
       const months = [
@@ -577,10 +323,10 @@ class AttachmentSheetWidget extends StatelessWidget {
       useSafeArea: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx2, setState) {
-          Future<void> pickDateTime(bool isStart) async {
+          Future<void> pickDateTime() async {
             final date = await showDatePicker(
               context: ctx,
-              initialDate: isStart ? startDate : endDate,
+              initialDate: startDate,
               firstDate: DateTime.now(),
               lastDate: DateTime.now().add(const Duration(days: 730)),
               builder: (ctx, child) =>
@@ -589,9 +335,7 @@ class AttachmentSheetWidget extends StatelessWidget {
             if (date == null || !ctx.mounted) return;
             final time = await showTimePicker(
               context: ctx,
-              initialTime: TimeOfDay.fromDateTime(
-                isStart ? startDate : endDate,
-              ),
+              initialTime: TimeOfDay.fromDateTime(startDate),
               builder: (ctx, child) =>
                   Theme(data: ThemeData.dark(), child: child!),
             );
@@ -603,16 +347,7 @@ class AttachmentSheetWidget extends StatelessWidget {
               time.hour,
               time.minute,
             );
-            setState(() {
-              if (isStart) {
-                startDate = merged;
-                if (endDate.isBefore(startDate)) {
-                  endDate = startDate.add(const Duration(hours: 2));
-                }
-              } else {
-                endDate = merged;
-              }
-            });
+            setState(() => startDate = merged);
           }
 
           Widget _dateTimeChip(String label) => Container(
@@ -738,7 +473,7 @@ class AttachmentSheetWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
 
-                    // Starts / Ends / Include end time card
+                    // Start card
                     Container(
                       decoration: BoxDecoration(
                         color: darkCard,
@@ -748,7 +483,7 @@ class AttachmentSheetWidget extends StatelessWidget {
                         children: [
                           // Starts row
                           InkWell(
-                            onTap: () => pickDateTime(true),
+                            onTap: () => pickDateTime(),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
@@ -768,206 +503,6 @@ class AttachmentSheetWidget extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   _dateTimeChip(_fmtTime(startDate)),
                                 ],
-                              ),
-                            ),
-                          ),
-                          Divider(
-                            height: 1,
-                            indent: 14,
-                            color: Colors.grey[800],
-                          ),
-                          // Ends row
-                          if (includeEndTime)
-                            Column(
-                              children: [
-                                InkWell(
-                                  onTap: () => pickDateTime(false),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Text(
-                                          'Ends',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                        const Spacer(),
-                                        _dateTimeChip(_fmtDate(endDate)),
-                                        const SizedBox(width: 8),
-                                        _dateTimeChip(_fmtTime(endDate)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Divider(
-                                  height: 1,
-                                  indent: 14,
-                                  color: Colors.grey[800],
-                                ),
-                              ],
-                            ),
-                          // Include end time toggle
-                          SwitchListTile(
-                            title: const Text(
-                              'Include end time',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                            ),
-                            value: includeEndTime,
-                            activeColor: AppColors.primary,
-                            onChanged: (v) =>
-                                setState(() => includeEndTime = v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Location + Call link card
-                    Container(
-                      decoration: BoxDecoration(
-                        color: darkCard,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: locationController,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Add location (optional)',
-                              hintStyle: TextStyle(color: Colors.grey[600]),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                            ),
-                          ),
-                          Divider(
-                            height: 1,
-                            indent: 14,
-                            color: Colors.grey[800],
-                          ),
-                          SwitchListTile(
-                            title: const Text(
-                              'Voice call link',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                            ),
-                            value: callLink,
-                            activeColor: AppColors.primary,
-                            onChanged: (v) => setState(() => callLink = v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Reminder card
-                    Container(
-                      decoration: BoxDecoration(
-                        color: darkCard,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        children: [
-                          ListTile(
-                            title: const Text(
-                              'Reminder',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                            ),
-                            trailing: DropdownButton<String>(
-                              value: reminder,
-                              dropdownColor: const Color(0xFF2A2A2A),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                              ),
-                              underline: const SizedBox(),
-                              icon: const Icon(
-                                Icons.unfold_more,
-                                color: Colors.grey,
-                                size: 18,
-                              ),
-                              items: reminderOptions
-                                  .map(
-                                    (r) => DropdownMenuItem(
-                                      value: r,
-                                      child: Text(r),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) setState(() => reminder = v);
-                              },
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              left: 16,
-                              right: 16,
-                              bottom: 10,
-                            ),
-                            child: Text(
-                              'Guests also get notified at the time of the event.',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Allow guests card
-                    Container(
-                      decoration: BoxDecoration(
-                        color: darkCard,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        children: [
-                          SwitchListTile(
-                            title: const Text(
-                              'Allow guests',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                            ),
-                            value: allowGuests,
-                            activeColor: AppColors.primary,
-                            onChanged: (v) => setState(() => allowGuests = v),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              left: 16,
-                              right: 16,
-                              bottom: 10,
-                            ),
-                            child: Text(
-                              'Allow people to bring one additional guest.',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -1023,13 +558,6 @@ class AttachmentSheetWidget extends StatelessWidget {
           crossAxisSpacing: 0,
           childAspectRatio: 0.8,
           children: _attachmentOptions
-              .where((opt) {
-                // FR-008: Poll is only available in Group Chat rooms.
-                if (opt.label == 'Poll' && roomType == ChatRoomType.PRIVATE) {
-                  return false;
-                }
-                return true;
-              })
               .map(
                 (opt) => _AttachmentItem(
                   option: opt,
@@ -1064,9 +592,6 @@ class AttachmentSheetWidget extends StatelessWidget {
         break;
       case 'Audio':
         _handleAudio(context);
-        break;
-      case 'Poll':
-        _handlePoll(context);
         break;
       case 'Event':
         _handleEvent(context);
