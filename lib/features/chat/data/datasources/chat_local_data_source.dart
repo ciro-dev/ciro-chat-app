@@ -11,12 +11,13 @@ import 'package:flutter/foundation.dart';
 
 abstract class ChatLocalDataSource {
   Future<void> initDB();
+
+  /// [room] describes the chat when this may be its first message, so its
+  /// row shows a name. A chat that is saved already keeps its own values.
   Future<void> saveMessage(
     Message message, {
     bool incrementUnread = false,
-    String roomName = '',
-    String roomAvatarUrl = '',
-    String roomPhoneNumber = '',
+    ChatSession? room,
   });
   Future<void> updateMessageStatus(
     String messageId,
@@ -197,6 +198,7 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
       isOnline            INTEGER,
       avatarUrl           TEXT,
       phoneNumber         TEXT DEFAULT '',
+      contactUserId       TEXT DEFAULT '',
       lastMessageSenderId TEXT DEFAULT '',
       lastMessageStatus   TEXT DEFAULT 'pending',
       type                TEXT DEFAULT 'PRIVATE',
@@ -302,7 +304,7 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
 
     _db = await openDatabase(
       path,
-      version: 19, // v19: add call_history table (020-native-voip-callkit)
+      version: 20, // v20: user id of the other person in a private chat
       onCreate: (db, version) async {
         await db.execute(_messagesSchema);
         await db.execute(_roomsSchema);
@@ -475,6 +477,17 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
             debugPrint('Migration v19 error: $e');
           }
         }
+        // v20: user id of the other person in a private chat, to block or
+        // report. hydrateRooms fills it at the next start.
+        if (oldVersion < 20) {
+          try {
+            await db.execute(
+              "ALTER TABLE rooms ADD COLUMN contactUserId TEXT DEFAULT ''",
+            );
+          } catch (e) {
+            debugPrint('Migration v20 error: $e');
+          }
+        }
       },
     );
   }
@@ -485,9 +498,7 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
   Future<void> saveMessage(
     Message message, {
     bool incrementUnread = false,
-    String roomName = '',
-    String roomAvatarUrl = '',
-    String roomPhoneNumber = '',
+    ChatSession? room,
   }) async {
     final db = _db;
     if (db == null) throw Exception('Database not initialized');
@@ -525,12 +536,13 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
     await db.rawInsert(
       '''
       INSERT OR REPLACE INTO rooms
-        (id, name, avatarUrl, phoneNumber, lastMessage, timestamp, unreadCount, isOnline, lastMessageSenderId, lastMessageStatus, type, participants, admins, lastMessageId)
+        (id, name, avatarUrl, phoneNumber, contactUserId, lastMessage, timestamp, unreadCount, isOnline, lastMessageSenderId, lastMessageStatus, type, participants, admins, lastMessageId)
       VALUES (
         ?,
         COALESCE((SELECT name          FROM rooms WHERE id = ?), ?),
         COALESCE((SELECT avatarUrl     FROM rooms WHERE id = ?), ?),
         COALESCE((SELECT phoneNumber   FROM rooms WHERE id = ?), ?),
+        COALESCE((SELECT contactUserId FROM rooms WHERE id = ?), ?),
         ?,
         ?,
         COALESCE((SELECT unreadCount   FROM rooms WHERE id = ?), 0) + ?,
@@ -545,9 +557,10 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
       ''',
       [
         message.roomId, // id
-        message.roomId, roomName, // name
-        message.roomId, roomAvatarUrl, // avatarUrl
-        message.roomId, roomPhoneNumber, // phoneNumber
+        message.roomId, room?.name ?? '', // name
+        message.roomId, room?.avatarUrl ?? '', // avatarUrl
+        message.roomId, room?.phoneNumber ?? '', // phoneNumber
+        message.roomId, room?.contactUserId ?? '', // contactUserId
         lastMsgPreview, // lastMessage
         message.timestamp.toIso8601String(), // timestamp
         message.roomId, incrementUnread ? 1 : 0, // unreadCount
@@ -948,8 +961,8 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
 
     await db.rawInsert(
       '''
-      INSERT OR REPLACE INTO rooms (id, name, lastMessage, lastMessageId, timestamp, unreadCount, isOnline, avatarUrl, phoneNumber, lastMessageSenderId, lastMessageStatus, type, participants, admins)
-      VALUES (?, ?, ?, ?, ?, COALESCE((SELECT unreadCount FROM rooms WHERE id = ?), 0), ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT OR REPLACE INTO rooms (id, name, lastMessage, lastMessageId, timestamp, unreadCount, isOnline, avatarUrl, phoneNumber, contactUserId, lastMessageSenderId, lastMessageStatus, type, participants, admins)
+      VALUES (?, ?, ?, ?, ?, COALESCE((SELECT unreadCount FROM rooms WHERE id = ?), 0), ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ''',
       [
         room.id,
@@ -961,6 +974,7 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
         room.isOnline ? 1 : 0,
         room.avatarUrl,
         room.phoneNumber,
+        room.contactUserId,
         room.lastMessageSenderId,
         room.lastMessageStatus.name,
         room.type.name,
@@ -995,6 +1009,7 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
         r.isOnline,
         COALESCE(NULLIF(c.avatarUrl, ''), NULLIF(r.avatarUrl, '')) AS avatarUrl,
         r.phoneNumber,
+        r.contactUserId,
         r.lastMessageSenderId,
         r.lastMessageStatus,
         r.lastMessageId,
@@ -1020,6 +1035,7 @@ class ChatLocalDataSourceImpl implements ChatLocalDataSource {
             isOnline: ((e['isOnline'] as int?) ?? 0) == 1,
             avatarUrl: (e['avatarUrl'] as String?) ?? '',
             phoneNumber: (e['phoneNumber'] as String?) ?? '',
+            contactUserId: (e['contactUserId'] as String?) ?? '',
             lastMessageSenderId: (e['lastMessageSenderId'] as String?) ?? '',
             lastMessageStatus: MessageStatus.values.firstWhere(
               (st) => st.name == e['lastMessageStatus'],

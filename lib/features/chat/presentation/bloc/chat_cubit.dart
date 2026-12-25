@@ -735,12 +735,7 @@ class ChatCubit extends Cubit<ChatState> {
       metadata: draft.metadata,
     );
 
-    await _localDataSource.saveMessage(
-      newMsg,
-      roomName: pendingContact?.name ?? '',
-      roomAvatarUrl: pendingContact?.avatarUrl ?? '',
-      roomPhoneNumber: pendingContact?.phoneNumber ?? '',
-    );
+    await _localDataSource.saveMessage(newMsg, room: pendingContact);
 
     _socketService.sendMessage(
       roomId: roomId,
@@ -780,12 +775,7 @@ class ChatCubit extends Cubit<ChatState> {
       type: MessageType.image,
       metadata: {'localPath': picked.path},
     );
-    await _localDataSource.saveMessage(
-      optimistic,
-      roomName: pendingContact?.name ?? '',
-      roomAvatarUrl: pendingContact?.avatarUrl ?? '',
-      roomPhoneNumber: pendingContact?.phoneNumber ?? '',
-    );
+    await _localDataSource.saveMessage(optimistic, room: pendingContact);
 
     try {
       final uploadResult = await _chatRepository.uploadFile(File(picked.path));
@@ -852,12 +842,7 @@ class ChatCubit extends Cubit<ChatState> {
       type: MessageType.image,
       metadata: {'localPath': picked.path},
     );
-    await _localDataSource.saveMessage(
-      optimistic,
-      roomName: pendingContact?.name ?? '',
-      roomAvatarUrl: pendingContact?.avatarUrl ?? '',
-      roomPhoneNumber: pendingContact?.phoneNumber ?? '',
-    );
+    await _localDataSource.saveMessage(optimistic, room: pendingContact);
 
     // 2. Upload — the repository returns Either<Failure, Map>.
     // We use a local variable instead of throw-to-catch so the typed Failure
@@ -956,12 +941,7 @@ class ChatCubit extends Cubit<ChatState> {
       },
     );
 
-    await _localDataSource.saveMessage(
-      optimistic,
-      roomName: pendingContact?.name ?? '',
-      roomAvatarUrl: pendingContact?.avatarUrl ?? '',
-      roomPhoneNumber: pendingContact?.phoneNumber ?? '',
-    );
+    await _localDataSource.saveMessage(optimistic, room: pendingContact);
 
     // Upload Video — Either<Failure, Map> from the repository.
     // Use a local Failure? variable; no throw-to-catch anti-pattern.
@@ -1063,12 +1043,7 @@ class ChatCubit extends Cubit<ChatState> {
         'fileSize': pickedFile.size,
       },
     );
-    await _localDataSource.saveMessage(
-      optimistic,
-      roomName: pendingContact?.name ?? '',
-      roomAvatarUrl: pendingContact?.avatarUrl ?? '',
-      roomPhoneNumber: pendingContact?.phoneNumber ?? '',
-    );
+    await _localDataSource.saveMessage(optimistic, room: pendingContact);
 
     // 2. Upload — repository returns Either<Failure, Map>.
     final uploadResult = await _chatRepository.uploadFile(File(filePath));
@@ -1180,12 +1155,7 @@ class ChatCubit extends Cubit<ChatState> {
       },
     );
 
-    await _localDataSource.saveMessage(
-      message,
-      roomName: room.name,
-      roomAvatarUrl: room.avatarUrl,
-      roomPhoneNumber: room.phoneNumber,
-    );
+    await _localDataSource.saveMessage(message, room: room);
 
     _socketService.sendMessage(
       roomId: room.id,
@@ -1227,12 +1197,7 @@ class ChatCubit extends Cubit<ChatState> {
       type: MessageType.audio,
       metadata: {'localPath': filePath, 'fileName': pickedFile.name},
     );
-    await _localDataSource.saveMessage(
-      optimistic,
-      roomName: pendingContact?.name ?? '',
-      roomAvatarUrl: pendingContact?.avatarUrl ?? '',
-      roomPhoneNumber: pendingContact?.phoneNumber ?? '',
-    );
+    await _localDataSource.saveMessage(optimistic, room: pendingContact);
 
     try {
       final uploadResult = await _chatRepository.uploadFile(File(filePath));
@@ -1332,12 +1297,7 @@ class ChatCubit extends Cubit<ChatState> {
         if (waveformSamples.isNotEmpty) 'waveformSamples': waveformSamples,
       },
     );
-    await _localDataSource.saveMessage(
-      optimistic,
-      roomName: pendingContact?.name ?? '',
-      roomAvatarUrl: pendingContact?.avatarUrl ?? '',
-      roomPhoneNumber: pendingContact?.phoneNumber ?? '',
-    );
+    await _localDataSource.saveMessage(optimistic, room: pendingContact);
 
     // 2. Upload — repository returns Either<Failure, Map>.
     final uploadResult = await _chatRepository.uploadFile(File(localPath));

@@ -22,9 +22,9 @@ class ChatSession extends Equatable {
   final List<String> admins; // New field
   final String description; // New field for group description
 
-  /// Carries the contact's MongoDB User _id during a JIT flow.
-  /// This is set by ContactsScreen before navigating so the Cubit can call
-  /// createRoom(contactUserId). It is intentionally NOT persisted to SQLite.
+  /// The other person's user id in a private chat, empty in a group. Needed
+  /// to block or report them, and to create the room of a chat that has none
+  /// yet (ContactsScreen sets it before navigating).
   final String contactUserId;
 
   ChatSession({
@@ -39,8 +39,7 @@ class ChatSession extends Equatable {
     this.lastMessageSenderId = '',
     this.lastMessageStatus = MessageStatus.pending,
     this.lastMessageId = '',
-    this.contactUserId =
-        '', // defaults to empty; only set for JIT contact flows
+    this.contactUserId = '',
     this.type = ChatRoomType.PRIVATE, // Default to private
     this.participants = const [],
     this.admins = const [],
@@ -147,6 +146,7 @@ class ChatSession extends Equatable {
     // or use the group name for GROUP rooms.
     String displayName = json['name'] ?? '';
     String otherPhone = '';
+    String otherId = '';
     String otherAvatar = '';
     bool otherIsOnline = false;
     final description = json['description'] ?? '';
@@ -163,6 +163,9 @@ class ChatSession extends Equatable {
       if (other is Map<String, dynamic> && other.isNotEmpty) {
         displayName = other['phoneNumber'] ?? 'Unknown';
         otherPhone = other['phoneNumber'] ?? '';
+        if (roomType == ChatRoomType.PRIVATE) {
+          otherId = other['_id']?.toString() ?? '';
+        }
         otherAvatar = other['avatarUrl'] ?? '';
         otherIsOnline = other['isOnline'] == true;
       } else {
@@ -210,6 +213,7 @@ class ChatSession extends Equatable {
       avatarUrl: otherAvatar,
       isOnline: otherIsOnline,
       phoneNumber: otherPhone,
+      contactUserId: otherId,
       lastMessageSenderId: lastMsgSender,
       lastMessageStatus: lastMsgStatus,
       lastMessageId: lastMsgId,
@@ -232,6 +236,7 @@ class ChatSession extends Equatable {
       'isOnline': isOnline ? 1 : 0,
       'avatarUrl': avatarUrl,
       'phoneNumber': phoneNumber,
+      'contactUserId': contactUserId,
       'lastMessageSenderId': lastMessageSenderId,
       'lastMessageStatus': lastMessageStatus.name,
       'lastMessageId': lastMessageId,
@@ -252,6 +257,7 @@ class ChatSession extends Equatable {
       isOnline: (map['isOnline'] as int? ?? 0) == 1,
       avatarUrl: map['avatarUrl'] ?? '',
       phoneNumber: map['phoneNumber'] ?? '',
+      contactUserId: map['contactUserId'] ?? '',
       lastMessageSenderId: map['lastMessageSenderId'] ?? '',
       lastMessageStatus: MessageStatus.values.firstWhere(
         (e) => e.name == (map['lastMessageStatus'] as String? ?? 'pending'),
