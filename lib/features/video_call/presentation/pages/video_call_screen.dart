@@ -8,7 +8,9 @@ import 'package:ciro_chat_app/core/services/call_audio_config.dart';
 import 'package:ciro_chat_app/core/services/call_audio_session_service.dart';
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_typography.dart';
+import 'package:ciro_chat_app/core/helpers/permission_service.dart';
 import 'package:ciro_chat_app/core/helpers/responsive.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart' hide ConnectionState;
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -139,14 +141,9 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
     });
   }
 
-  bool _isEmojiOpen = false;
-  int _selectedFilterIndex = 0;
-  late PageController _filterPageController;
-
   @override
   void initState() {
     super.initState();
-    _filterPageController = PageController(viewportFraction: 0.22);
     _callStartedAt = widget.callStartedAt ?? DateTime.now();
     _uiTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
@@ -204,8 +201,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
           );
         } else if (event is CallMuteRequested) {
           // C1 — native CallKit mute toggle reflected onto the LiveKit track.
-          _room?.localParticipant?.setMicrophoneEnabled(!event.muted);
-          if (mounted) setState(() => _isMicMuted = event.muted);
+          _setMicMuted(event.muted);
         }
       });
       _routeSub = _audioRoute.routeStream.listen((s) {
@@ -311,12 +307,73 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
     );
   }
 
+  /// Turns the own microphone on or off. A refusal of the phone, or an error,
+  /// leaves the button as it was.
+  Future<bool> _setMicMuted(bool muted) async {
+    if (!muted &&
+        !await PermissionService.require(context, Permission.microphone)) {
+      return false;
+    }
+    try {
+      await _room?.localParticipant?.setMicrophoneEnabled(!muted);
+    } catch (e) {
+      _showFailure('microphone', e);
+      return false;
+    }
+    if (mounted) setState(() => _isMicMuted = muted);
+    return true;
+  }
+
+  Future<void> _setCameraOff(bool off) async {
+    if (!off && !await PermissionService.require(context, Permission.camera)) {
+      return;
+    }
+    try {
+      await _room?.localParticipant?.setCameraEnabled(!off);
+    } catch (e) {
+      _showFailure('camera', e);
+      return;
+    }
+    if (mounted) setState(() => _isCameraDisabled = off);
+    // The Android call service must know that the camera is in use now.
+    if (!off) await getIt<VideoCallRepository>().setCallServiceActive(true);
+    // Video goes to the speaker, voice to the earpiece.
+    await _audioRoute.applyDefaultForCall(isVideo: !off);
+  }
+
+  Future<void> _flipCamera() async {
+    try {
+      final track = _room?.localParticipant?.videoTrackPublications
+          .where((p) => p.source == TrackSource.camera)
+          .firstOrNull
+          ?.track;
+      if (track is! LocalVideoTrack) return;
+      final switched = await flipCamera(track, toFront: !_isFrontCamera);
+      if (!mounted) return;
+      if (!switched) throw Exception('camera restart failed');
+      setState(() => _isFrontCamera = !_isFrontCamera);
+    } catch (e) {
+      _showFailure('switch camera', e);
+    }
+  }
+
+  void _showFailure(String what, Object error) {
+    debugPrint('[Call] $what: $error');
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('profile_error_generic'.tr())));
+  }
+
   Future<void> _connectToRoom() async {
     try {
       // Upgrade path: reuse the voice call's already-connected room. The audio
       // session + mic are already live from the voice screen, so only the
       // camera permission is needed here.
       final reusing = widget.externalRoom != null;
+      // A call also works without them: the user only listens.
+      var micAllowed = false;
+      var cameraAllowed = false;
 
       if (reusing) {
         _room = widget.externalRoom;
@@ -327,10 +384,18 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
       } else {
         // Request only what this call needs: camera+mic for video, mic-only for
         // a voice call (camera can be enabled later from the control bar).
-        await (widget.startWithCamera
-                ? [Permission.camera, Permission.microphone]
-                : [Permission.microphone])
-            .request();
+        micAllowed = await PermissionService.require(
+          context,
+          Permission.microphone,
+        );
+        if (widget.startWithCamera && mounted) {
+          cameraAllowed = await PermissionService.require(
+            context,
+            Permission.camera,
+          );
+        }
+        // The call can end while the question of the phone is open.
+        if (!mounted || _roomDisconnected) return;
 
         // Configure the OS voice-communication audio session BEFORE connecting
         // (FR-Audio-01, SC-003).
@@ -389,13 +454,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
       // Publish local media for a fresh call. When reusing, the tracks are
       // already published — leave them (camera state preserved above).
       if (!reusing) {
-        if (widget.startWithCamera) {
+        if (cameraAllowed) {
           await _room!.localParticipant?.setCameraEnabled(true);
-          _isCameraDisabled = false;
-        } else {
-          _isCameraDisabled = true; // voice call — camera off
         }
-        await _room!.localParticipant?.setMicrophoneEnabled(true);
+        _isCameraDisabled = !cameraAllowed;
+        if (micAllowed) {
+          await _room!.localParticipant?.setMicrophoneEnabled(true);
+        }
+        _isMicMuted = !micAllowed;
       }
 
       // Video → speakerphone, voice → earpiece; BT takes precedence (FR-VoIP-10).
@@ -454,7 +520,6 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
 
   @override
   void dispose() {
-    _filterPageController.dispose();
     _uiTimer?.cancel();
     _sideEventSub?.cancel();
     _callStateSub?.cancel();
@@ -825,7 +890,7 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
                           ),
                         ),
 
-                        // Bottom Controls & Filters
+                        // Bottom Controls
                         Positioned(
                           bottom: 24.resH,
                           left: 16.resW,
@@ -838,84 +903,6 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  // Horizontal Filter Selection List
-                                  if (_isEmojiOpen)
-                                    Container(
-                                      height: 90.resR,
-                                      margin: EdgeInsets.only(bottom: 16.resH),
-                                      child: Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          PageView.builder(
-                                            controller: _filterPageController,
-                                            onPageChanged: (index) {
-                                              setState(() {
-                                                _selectedFilterIndex = index;
-                                              });
-                                            },
-                                            itemCount: 10,
-                                            itemBuilder: (context, index) {
-                                              final isSelected =
-                                                  _selectedFilterIndex == index;
-                                              // The image fits inside the ring
-                                              final size = isSelected
-                                                  ? 65.resR
-                                                  : 55.resR;
-
-                                              if (index == 0) {
-                                                // Empty state (no filter)
-                                                return const SizedBox();
-                                              }
-
-                                              return Center(
-                                                child: AnimatedContainer(
-                                                  duration: const Duration(
-                                                    milliseconds: 200,
-                                                  ),
-                                                  width: size,
-                                                  height: size,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    image: DecorationImage(
-                                                      image: NetworkImage(
-                                                        'https://picsum.photos/seed/${index + 40}/100/100',
-                                                      ),
-                                                      fit: BoxFit.cover,
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-
-                                          // Fixed White Ring in the center
-                                          IgnorePointer(
-                                            child: Container(
-                                              width: 75.resR,
-                                              height: 75.resR,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                  color: Colors.white,
-                                                  width: 4,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                  // Pre-join status text
-                                  Text(
-                                    'Friends can see you before joining',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13.resSp,
-                                    ),
-                                  ),
-                                  SizedBox(height: 16.resH),
-
                                   // Bottom Glassmorphism Bar
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(
@@ -943,94 +930,14 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
                                                   ? Icons.videocam_off
                                                   : Icons.videocam_outlined,
                                               isActive: _isCameraDisabled,
-                                              onTap: () async {
-                                                try {
-                                                  final targetDisabled =
-                                                      !_isCameraDisabled;
-                                                  // Enabling from a voice call: ensure camera permission,
-                                                  // then switch output to speaker (video default).
-                                                  if (!targetDisabled) {
-                                                    await [
-                                                      Permission.camera,
-                                                    ].request();
-                                                  }
-                                                  await _room!.localParticipant
-                                                      ?.setCameraEnabled(
-                                                        !targetDisabled,
-                                                      );
-                                                  await _audioRoute
-                                                      .applyDefaultForCall(
-                                                        isVideo:
-                                                            !targetDisabled,
-                                                      );
-                                                  setState(
-                                                    () => _isCameraDisabled =
-                                                        targetDisabled,
-                                                  );
-                                                } catch (e) {
-                                                  if (mounted)
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          'Failed: $e',
-                                                        ),
-                                                      ),
-                                                    );
-                                                }
-                                              },
+                                              onTap: () => _setCameraOff(
+                                                !_isCameraDisabled,
+                                              ),
                                             ),
                                             _buildIconBtn(
                                               icon: Icons.cameraswitch_outlined,
                                               isActive: false,
-                                              onTap: () async {
-                                                try {
-                                                  final track =
-                                                      _room!
-                                                              .localParticipant
-                                                              ?.videoTrackPublications
-                                                              .where(
-                                                                (p) =>
-                                                                    p.source ==
-                                                                    TrackSource
-                                                                        .camera,
-                                                              )
-                                                              .firstOrNull
-                                                              ?.track
-                                                          as LocalVideoTrack?;
-                                                  if (track != null) {
-                                                    final switched =
-                                                        await flipCamera(
-                                                          track,
-                                                          toFront:
-                                                              !_isFrontCamera,
-                                                        );
-                                                    if (!mounted) return;
-                                                    if (!switched) {
-                                                      throw Exception(
-                                                        'camera restart failed',
-                                                      );
-                                                    }
-                                                    setState(
-                                                      () => _isFrontCamera =
-                                                          !_isFrontCamera,
-                                                    );
-                                                  }
-                                                } catch (e) {
-                                                  if (mounted) {
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          'Failed to switch camera: $e',
-                                                        ),
-                                                      ),
-                                                    );
-                                                  }
-                                                }
-                                              },
+                                              onTap: _flipCamera,
                                             ),
                                             _buildIconBtn(
                                               icon: _isMicMuted
@@ -1038,48 +945,12 @@ class _VideoCallScreenState extends State<VideoCallScreen> with LeavesOnce {
                                                   : Icons.mic_none,
                                               isActive: _isMicMuted,
                                               onTap: () async {
-                                                try {
-                                                  final targetMuted =
-                                                      !_isMicMuted;
-                                                  await _room!.localParticipant
-                                                      ?.setMicrophoneEnabled(
-                                                        !targetMuted,
-                                                      );
-                                                  if (!mounted) return;
-                                                  context
-                                                      .read<CallCubit>()
-                                                      .reportLocalMute(
-                                                        targetMuted,
-                                                      );
-                                                  setState(
-                                                    () => _isMicMuted =
-                                                        targetMuted,
-                                                  );
-                                                } catch (e) {
-                                                  if (mounted)
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(
-                                                          'Failed: $e',
-                                                        ),
-                                                      ),
-                                                    );
+                                                final cubit = context
+                                                    .read<CallCubit>();
+                                                final muted = !_isMicMuted;
+                                                if (await _setMicMuted(muted)) {
+                                                  cubit.reportLocalMute(muted);
                                                 }
-                                              },
-                                            ),
-                                            _buildIconBtn(
-                                              icon:
-                                                  Icons.emoji_emotions_outlined,
-                                              isActive: _isEmojiOpen,
-                                              activeBgColor: Colors.white,
-                                              activeIconColor: Colors.black,
-                                              onTap: () {
-                                                setState(
-                                                  () => _isEmojiOpen =
-                                                      !_isEmojiOpen,
-                                                );
                                               },
                                             ),
                                             _buildIconBtn(

@@ -91,18 +91,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
   Future<void> _startRecording() async {
     debugPrint('[ChatInputBar] _startRecording initiated...');
     try {
-      final granted = await PermissionService.requestSingle(
+      final granted = await PermissionService.require(
+        context,
         Permission.microphone,
       );
-      if (!mounted) return;
-
-      if (!granted) {
-        debugPrint('[ChatInputBar] Microphone permission denied.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Microphone permission denied')),
-        );
-        return;
-      }
+      if (!granted || !mounted) return;
 
       final dir = await getApplicationDocumentsDirectory();
       final filePath =

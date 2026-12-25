@@ -112,7 +112,9 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "startCallService" -> {
                     val intent = Intent(this, CallForegroundService::class.java)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (CallForegroundService.allowedTypes(this) == 0) {
+                        // Nothing to keep alive: the user only listens.
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         startForegroundService(intent)
                     } else {
                         startService(intent)

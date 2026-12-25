@@ -1,4 +1,5 @@
 import 'package:ciro_chat_app/core/di/injection.dart';
+import 'package:ciro_chat_app/core/helpers/permission_service.dart';
 import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
 import 'package:ciro_chat_app/features/auth/presentation/bloc/auth_cubit.dart';
@@ -8,6 +9,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'dart:async';
 
 class VoiceStatusEditor extends StatefulWidget {
@@ -67,7 +69,11 @@ class VoiceStatusEditorState extends State<VoiceStatusEditor> {
 
   void startRecording() async {
     final cubit = context.read<StatusCreationCubit>();
+    if (!await PermissionService.require(context, Permission.microphone)) {
+      return;
+    }
     await cubit.startRecording();
+    if (!mounted || !cubit.isRecording) return;
     setState(() {
       _recordedPath = null;
     });

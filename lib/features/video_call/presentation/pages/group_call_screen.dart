@@ -108,7 +108,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
   // Immersive mode: tap the screen to hide the top bar + bottom controls
   // (matches the 1:1 video call screen).
   bool _controlsVisible = true;
-  bool _isEmojiOpen = false;
   bool _isMinimizing = false;
   void _toggleControls() =>
       setState(() => _controlsVisible = !_controlsVisible);
@@ -206,8 +205,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
           );
         } else if (event is CallMuteRequested) {
           // C1 — native CallKit mute toggle reflected onto the LiveKit track.
-          _room?.localParticipant?.setMicrophoneEnabled(!event.muted);
-          setState(() => _isMicMuted = event.muted);
+          _setMicMuted(event.muted);
         }
       });
 
@@ -258,6 +256,64 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
     }
   }
 
+  /// Turns the own microphone on or off. A refusal of the phone, or an error,
+  /// leaves the button as it was.
+  Future<bool> _setMicMuted(bool muted) async {
+    if (!muted &&
+        !await PermissionService.require(context, Permission.microphone)) {
+      return false;
+    }
+    try {
+      await _room?.localParticipant?.setMicrophoneEnabled(!muted);
+    } catch (e) {
+      _showFailure('microphone', e);
+      return false;
+    }
+    if (mounted) setState(() => _isMicMuted = muted);
+    return true;
+  }
+
+  Future<void> _setCameraOff(bool off) async {
+    if (!off && !await PermissionService.require(context, Permission.camera)) {
+      return;
+    }
+    try {
+      await _room?.localParticipant?.setCameraEnabled(!off);
+    } catch (e) {
+      _showFailure('camera', e);
+      return;
+    }
+    if (mounted) setState(() => _isCameraDisabled = off);
+    // The Android call service must know that the camera is in use now.
+    if (!off) await getIt<VideoCallRepository>().setCallServiceActive(true);
+    // Video goes to the speaker, voice to the earpiece.
+    await _audioRoute.applyDefaultForCall(isVideo: !off);
+  }
+
+  Future<void> _flipCamera() async {
+    try {
+      final track = _room?.localParticipant?.videoTrackPublications
+          .where((p) => p.source == TrackSource.camera)
+          .firstOrNull
+          ?.track;
+      if (track is! LocalVideoTrack) return;
+      final switched = await flipCamera(track, toFront: !_isFrontCamera);
+      if (!mounted) return;
+      if (!switched) throw Exception('camera restart failed');
+      setState(() => _isFrontCamera = !_isFrontCamera);
+    } catch (e) {
+      _showFailure('switch camera', e);
+    }
+  }
+
+  void _showFailure(String what, Object error) {
+    debugPrint('[Call] $what: $error');
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('profile_error_generic'.tr())));
+  }
+
   Future<void> _connectToRoom(
     String url,
     String token, {
@@ -267,6 +323,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
   }) async {
     try {
       final reusing = reuseRoom != null;
+      // A call also works without them: the user only listens.
+      var micAllowed = false;
+      var cameraAllowed = false;
       if (reusing) {
         // Restore from the minimized window — the room is already connected.
         _room = reuseRoom;
@@ -274,8 +333,18 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
         _isCameraDisabled =
             !(_room!.localParticipant?.isCameraEnabled() ?? false);
       } else {
-        await PermissionService.requestSingle(Permission.microphone);
-        if (isVideo) await PermissionService.requestSingle(Permission.camera);
+        micAllowed = await PermissionService.require(
+          context,
+          Permission.microphone,
+        );
+        if (isVideo && mounted) {
+          cameraAllowed = await PermissionService.require(
+            context,
+            Permission.camera,
+          );
+        }
+        // The call can end while the question of the phone is open.
+        if (!mounted) return;
 
         // Configure the OS voice-communication audio session BEFORE connecting
         // (FR-Audio-01, SC-003).
@@ -316,8 +385,14 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
       // Keep the WebRTC connection alive when the screen locks (Android).
       getIt<VideoCallRepository>().setCallServiceActive(true);
       if (!reusing) {
-        await _room!.localParticipant?.setMicrophoneEnabled(true);
-        if (isVideo) await _room!.localParticipant?.setCameraEnabled(true);
+        if (micAllowed) {
+          await _room!.localParticipant?.setMicrophoneEnabled(true);
+        }
+        _isMicMuted = !micAllowed;
+        if (cameraAllowed) {
+          await _room!.localParticipant?.setCameraEnabled(true);
+        }
+        _isCameraDisabled = !cameraAllowed;
       }
 
       // Default audio route: BT takes precedence, else video→speaker /
@@ -332,7 +407,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
       if (mounted) {
         setState(() {
           _isConnecting = false;
-          if (!reusing) _isCameraDisabled = !isVideo;
         });
       }
     } catch (e) {
@@ -1155,69 +1229,21 @@ class _GroupCallScreenState extends State<GroupCallScreen> with LeavesOnce {
                       ? Icons.videocam_off
                       : Icons.videocam_outlined,
                   isActive: _isCameraDisabled,
-                  onTap: () async {
-                    final target = _isCameraDisabled;
-                    if (target) {
-                      final granted = await PermissionService.requestSingle(
-                        Permission.camera,
-                      );
-                      if (!granted && mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Camera permission required.'),
-                          ),
-                        );
-                        return;
-                      }
-                    }
-                    setState(() => _isCameraDisabled = !target);
-                    await _room?.localParticipant?.setCameraEnabled(target);
-                  },
+                  onTap: () => _setCameraOff(!_isCameraDisabled),
                 ),
                 _buildIconBtn2(
                   icon: Icons.cameraswitch_outlined,
                   isActive: false,
-                  onTap: () async {
-                    try {
-                      final track = _room
-                          ?.localParticipant
-                          ?.videoTrackPublications
-                          .firstOrNull
-                          ?.track;
-                      if (track is LocalVideoTrack) {
-                        final switched = await flipCamera(
-                          track,
-                          toFront: !_isFrontCamera,
-                        );
-                        if (!mounted) return;
-                        if (!switched) throw Exception('camera restart failed');
-                        setState(() => _isFrontCamera = !_isFrontCamera);
-                      }
-                    } catch (e) {
-                      if (mounted)
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text('Failed: $e')));
-                    }
-                  },
+                  onTap: _flipCamera,
                 ),
                 _buildIconBtn2(
                   icon: _isMicMuted ? Icons.mic_off : Icons.mic_none,
                   isActive: _isMicMuted,
                   onTap: () async {
-                    final targetMuted = !_isMicMuted;
-                    setState(() => _isMicMuted = targetMuted);
-                    await _room?.localParticipant?.setMicrophoneEnabled(
-                      !targetMuted,
-                    );
-                    if (mounted)
-                      context.read<CallCubit>().reportLocalMute(targetMuted);
+                    final cubit = context.read<CallCubit>();
+                    final muted = !_isMicMuted;
+                    if (await _setMicMuted(muted)) cubit.reportLocalMute(muted);
                   },
-                ),
-                _buildIconBtn2(
-                  icon: Icons.emoji_emotions_outlined,
-                  isActive: _isEmojiOpen,
-                  onTap: () => setState(() => _isEmojiOpen = !_isEmojiOpen),
                 ),
                 _buildIconBtn2(
                   icon: Icons.menu,

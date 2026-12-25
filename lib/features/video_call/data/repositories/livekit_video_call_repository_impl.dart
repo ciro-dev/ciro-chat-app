@@ -190,7 +190,9 @@ class LivekitVideoCallRepositoryImpl implements VideoCallRepository {
   @override
   Future<void> setCallServiceActive(bool active) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
-    if (active == _callServiceRunning) return;
+    // Starting again is fine: the service then looks at the permissions again,
+    // for a camera that was turned on during the call.
+    if (!active && !_callServiceRunning) return;
     try {
       await _screenShareChannel.invokeMethod(
         active ? 'startCallService' : 'stopCallService',
