@@ -52,21 +52,19 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyD3Ep6Wyffv_y7RIEwPKpbiACPx3Ts51VA',
-    appId: '1:735278945774:android:622e49b2f997dca150aaff',
+    appId: '1:735278945774:android:32d9ccfbd60f9a8a50aaff',
     messagingSenderId: '735278945774',
     projectId: 'ciro-app-ceece',
     storageBucket: 'ciro-app-ceece.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCWQpRLZDesqpSM9tbPpkti1V0287EctdE',
-    appId: '1:735278945774:ios:c6f57cf20214020150aaff',
+    appId: '1:735278945774:ios:2f7aea465101c16b50aaff',
     messagingSenderId: '735278945774',
     projectId: 'ciro-app-ceece',
     storageBucket: 'ciro-app-ceece.firebasestorage.app',
-    iosBundleId: 'com.example.ciroChatApp',
+    iosBundleId: 'com.ciro.app.chinaparts',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCWQpRLZDesqpSM9tbPpkti1V0287EctdE',
     appId: '1:735278945774:ios:c6f57cf20214020150aaff',

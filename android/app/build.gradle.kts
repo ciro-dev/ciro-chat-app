@@ -32,9 +32,9 @@ android {
 
 
     defaultConfig {
-        // Becomes "com.cirochat.app" together with the new google-services.json:
-        // the build fails when the two do not agree. See docs/release.md.
-        applicationId = "com.example.ciro_chat_app"
+        // google-services.json is for the same name: the build fails when the
+        // two do not agree. See docs/release.md.
+        applicationId = "com.ciro.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // ffmpeg_kit_flutter_new_min (reel upload trimmer, v3) requires API 24+.

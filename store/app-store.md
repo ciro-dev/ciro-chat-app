@@ -11,7 +11,7 @@ These answers are for version 1: chat, calls, statuses, reels, map and translati
 
 | Field | Answer |
 |---|---|
-| Bundle ID | `com.cirochat.zooz.chinaparts`. You cannot change it after the first upload. |
+| Bundle ID | `com.ciro.app.chinaparts`. You cannot change it after the first upload. |
 | Primary category | Social Networking |
 | Secondary category | Photo & Video |
 | Price | Free |

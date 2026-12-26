@@ -50,7 +50,7 @@ void main() {
     await initUiTests();
     PackageInfo.setMockInitialValues(
       appName: 'Ciro',
-      packageName: 'com.cirochat.app',
+      packageName: 'com.ciro.app',
       version: '1.2.3',
       buildNumber: '45',
       buildSignature: '',

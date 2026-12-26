@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -34,6 +34,7 @@
 		6C735F9030AEE4320072107B /* CiroWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 6C735F8630AEE42C0072107B /* CiroWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6D0B8182F53C3D4E72554158 /* KeychainTokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
+		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		86A6E03CD28EC6B3A2E123FF /* TransactionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */; };
 		874A6EF09CCF9276B2AF715A /* TokenRefresher.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA83532FEB4DBF1C611F4099 /* TokenRefresher.swift */; };
 		89CE1AEC39355A23DF028BA6 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85925C35767C12DCF0E91FA7 /* HomeView.swift */; };
@@ -46,6 +47,7 @@
 		A1324ED27C5DC131E0D2BD21 /* APIAllowanceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECAC7F16DE70DA96343DE04A /* APIAllowanceService.swift */; };
 		B963889C96275CE83702E45B /* CiroComplication.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1FA24C81E110B1D57B398EA /* CiroComplication.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BEB9063D37EF1A9BBC17990D /* CiroWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0F82308204BA20816E5D8C6 /* CiroWatchApp.swift */; };
+		C1505C0000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1505C0000000000000000A1 /* PrivacyInfo.xcprivacy */; };
 		C210FAD660EBE926C92AF6C6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6ABB8B5EEB2498217C69E34E /* Localizable.strings */; };
 		CF311EEEA025C42E80FB6EEB /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9EC18B31C4933C24B9443ADE /* Pods_Runner.framework */; };
 		D68428AFB3B8E173CB26D58F /* PhoneSessionReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E214A5E174D6E1FFBD964B /* PhoneSessionReceiver.swift */; };
@@ -54,8 +56,6 @@
 		E6DC323BF1023B804E6B1358 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6ABB8B5EEB2498217C69E34E /* Localizable.strings */; };
 		E8D89C1CA9CB94E1BAE4805E /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BEC8316312FFEB53F5F872D2 /* Pods_RunnerTests.framework */; };
 		F7E2B5DDA1D03F789F1422EA /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C12BAD617C02361C38AA0A /* SnapshotStore.swift */; };
-		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
-		C1505C0000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1505C0000000000000000A1 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -184,6 +184,7 @@
 		71B29989575ECA355DE7A6DC /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransactionsView.swift; sourceTree = "<group>"; };
 		8326DBC98D8371E12D22BA08 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
@@ -205,6 +206,8 @@
 		B1FA24C81E110B1D57B398EA /* CiroComplication.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CiroComplication.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B92E60A72B467C565FC39AE6 /* NotificationActionBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationActionBridge.swift; sourceTree = "<group>"; };
 		BEC8316312FFEB53F5F872D2 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1505C0000000000000000A1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C1505C0000000000000000A3 /* ScreenShare.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = ScreenShare.xcconfig; path = Flutter/ScreenShare.xcconfig; sourceTree = "<group>"; };
 		C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainTokenStore.swift; sourceTree = "<group>"; };
 		CA83532FEB4DBF1C611F4099 /* TokenRefresher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TokenRefresher.swift; sourceTree = "<group>"; };
 		CBC3252D10B585A0D075C061 /* Watch.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Watch.xcconfig; sourceTree = "<group>"; };
@@ -215,9 +218,6 @@
 		F0406A4B5F413D66F8A16659 /* CiroTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CiroTheme.swift; sourceTree = "<group>"; };
 		F893B8B0386BF9D58AAB8B39 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FEBF19831C370ED5EA907938 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
-		C1505C0000000000000000A1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		C1505C0000000000000000A3 /* ScreenShare.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = ScreenShare.xcconfig; path = Flutter/ScreenShare.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -640,9 +640,6 @@
 			productType = "com.apple.product-type.application";
 		};
 		97C146ED1CF9000F007C117D /* Runner */ = {
-			packageProductDependencies = (
-				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
-			);
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
@@ -666,6 +663,9 @@
 				6C735F8F30AEE4320072107B /* PBXTargetDependency */,
 			);
 			name = Runner;
+			packageProductDependencies = (
+				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
+			);
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
@@ -709,9 +709,6 @@
 
 /* Begin PBXProject section */
 		97C146E61CF9000F007C117D /* Project object */ = {
-			packageReferences = (
-				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */,
-			);
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
@@ -748,6 +745,9 @@
 				ar,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
+			packageReferences = (
+				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
+			);
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -1096,7 +1096,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -1178,7 +1178,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -1252,7 +1252,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.CiroComplication;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp.CiroComplication;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1294,7 +1294,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcast;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.ScreenShareBroadcast;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1337,7 +1337,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcast;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.ScreenShareBroadcast;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1378,7 +1378,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcast;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.ScreenShareBroadcast;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1419,7 +1419,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcastSetupUI;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.ScreenShareBroadcastSetupUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1461,7 +1461,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcastSetupUI;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.ScreenShareBroadcastSetupUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1501,7 +1501,7 @@
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.ScreenShareBroadcastSetupUI;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.ScreenShareBroadcastSetupUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -1538,7 +1538,7 @@
 				INFOPLIST_FILE = CiroWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cirochat.zooz.chinaparts;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.ciro.app.chinaparts;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1546,7 +1546,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1588,14 +1588,14 @@
 				INFOPLIST_FILE = CiroWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cirochat.zooz.chinaparts;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.ciro.app.chinaparts;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1635,14 +1635,14 @@
 				INFOPLIST_FILE = CiroWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cirochat.zooz.chinaparts;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.ciro.app.chinaparts;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1673,7 +1673,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.CiroComplication;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp.CiroComplication;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1815,7 +1815,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -1843,7 +1843,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -1867,7 +1867,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.CiroComplication;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp.CiroComplication;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1887,7 +1887,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -1908,7 +1908,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = TY73VN2JFG;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ciro.app.chinaparts.watchkitapp.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
@@ -2005,12 +2005,14 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
 /* Begin XCLocalSwiftPackageReference section */
-		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */ = {
+		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage;
 		};
 /* End XCLocalSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -10,14 +10,18 @@ tool/build_release.sh ios               # build/ios/ipa/*.ipa
 
 Keep the folder `build/symbols` of every published version. Without it nobody can read a crash report of that version.
 
-## Firebase: once, before the first upload
+## Firebase
 
-The app still uses the Firebase apps from the start of the project. Both stores and the notifications need new ones.
+The project is `ciro-app-ceece`. It has one app for each store: Android `com.ciro.app` and iPhone `com.ciro.app.chinaparts`. You can never change these names after the first upload. To write the settings files again:
 
-1. Firebase console, **Project settings**, **Add app**: an Android app `com.cirochat.app` and an iPhone app `com.cirochat.zooz.chinaparts`.
-2. In `android/app/build.gradle.kts` change `applicationId` to `"com.cirochat.app"`. The code already has this name. You can never change it after the first upload.
-3. Run `flutterfire configure` and choose these two apps. It writes `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` and `lib/firebase_options.dart`.
-4. On the server set `ANDROID_PACKAGE_NAME=com.cirochat.app`.
+```sh
+flutterfire configure --project=ciro-app-ceece --platforms=android,ios \
+  --ios-bundle-id=com.ciro.app.chinaparts --android-package-name=com.ciro.app
+```
+
+It writes `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` and `lib/firebase_options.dart`. It needs the Ruby gem `xcodeproj`; with CocoaPods from Homebrew, run `export GEM_PATH="$(brew --prefix cocoapods)/libexec"` first.
+
+On the server set `ANDROID_PACKAGE_NAME=com.ciro.app`, `APPLE_BUNDLE_ID=com.ciro.app.chinaparts`, `IOS_APP_ID=TY73VN2JFG.com.ciro.app.chinaparts` and `APNS_WATCH_TOPIC=com.ciro.app.chinaparts.watchkitapp`.
 
 A phone with the old test app keeps it: the new one is installed next to it.
 

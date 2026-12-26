@@ -84,7 +84,7 @@ if [[ "$platform" == android ]]; then
   grep -q "\"package_name\": \"$app_id\"" "$firebase" 2>/dev/null ||
     problem "$firebase is not for $app_id."
 else
-  app_id=com.cirochat.zooz.chinaparts
+  app_id=com.ciro.app.chinaparts
   firebase=ios/Runner/GoogleService-Info.plist
   grep -A1 '<key>BUNDLE_ID</key>' "$firebase" 2>/dev/null | grep -q "<string>$app_id</string>" ||
     problem "$firebase is not for $app_id."

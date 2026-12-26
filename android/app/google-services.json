@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:735278945774:android:32d9ccfbd60f9a8a50aaff",
+        "android_client_info": {
+          "package_name": "com.ciro.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3Ep6Wyffv_y7RIEwPKpbiACPx3Ts51VA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:735278945774:android:622e49b2f997dca150aaff",
         "android_client_info": {
           "package_name": "com.example.ciro_chat_app"

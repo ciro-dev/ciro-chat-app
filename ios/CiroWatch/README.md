@@ -52,12 +52,12 @@
 1. افتح `ios/Runner.xcworkspace` في Xcode 26.
 2. **File → New → Target → watchOS → App**
    - Product Name: `CiroWatch`، واختار **Watch App for Existing iOS App**، والـCompanion هو `Runner`.
-   - Interface: SwiftUI. الـBundle ID: `com.cirochat.zooz.chinaparts.watchkitapp`.
+   - Interface: SwiftUI. الـBundle ID: `com.ciro.app.chinaparts.watchkitapp`.
    - Deployment Target: **watchOS 10.0**.
    - علّم على **Include Tests** عشان يتعمل target الـtests (`CiroWatch Watch AppTests`)، أو ضيفه بعدين من **File → New → Target → watchOS → Unit Testing Bundle** والـTarget to be Tested هو `CiroWatch Watch App`.
 3. امسح `ContentView.swift` وملف الـApp اللي Xcode عمله، وأي ملف test اتعمل لوحده. ضيف الفولدرات `Shared` و`App` و`Resources` (من `ios/CiroWatch/`، **من غير** Copy items) واظبط الـtarget membership زي الجدول. ضيف `Tests/*.swift` للـtest target.
 4. **File → New → Target → watchOS → Widget Extension**
-   - Name: `CiroComplication`، و**Embed in:** `CiroWatch Watch App`. الـBundle ID: `com.cirochat.zooz.chinaparts.watchkitapp.CiroComplication`.
+   - Name: `CiroComplication`، و**Embed in:** `CiroWatch Watch App`. الـBundle ID: `com.ciro.app.chinaparts.watchkitapp.CiroComplication`.
    - شيل علامة **Include Configuration App Intent**، لأننا بنستخدم `StaticConfiguration`.
    - امسح الملفات اللي اتعملت، وضيف `Complication/CiroComplication.swift` وملفات `Shared` و`Resources`.
 5. **Signing & Capabilities**:
@@ -104,7 +104,7 @@ xcodebuild test -workspace ios/Runner.xcworkspace -scheme "CiroWatch Watch App" 
 
 **لو `flutter run` اشتكى بعد إضافة الـtarget:** شغّل الساعة من Xcode بالـscheme بتاعها، وشغّل Flutter عادي للآيفون.
 
-**APNs:** الـbackground pushes محتاجة `APNS_KEY_ID` و`APNS_TEAM_ID` و`APNS_PRIVATE_KEY` و`APNS_WATCH_TOPIC=com.cirochat.zooz.chinaparts.watchkitapp` و`APNS_ENV` على السيرفر. من غيرهم الساعة بتتحدّث لما تتفتح بس (وفي DEBUG كل 15 ثانية).
+**APNs:** الـbackground pushes محتاجة `APNS_KEY_ID` و`APNS_TEAM_ID` و`APNS_PRIVATE_KEY` و`APNS_WATCH_TOPIC=com.ciro.app.chinaparts.watchkitapp` و`APNS_ENV` على السيرفر. من غيرهم الساعة بتتحدّث لما تتفتح بس (وفي DEBUG كل 15 ثانية).
 
 ## Contracts
 

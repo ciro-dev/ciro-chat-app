@@ -60,7 +60,7 @@
 	<key>RTCAppGroupIdentifier</key>
 	<string>group.com.cirochat.zeyad.chinaparts.shared</string>
 	<key>RTCScreenSharingExtension</key>
-	<string>com.cirochat.zooz.chinaparts.ScreenShareBroadcast</string>
+	<string>com.ciro.app.chinaparts.ScreenShareBroadcast</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
