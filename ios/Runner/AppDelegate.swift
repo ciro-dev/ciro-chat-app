@@ -11,8 +11,8 @@ import flutter_callkit_incoming
 @objc class AppDelegate: FlutterAppDelegate {
   private let voipPushes = VoipPushes()
 
-  /// The app has one Flutter engine. The scene starts it when the user opens
-  /// the app, or a call push does while the app is closed: then there is no
+  /// The app has one Flutter engine. It starts at launch, also when iOS starts
+  /// the app for a call push while the app is closed: then there is no
   /// scene, but the call needs the app to reach the server.
   private(set) lazy var engine: FlutterEngine = {
     let engine = FlutterEngine(name: "ciro")
@@ -34,6 +34,10 @@ import flutter_callkit_incoming
     // Always at launch: iOS starts the app for a call push and hands the push
     // over only then.
     voipPushes.start { [unowned self] in _ = self.engine }
+    // Not later, in the scene: firebase_messaging asks for the push token when
+    // iOS says that the app finished launching, which is before the scene
+    // connects. A plugin that registers after that never gets a token.
+    _ = engine
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
