@@ -49,6 +49,10 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
   late final PageController _pageController;
   bool _isSubscribedToRouteObserver = false;
 
+  /// The feed screen the user looks at, if any. More than one can be open, one
+  /// below the other, and they share one bloc: only this one may play or pause.
+  static _ReelsFeedScreenState? _onScreen;
+
   /// v4 (FR-074): the plain main-feed screen only — the Following/For You
   /// toggle is meaningless for a scoped view (creator/hashtag/liked/saved/
   /// deep link), which always shows a back button in that same top slot.
@@ -95,6 +99,7 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
   /// view under a pushed route) triggers a fresh load. Returns the page
   /// index the `PageView` should start/resume at.
   int _syncScope() {
+    _onScreen = this;
     final sameScope =
         _bloc.state.creatorId == widget.creatorId &&
         _bloc.state.hashtag == widget.hashtag &&
@@ -121,9 +126,20 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
     return _bloc.state.currentIndex;
   }
 
+  void _leaveScreen() {
+    if (_onScreen != this) return;
+    _onScreen = null;
+    _bloc.add(const ReelsFeedPaused());
+  }
+
   /// A page that covers this one must not play over the sound of the reel.
   @override
-  void didPushNext() => _bloc.add(const ReelsFeedPaused());
+  void didPushNext() => _leaveScreen();
+
+  /// Back was pressed. [dispose] comes only after the animation, and by then a
+  /// feed below may already play.
+  @override
+  void didPop() => _leaveScreen();
 
   /// Fires when a route pushed on top of this screen (e.g. a creator-scoped
   /// feed or another profile) is popped, making this screen visible again.
@@ -138,7 +154,9 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!mounted) return;
+    // A covered feed stays silent. The app also becomes active again after a
+    // system popup, such as the camera permission of the capture page.
+    if (_onScreen != this) return;
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _bloc.add(const ReelsFeedPaused());
@@ -154,7 +172,7 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
     // FR-004: leaving the tab must stop playback immediately. The bloc is a
     // session-scoped singleton, so this only pauses — state (and resume
     // position, FR-004a) survives until logout or an explicit refresh.
-    _bloc.add(const ReelsFeedPaused());
+    _leaveScreen();
     _pageController.dispose();
     super.dispose();
   }

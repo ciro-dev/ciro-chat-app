@@ -34,7 +34,9 @@ class ReelsPlayerPool {
 
   /// Rebuilds the live-player window around [currentIndex] and ensures only
   /// that index is playing. Fire-and-forget by design (see class doc).
-  void syncWindow(int currentIndex, List<Reel> reels) {
+  /// With [play] false the players get ready, but none of them plays: the feed
+  /// is not on the screen.
+  void syncWindow(int currentIndex, List<Reel> reels, {bool play = true}) {
     if (reels.isEmpty) return;
 
     final window = <int>{
@@ -65,7 +67,10 @@ class ReelsPlayerPool {
       unawaited(player.setPlaylistMode(PlaylistMode.single));
       unawaited(
         player
-            .open(Media(reels[index].videoUrl), play: index == currentIndex)
+            .open(
+              Media(reels[index].videoUrl),
+              play: play && index == currentIndex,
+            )
             .catchError((Object error, StackTrace _) {
               if (_players[index] == player) onOpenError?.call(index, error);
             }),
@@ -73,7 +78,7 @@ class ReelsPlayerPool {
     }
 
     for (final entry in _players.entries) {
-      if (entry.key == currentIndex) {
+      if (play && entry.key == currentIndex) {
         unawaited(entry.value.play());
       } else {
         unawaited(entry.value.pause());

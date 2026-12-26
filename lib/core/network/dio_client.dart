@@ -15,6 +15,14 @@ import '../services/token_refresh_service.dart';
 // `reason` is the server's, when it gave one (`phone_changed`, ...).
 void Function({String? reason})? globalOnUnauthorizedRedirect;
 
+/// The limits for a request that sends a video or another big file. Dio's
+/// `sendTimeout` is for the whole file and not for a pause in it, so the normal
+/// two minutes stop a 23 MB reel on every connection below 1.5 Mbit/s.
+Options bigUploadOptions() => Options(
+  sendTimeout: const Duration(minutes: 10),
+  receiveTimeout: const Duration(minutes: 5),
+);
+
 @lazySingleton
 class DioClient {
   final Dio _dio;
@@ -39,7 +47,18 @@ class DioClient {
           // the login token goes only to our own server.
           if (!UrlUtils.isOurServer(options.uri)) return handler.next(options);
           // Automatically read the accessToken and attach it to the Authorization header
-          final accessToken = await _authLocal.getAccessToken();
+          final String? accessToken;
+          try {
+            accessToken = options.data is FormData
+                ? await _tokenForUpload()
+                : await _authLocal.getAccessToken();
+          } on RevocationException catch (revoked) {
+            debugPrint('[DioClient] Session revoked: $revoked');
+            globalOnUnauthorizedRedirect?.call();
+            return handler.reject(
+              DioException(requestOptions: options, error: revoked),
+            );
+          }
           if (accessToken != null && accessToken.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $accessToken';
           }
@@ -88,6 +107,26 @@ class DioClient {
         },
       ),
     );
+  }
+
+  /// A refresh retries for as long as there is no internet.
+  static const _uploadRefreshLimit = Duration(seconds: 15);
+
+  /// The token for a request with a file, refreshed first if it is about to
+  /// expire. The refresh after a 401 does not work here: the server answers
+  /// before it has read the file and closes the connection, so the app sees
+  /// "Connection reset by peer" and never the 401.
+  Future<String?> _tokenForUpload() async {
+    try {
+      return await getIt<TokenRefreshService>().getValidAccessToken().timeout(
+        _uploadRefreshLimit,
+      );
+    } on RevocationException {
+      rethrow;
+    } catch (e) {
+      debugPrint('[DioClient] No refresh before the upload: $e');
+      return _authLocal.getAccessToken();
+    }
   }
 
   /// Set to true in a request's `extra` and a 401 on it is passed on without

@@ -140,6 +140,7 @@ class StatusRemoteDataSourceImpl implements StatusRemoteDataSource {
       final response = await dioClient.dio.post(
         '/status/upload',
         data: formData,
+        options: bigUploadOptions(),
       );
       return Map<String, dynamic>.from(response.data as Map);
     }

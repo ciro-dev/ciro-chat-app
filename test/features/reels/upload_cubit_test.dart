@@ -51,6 +51,7 @@ void main() {
             videoPath: any(named: 'videoPath'),
             thumbnailPath: any(named: 'thumbnailPath'),
             description: any(named: 'description'),
+            uploadKey: any(named: 'uploadKey'),
             onSendProgress: any(named: 'onSendProgress'),
             cancelToken: any(named: 'cancelToken'),
           ),
@@ -80,6 +81,7 @@ void main() {
             videoPath: any(named: 'videoPath'),
             thumbnailPath: any(named: 'thumbnailPath'),
             description: any(named: 'description'),
+            uploadKey: any(named: 'uploadKey'),
             onSendProgress: any(named: 'onSendProgress'),
             cancelToken: any(named: 'cancelToken'),
           ),
@@ -112,6 +114,7 @@ void main() {
             videoPath: any(named: 'videoPath'),
             thumbnailPath: any(named: 'thumbnailPath'),
             description: any(named: 'description'),
+            uploadKey: any(named: 'uploadKey'),
             onSendProgress: any(named: 'onSendProgress'),
             cancelToken: any(named: 'cancelToken'),
           ),
@@ -136,6 +139,7 @@ void main() {
           videoPath: any(named: 'videoPath'),
           thumbnailPath: any(named: 'thumbnailPath'),
           description: any(named: 'description'),
+          uploadKey: any(named: 'uploadKey'),
           onSendProgress: any(named: 'onSendProgress'),
           cancelToken: any(named: 'cancelToken'),
         ),
@@ -155,6 +159,7 @@ void main() {
           videoPath: any(named: 'videoPath'),
           thumbnailPath: any(named: 'thumbnailPath'),
           description: any(named: 'description'),
+          uploadKey: any(named: 'uploadKey'),
           onSendProgress: any(named: 'onSendProgress'),
           cancelToken: captureAny(named: 'cancelToken'),
         ),
@@ -162,5 +167,31 @@ void main() {
       final token = captured.single as UploadCancelToken;
       expect(token.isCancelled, isTrue);
     });
+  });
+
+  test('a second try has the same key, and the next reel a new one', () async {
+    final keys = <String>[];
+    when(
+      () => repository.uploadReel(
+        videoPath: any(named: 'videoPath'),
+        thumbnailPath: any(named: 'thumbnailPath'),
+        description: any(named: 'description'),
+        uploadKey: any(named: 'uploadKey'),
+        onSendProgress: any(named: 'onSendProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer((invocation) async {
+      keys.add(invocation.namedArguments[#uploadKey] as String);
+      return Left(ServerFailure('timeout'));
+    });
+    final cubit = UploadCubit(repository);
+    await cubit.upload(videoPath: '/tmp/clip.mp4', description: '');
+    await cubit.upload(videoPath: '/tmp/clip.mp4', description: '');
+    cubit.reset();
+    await cubit.upload(videoPath: '/tmp/clip.mp4', description: '');
+
+    expect(keys[1], keys[0]);
+    expect(keys[2], isNot(keys[0]));
+    await cubit.close();
   });
 }

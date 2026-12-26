@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:ciro_chat_app/core/di/injection.dart';
+import 'package:ciro_chat_app/core/error/revocation_exception.dart';
 import 'package:ciro_chat_app/core/network/dio_client.dart';
 import 'package:ciro_chat_app/core/network/socket_service.dart';
 import 'package:ciro_chat_app/core/services/token_refresh_service.dart';
 import 'package:dio/dio.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -106,5 +109,52 @@ void main() {
 
     expect(server.requests.map((r) => r.$2), [null]);
     verifyNever(() => refresh.refreshTokens());
+  });
+
+  group('a request with a file', () {
+    FormData form() => FormData.fromMap({
+      'file': MultipartFile.fromBytes([1, 2, 3], filename: 'a.mp4'),
+    });
+
+    test('gets a token that is still valid before the file is sent', () async {
+      when(
+        () => refresh.getValidAccessToken(),
+      ).thenAnswer((_) async => 'new-token');
+
+      await dio.post<dynamic>('/api/reels', data: form());
+
+      expect(server.requests.map((r) => r.$2), ['Bearer new-token']);
+    });
+
+    test('is not sent when the login has ended', () async {
+      var loggedOut = 0;
+      globalOnUnauthorizedRedirect = ({String? reason}) => loggedOut++;
+      addTearDown(() => globalOnUnauthorizedRedirect = null);
+      when(
+        () => refresh.getValidAccessToken(),
+      ).thenAnswer((_) async => throw const RevocationException());
+
+      await expectLater(
+        dio.post<dynamic>('/api/reels', data: form()),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(server.requests, isEmpty);
+      expect(loggedOut, 1);
+    });
+
+    test('does not wait forever for a refresh without internet', () {
+      when(
+        () => refresh.getValidAccessToken(),
+      ).thenAnswer((_) => Completer<String?>().future);
+
+      fakeAsync((async) {
+        unawaited(dio.post<dynamic>('/api/reels', data: form()));
+        async.elapse(const Duration(seconds: 14));
+        expect(server.requests, isEmpty);
+        async.elapse(const Duration(seconds: 2));
+        expect(server.requests.map((r) => r.$2), ['Bearer old-token']);
+      });
+    });
   });
 }

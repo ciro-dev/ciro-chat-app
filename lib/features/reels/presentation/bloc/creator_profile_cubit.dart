@@ -1,8 +1,11 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:ciro_chat_app/core/error/failures.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/creator_profile.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
+import 'package:ciro_chat_app/features/reels/domain/entities/reels_page.dart';
 import 'package:ciro_chat_app/features/reels/domain/repositories/reels_repository.dart';
 import 'reels_interaction_cubit.dart';
 
@@ -12,14 +15,33 @@ enum CreatorProfileStatus { initial, loading, ready, error }
 /// (`null`) until the tab is first opened.
 enum SelfTabStatus { loading, ready, error }
 
+enum SelfTab { liked, saved, reposted }
+
 class SelfTabState extends Equatable {
-  const SelfTabState({required this.status, this.videos = const []});
+  const SelfTabState({
+    required this.status,
+    this.videos = const [],
+    this.nextCursor,
+    this.loadingMore = false,
+    this.loadMoreFailed = false,
+  });
 
   final SelfTabStatus status;
   final List<Reel> videos;
 
+  /// Null when all videos are here.
+  final String? nextCursor;
+  final bool loadingMore;
+  final bool loadMoreFailed;
+
   @override
-  List<Object?> get props => [status, videos];
+  List<Object?> get props => [
+    status,
+    videos,
+    nextCursor,
+    loadingMore,
+    loadMoreFailed,
+  ];
 }
 
 class CreatorProfileState extends Equatable {
@@ -41,6 +63,18 @@ class CreatorProfileState extends Equatable {
   /// v6: public Reposts tab — populated for ANY profile (self or not), since
   /// reposting is a public distribution mechanic.
   final SelfTabState? repostedTab;
+
+  SelfTabState? tab(SelfTab tab) => switch (tab) {
+    SelfTab.liked => likedTab,
+    SelfTab.saved => savedTab,
+    SelfTab.reposted => repostedTab,
+  };
+
+  CreatorProfileState withTab(SelfTab tab, SelfTabState value) => switch (tab) {
+    SelfTab.liked => copyWith(likedTab: value),
+    SelfTab.saved => copyWith(savedTab: value),
+    SelfTab.reposted => copyWith(repostedTab: value),
+  };
 
   CreatorProfileState copyWith({
     CreatorProfileStatus? status,
@@ -96,92 +130,82 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
   /// Lazily fetches the caller's Liked Videos tab (US8, FR-051) — only ever
   /// called when `profile.isSelf` (owner-only privacy enforced by the UI;
   /// the backend is also caller-scoped regardless).
-  Future<void> loadLikedTab() async {
-    if (state.likedTab != null) return;
-    emit(
-      state.copyWith(
-        likedTab: const SelfTabState(status: SelfTabStatus.loading),
-      ),
-    );
-    final result = await _repository.fetchLiked();
-    // The screen may have been popped (cubit closed) while awaiting.
-    if (isClosed) return;
-    result.fold(
-      (failure) => emit(
-        state.copyWith(
-          likedTab: const SelfTabState(status: SelfTabStatus.error),
-        ),
-      ),
-      (page) => emit(
-        state.copyWith(
-          likedTab: SelfTabState(
-            status: SelfTabStatus.ready,
-            videos: page.items,
-          ),
-        ),
-      ),
-    );
-  }
+  Future<void> loadLikedTab() => _openTab(SelfTab.liked);
 
   /// Lazily fetches the caller's Saved Videos tab (US8, FR-050).
-  Future<void> loadSavedTab() async {
-    if (state.savedTab != null) return;
-    emit(
-      state.copyWith(
-        savedTab: const SelfTabState(status: SelfTabStatus.loading),
-      ),
-    );
-    final result = await _repository.fetchSaved();
-    // The screen may have been popped (cubit closed) while awaiting.
-    if (isClosed) return;
-    result.fold(
-      (failure) => emit(
-        state.copyWith(
-          savedTab: const SelfTabState(status: SelfTabStatus.error),
-        ),
-      ),
-      (page) => emit(
-        state.copyWith(
-          savedTab: SelfTabState(
-            status: SelfTabStatus.ready,
-            videos: page.items,
-          ),
-        ),
-      ),
-    );
-  }
+  Future<void> loadSavedTab() => _openTab(SelfTab.saved);
 
   /// v6: lazily fetches the viewed profile's public Reposts tab. Unlike
   /// liked/saved this targets the profile owner (`state.profile.id`), not the
   /// caller — reposts are public.
   Future<void> loadRepostedTab() async {
-    if (state.repostedTab != null) return;
-    final userId = state.profile?.id;
-    if (userId == null) return;
-    emit(
-      state.copyWith(
-        repostedTab: const SelfTabState(status: SelfTabStatus.loading),
-      ),
-    );
-    final result = await _repository.fetchReposted(userId: userId);
+    if (state.profile != null) await _openTab(SelfTab.reposted);
+  }
+
+  Future<void> _openTab(SelfTab tab) async {
+    if (state.tab(tab) != null) return;
+    emit(state.withTab(tab, const SelfTabState(status: SelfTabStatus.loading)));
+    final result = await _fetchTab(tab);
     // The screen may have been popped (cubit closed) while awaiting.
     if (isClosed) return;
-    result.fold(
-      (failure) => emit(
-        state.copyWith(
-          repostedTab: const SelfTabState(status: SelfTabStatus.error),
-        ),
-      ),
-      (page) => emit(
-        state.copyWith(
-          repostedTab: SelfTabState(
+    emit(
+      state.withTab(
+        tab,
+        result.fold(
+          (failure) => const SelfTabState(status: SelfTabStatus.error),
+          (page) => SelfTabState(
             status: SelfTabStatus.ready,
             videos: page.items,
+            nextCursor: page.nextCursor,
           ),
         ),
       ),
     );
   }
+
+  /// Adds the next page to [tab], if there is one.
+  Future<void> loadMoreOf(SelfTab tab) async {
+    final current = state.tab(tab);
+    final cursor = current?.nextCursor;
+    if (current == null || cursor == null || current.loadingMore) return;
+    SelfTabState shown({bool loadingMore = false, bool failed = false}) =>
+        SelfTabState(
+          status: SelfTabStatus.ready,
+          videos: current.videos,
+          nextCursor: cursor,
+          loadingMore: loadingMore,
+          loadMoreFailed: failed,
+        );
+    emit(state.withTab(tab, shown(loadingMore: true)));
+    final result = await _fetchTab(tab, cursor: cursor);
+    if (isClosed) return;
+    emit(
+      state.withTab(
+        tab,
+        result.fold((failure) => shown(failed: true), (page) {
+          final ids = {for (final video in current.videos) video.id};
+          return SelfTabState(
+            status: SelfTabStatus.ready,
+            videos: [
+              ...current.videos,
+              ...page.items.where((video) => ids.add(video.id)),
+            ],
+            nextCursor: page.nextCursor,
+          );
+        }),
+      ),
+    );
+  }
+
+  Future<Either<Failure, ReelsPage>> _fetchTab(SelfTab tab, {String? cursor}) =>
+      switch (tab) {
+        SelfTab.liked => _repository.fetchLiked(cursor: cursor),
+        SelfTab.saved => _repository.fetchSaved(cursor: cursor),
+        SelfTab.reposted => _repository.fetchReposted(
+          userId: state.profile?.id,
+          cursor: cursor,
+        ),
+      };
 
   /// v3 (FR-067): owner-only, any status. Removes the item from the own
   /// grid on success; caller (the UI) surfaces failure as a non-intrusive

@@ -116,18 +116,45 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
   /// the request — the server also dedupes, this just saves the round trip.
   final Set<String> _viewedThisSession = {};
 
+  /// How many answers are still to come for each value the user changed, such
+  /// as `like:<reel id>`. Until then the server may still send the old value.
+  final Map<String, int> _inFlight = {};
+
+  Future<T> _track<T>(String key, Future<T> request) async {
+    _inFlight.update(key, (n) => n + 1, ifAbsent: () => 1);
+    try {
+      return await request;
+    } finally {
+      final left = (_inFlight[key] ?? 1) - 1;
+      left > 0 ? _inFlight[key] = left : _inFlight.remove(key);
+    }
+  }
+
   /// Full teardown for the global logout sequence (constitution V-A) —
   /// clears all id-keyed state so the next login starts with a blank slate.
   void reset() {
     _viewedThisSession.clear();
+    _inFlight.clear();
     emit(const ReelsInteractionState());
   }
 
   /// Populates likes/comments/shares/follow entries from freshly-fetched
   /// reels — called by [ReelsFeedBloc] on initial load and pagination so the
   /// overlay never renders with missing data.
-  void seedReels(List<Reel> reels) {
+  ///
+  /// [refresh] is for a list that was just opened or refreshed: the numbers of
+  /// the server take the place of the old ones, except where an action of the
+  /// user is still on its way.
+  void seedReels(List<Reel> reels, {bool refresh = false}) {
     if (reels.isEmpty) return;
+    void seed<T>(Map<String, T> all, String kind, String id, T value) {
+      if (refresh && !_inFlight.containsKey('$kind:$id')) {
+        all[id] = value;
+      } else {
+        all.putIfAbsent(id, () => value);
+      }
+    }
+
     final likes = Map<String, LikeEntry>.from(state.likes);
     final commentCounts = Map<String, int>.from(state.commentCounts);
     final shareCounts = Map<String, int>.from(state.shareCounts);
@@ -135,21 +162,26 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     final saves = Map<String, bool>.from(state.saves);
     final reposts = Map<String, bool>.from(state.reposts);
     for (final reel in reels) {
-      likes.putIfAbsent(
+      seed(
+        likes,
+        'like',
         reel.id,
-        () => LikeEntry(liked: reel.viewerLiked, count: reel.likesCount),
+        LikeEntry(liked: reel.viewerLiked, count: reel.likesCount),
       );
-      commentCounts.putIfAbsent(reel.id, () => reel.commentsCount);
-      shareCounts.putIfAbsent(reel.id, () => reel.sharesCount);
-      follows.putIfAbsent(
+      seed(commentCounts, 'comment', reel.id, reel.commentsCount);
+      seed(shareCounts, 'share', reel.id, reel.sharesCount);
+      seed(
+        follows,
+        'follow',
         reel.creator.id,
-        () => FollowEntry(
+        FollowEntry(
           following: reel.creator.viewerFollowing,
-          followersCount: 0,
+          // A reel does not carry this number; a profile page gave it.
+          followersCount: follows[reel.creator.id]?.followersCount ?? 0,
         ),
       );
-      saves.putIfAbsent(reel.id, () => reel.viewerSaved);
-      reposts.putIfAbsent(reel.id, () => reel.viewerReposted);
+      seed(saves, 'save', reel.id, reel.viewerSaved);
+      seed(reposts, 'repost', reel.id, reel.viewerReposted);
     }
     emit(
       state.copyWith(
@@ -195,7 +227,7 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     );
     _setLike(reelId, optimistic);
 
-    final result = await _repository.toggleLike(reelId);
+    final result = await _track('like:$reelId', _repository.toggleLike(reelId));
     result.fold(
       (failure) {
         _setLike(reelId, current);
@@ -222,7 +254,10 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
   /// Fired only on an in-app chat send or Copy Link (FR-021a) — never on
   /// merely opening the share sheet.
   Future<void> recordShare(String reelId) async {
-    final result = await _repository.recordShare(reelId);
+    final result = await _track(
+      'share:$reelId',
+      _repository.recordShare(reelId),
+    );
     result.fold((_) {}, (count) {
       final shareCounts = Map<String, int>.from(state.shareCounts)
         ..[reelId] = count;
@@ -240,7 +275,10 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     );
     _setFollow(creatorId, optimistic);
 
-    final result = await _repository.toggleFollow(creatorId);
+    final result = await _track(
+      'follow:$creatorId',
+      _repository.toggleFollow(creatorId),
+    );
     result.fold(
       (failure) {
         _setFollow(creatorId, current);
@@ -267,7 +305,7 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     final current = state.saves[reelId] ?? false;
     _setSave(reelId, !current);
 
-    final result = await _repository.toggleSave(reelId);
+    final result = await _track('save:$reelId', _repository.toggleSave(reelId));
     result.fold((failure) {
       _setSave(reelId, current);
       emit(state.copyWith(lastActionFailed: true));
@@ -286,9 +324,12 @@ class ReelsInteractionCubit extends Cubit<ReelsInteractionState> {
     final current = state.reposts[reelId] ?? false;
     _setRepost(reelId, !current);
 
-    final result = current
-        ? await _repository.unrepostReel(reelId)
-        : await _repository.repostReel(reelId);
+    final result = await _track(
+      'repost:$reelId',
+      current
+          ? _repository.unrepostReel(reelId)
+          : _repository.repostReel(reelId),
+    );
     result.fold((failure) {
       _setRepost(reelId, current);
       emit(state.copyWith(lastActionFailed: true));

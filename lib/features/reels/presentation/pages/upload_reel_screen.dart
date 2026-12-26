@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/mention_suggestions_cubit.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/upload_cubit.dart';
@@ -55,8 +56,18 @@ class _PostDetailsViewState extends State<_PostDetailsView> {
 
   @override
   void dispose() {
+    _keepScreenOn(false);
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  /// A phone that locks itself stops the app, and with it the upload.
+  Future<void> _keepScreenOn(bool on) async {
+    try {
+      await WakelockPlus.toggle(enable: on);
+    } catch (e) {
+      debugPrint('[UploadReelScreen] keep screen on ($on) failed: $e');
+    }
   }
 
   void _submit() {
@@ -72,7 +83,9 @@ class _PostDetailsViewState extends State<_PostDetailsView> {
     return Scaffold(
       appBar: AppBar(title: Text('reels.upload_title'.tr())),
       body: BlocConsumer<UploadCubit, UploadState>(
+        listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, state) {
+          _keepScreenOn(state.status == UploadStatus.uploading);
           if (state.status == UploadStatus.success) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('reels.upload_success'.tr())),

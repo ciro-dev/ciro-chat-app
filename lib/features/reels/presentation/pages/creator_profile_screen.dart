@@ -14,6 +14,7 @@ import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_feed_bloc.d
 import 'package:ciro_chat_app/features/reels/presentation/bloc/reels_interaction_cubit.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/creator_profile_skeleton.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/follow_button.dart';
+import 'package:ciro_chat_app/features/reels/presentation/widgets/load_more_tail.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/reel_status_badge.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/shimmer.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/video_grid_skeleton.dart';
@@ -246,7 +247,7 @@ class _ProfileBodyState extends State<_ProfileBody>
         selector: (state) => state.repostedTab,
         builder: (context, tab) => _ReelListTab(
           tab: tab,
-          listSource: 'reposted',
+          source: SelfTab.reposted,
           listSourceUserId: profile.id,
           emptyKey: 'reels.reposted_videos_empty',
         ),
@@ -256,7 +257,7 @@ class _ProfileBodyState extends State<_ProfileBody>
           selector: (state) => state.savedTab,
           builder: (context, tab) => _ReelListTab(
             tab: tab,
-            listSource: 'saved',
+            source: SelfTab.saved,
             emptyKey: 'reels.saved_videos_empty',
           ),
         ),
@@ -265,7 +266,7 @@ class _ProfileBodyState extends State<_ProfileBody>
           selector: (state) => state.likedTab,
           builder: (context, tab) => _ReelListTab(
             tab: tab,
-            listSource: 'liked',
+            source: SelfTab.liked,
             emptyKey: 'reels.liked_videos_empty',
           ),
         ),
@@ -376,13 +377,13 @@ class _VideosTab extends StatelessWidget {
 class _ReelListTab extends StatelessWidget {
   const _ReelListTab({
     required this.tab,
-    required this.listSource,
+    required this.source,
     required this.emptyKey,
     this.listSourceUserId,
   });
 
   final SelfTabState? tab;
-  final String listSource;
+  final SelfTab source;
   final String emptyKey;
 
   /// v6: whose reposts, appended to the scoped-feed route for `'reposted'`.
@@ -401,34 +402,49 @@ class _ReelListTab extends StatelessWidget {
       return Center(child: Text('reels.action_failed'.tr()));
     }
     final videos = tab!.videos;
-    if (videos.isEmpty) {
+    final cursor = tab!.nextCursor;
+    if (videos.isEmpty && cursor == null) {
       return Center(child: Text(emptyKey.tr()));
     }
-    return GridView.builder(
-      padding: const EdgeInsets.all(2),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 2,
-        mainAxisSpacing: 2,
-        childAspectRatio: 9 / 16,
-      ),
-      itemCount: videos.length,
-      itemBuilder: (context, index) {
-        final Reel video = videos[index];
-        final userQuery = listSourceUserId != null
-            ? '&userId=$listSourceUserId'
-            : '';
-        return GestureDetector(
-          onTap: () =>
-              context.push('/reels/$listSource?start=${video.id}$userQuery'),
-          child: video.thumbnailUrl.isEmpty
-              ? Container(color: Colors.grey.shade300)
-              : CachedNetworkImage(
-                  imageUrl: video.thumbnailUrl,
-                  fit: BoxFit.cover,
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(2),
+          sliver: SliverGrid.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 2,
+              mainAxisSpacing: 2,
+              childAspectRatio: 9 / 16,
+            ),
+            itemCount: videos.length,
+            itemBuilder: (context, index) {
+              final Reel video = videos[index];
+              final userQuery = listSourceUserId != null
+                  ? '&userId=$listSourceUserId'
+                  : '';
+              return GestureDetector(
+                onTap: () => context.push(
+                  '/reels/${source.name}?start=${video.id}$userQuery',
                 ),
-        );
-      },
+                child: video.thumbnailUrl.isEmpty
+                    ? Container(color: Colors.grey.shade300)
+                    : CachedNetworkImage(
+                        imageUrl: video.thumbnailUrl,
+                        fit: BoxFit.cover,
+                      ),
+              );
+            },
+          ),
+        ),
+        if (cursor != null)
+          SliverLoadMoreTail(
+            cursor: cursor,
+            failed: tab!.loadMoreFailed,
+            onLoadMore: () =>
+                context.read<CreatorProfileCubit>().loadMoreOf(source),
+          ),
+      ],
     );
   }
 }

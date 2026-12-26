@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
+import 'package:uuid/uuid.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/upload_cancel_token.dart';
 import 'package:ciro_chat_app/features/reels/domain/repositories/reels_repository.dart';
@@ -59,6 +60,10 @@ class UploadCubit extends Cubit<UploadState> {
   final ReelsRepository _repository;
   UploadCancelToken? _cancelToken;
 
+  /// The same for every try to send this reel: when only the answer of the
+  /// server was lost, a second try must not post the reel twice.
+  String _uploadKey = const Uuid().v4();
+
   Future<void> upload({
     required String videoPath,
     String? thumbnailPath,
@@ -71,6 +76,7 @@ class UploadCubit extends Cubit<UploadState> {
       videoPath: videoPath,
       thumbnailPath: thumbnailPath,
       description: description,
+      uploadKey: _uploadKey,
       onSendProgress: (sent, total) {
         if (isClosed || total <= 0) return;
         emit(
@@ -101,7 +107,10 @@ class UploadCubit extends Cubit<UploadState> {
     );
   }
 
-  void reset() => emit(const UploadState());
+  void reset() {
+    _uploadKey = const Uuid().v4();
+    emit(const UploadState());
+  }
 
   @override
   Future<void> close() {

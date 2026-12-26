@@ -15,6 +15,7 @@ import 'package:ciro_chat_app/features/moderation/domain/entities/report_target.
 import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_person.dart';
 import 'package:ciro_chat_app/features/moderation/presentation/widgets/report_sheet.dart';
 import '../bloc/voice_note_controller.dart';
+import '../bloc/voice_note_file.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/message.dart';
@@ -895,6 +896,9 @@ class _VoiceBubbleState extends State<_VoiceBubble>
   bool _isPrepared = false;
   bool _isPreparing = false;
 
+  /// The audio did not load. Only a tap on play tries again.
+  bool _prepareFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -932,54 +936,33 @@ class _VoiceBubbleState extends State<_VoiceBubble>
   Future<void> _preparePlayer() async {
     if (_isPrepared || _isPreparing) return;
     _isPreparing = true;
+    _prepareFailed = false;
 
-    final meta = widget.message.metadata ?? {};
-    final localPath = meta['localPath'] as String?;
-    final fileUrl = widget.message.fileUrl;
-
-    String? path;
-    if (localPath != null && File(localPath).existsSync()) {
-      path = localPath;
-    } else if (fileUrl != null && fileUrl.isNotEmpty) {
-      path = widget.message.resolvedFileUrl;
-    }
-
-    if (path != null) {
-      try {
+    try {
+      final path = await voiceNoteFile(widget.message);
+      if (!mounted) return;
+      if (path != null) {
         await _playerController.preparePlayer(
           path: path,
           shouldExtractWaveform: false,
           noOfSamples: 50,
           volume: 1.0,
         );
-
-        if (mounted) {
-          setState(() {
-            _isPrepared = true;
-            _isPreparing = false;
-          });
-        }
-      } catch (e) {
-        debugPrint(
-          '[VoiceBubble] prepare error (non-fatal, voice will play without waveform): $e',
-        );
-        if (mounted) {
-          setState(() {
-            _isPrepared = true;
-            _isPreparing = false;
-          });
-        }
+        _isPrepared = true;
       }
-    } else {
-      _isPreparing = false;
+    } catch (e) {
+      debugPrint('[VoiceBubble] prepare error: $e');
+      _prepareFailed = true;
     }
+    _isPreparing = false;
+    if (mounted) setState(() {});
   }
 
   @override
   void didUpdateWidget(covariant _VoiceBubble oldWidget) {
     super.didUpdateWidget(oldWidget);
     // If it was uploading and now has a URL/Path, prepare it
-    if (!_isPrepared && !_isPreparing) {
+    if (!_isPrepared && !_isPreparing && !_prepareFailed) {
       _preparePlayer();
     }
   }
@@ -1009,7 +992,12 @@ class _VoiceBubbleState extends State<_VoiceBubble>
   }
 
   void _togglePlay() async {
-    if (!_isPrepared) return;
+    if (!_isPrepared) {
+      final preparing = _preparePlayer();
+      setState(() {}); // shows the spinner
+      await preparing;
+      if (!mounted || !_isPrepared) return;
+    }
     if (_isPlaying) {
       await _playerController.pausePlayer();
     } else {
@@ -1045,7 +1033,7 @@ class _VoiceBubbleState extends State<_VoiceBubble>
             children: [
               // Play / pause button or spinner
               GestureDetector(
-                onTap: (isUploading || !_isPrepared) ? null : _togglePlay,
+                onTap: (isUploading || _isPreparing) ? null : _togglePlay,
                 child: Container(
                   width: 44.resW,
                   height: 44.resW,
@@ -1753,17 +1741,10 @@ class _CachedVoiceWaveformDisplayState
       }
 
       // Extract from audio file if no cached data
-      final localPath = meta['localPath'] as String?;
-      final fileUrl = widget.message.fileUrl;
-      String? path;
-      if (localPath != null && File(localPath).existsSync()) {
-        path = localPath;
-      } else if (fileUrl != null && fileUrl.isNotEmpty) {
-        path = widget.message.resolvedFileUrl;
-      }
-
-      if (path != null && widget.playerController != null) {
+      if (widget.playerController != null) {
         try {
+          final path = await voiceNoteFile(widget.message);
+          if (path == null) return;
           final extracted = await widget.playerController!.waveformExtraction
               .extractWaveformData(path: path, noOfSamples: 50);
 

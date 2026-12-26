@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:bloc/bloc.dart';
-import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
@@ -25,8 +24,9 @@ part 'reels_feed_state.dart';
 ///
 /// A `Bloc` (not `Cubit`) — deliberate deviation from the constitution's
 /// Cubit-by-default preference, justified in plan.md Complexity Tracking:
-/// pagination needs a `droppable()` event transformer to forbid
-/// concurrent/duplicate fetches under fast swiping.
+/// pagination must forbid concurrent/duplicate fetches under fast swiping.
+/// `isLoadingMore` does that, and [_load] drops the answer of a list that is
+/// no longer on the screen.
 ///
 /// `@lazySingleton` (not `@injectable`) — session-scoped by design (FR-004a):
 /// switching away from the Reels tab and back must resume the same video,
@@ -47,8 +47,8 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     on<ReelsFeedPaused>(_onPaused);
     on<ReelsFeedResumed>(_onResumed);
     on<ReelsRefreshRequested>(_onRefresh);
-    on<ReelsFeedScopeChanged>(_onScopeChanged, transformer: droppable());
-    on<ReelsNextPageRequested>(_onNextPage, transformer: droppable());
+    on<ReelsFeedScopeChanged>(_onScopeChanged);
+    on<ReelsNextPageRequested>(_onNextPage);
     on<ReelsItemRetryRequested>(_onItemRetry);
     on<ReelsItemOpenFailed>(_onItemOpenFailed);
     on<ReelsCreatorBlocked>(_onCreatorBlocked);
@@ -63,6 +63,10 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
   /// Whether the feed is off the screen, where nothing may start to play.
   bool _paused = false;
 
+  /// Grows each time another list takes the screen (start, refresh, other tab,
+  /// logout). An answer that was asked for before belongs to the old list.
+  int _load = 0;
+
   /// Called from the global logout sequence (constitution V-A). Convenience
   /// wrapper matching the `getIt<X>().reset()` call-site pattern used by the
   /// other cubits there — `Bloc.emit` isn't public, so this dispatches an
@@ -72,7 +76,16 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
   Future<void> _onStarted(
     ReelsFeedStarted event,
     Emitter<ReelsFeedState> emit,
+  ) {
+    _paused = false;
+    return _start(event, emit);
+  }
+
+  Future<void> _start(
+    ReelsFeedStarted event,
+    Emitter<ReelsFeedState> emit,
   ) async {
+    final load = ++_load;
     // The bloc is a session-scoped singleton shared by the main tab, any
     // creator-scoped feed, and any deep-linked reel screen — persist/clear
     // scope explicitly on every start so returning to the main tab after
@@ -84,6 +97,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
             : ReelsFeedStatus.loading,
         clearError: true,
         failedItemIds: const {},
+        isLoadingMore: false,
         paginationFailed: false,
         initialReelId: event.initialReelId,
         clearInitialReelId: event.initialReelId == null,
@@ -106,11 +120,11 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
       ),
     );
     _playerPool.disposeAll();
-    _paused = false;
 
     Reel? seedReel;
     if (event.initialReelId != null) {
       final reelResult = await _repository.fetchReel(event.initialReelId!);
+      if (load != _load) return;
       reelResult.fold(
         (failure) => emit(state.copyWith(deepLinkFailed: true)),
         (reel) => seedReel = reel,
@@ -125,6 +139,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
       listSourceUserId: event.listSourceUserId,
       feedScope: state.feedScope,
     );
+    if (load != _load) return;
     result.fold(
       (failure) => emit(
         state.copyWith(
@@ -156,7 +171,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
             _interactionCubit.recordView(items[0].id);
           }
         }
-        _interactionCubit.seedReels(items);
+        _interactionCubit.seedReels(items, refresh: true);
       },
     );
   }
@@ -183,7 +198,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
   /// prefetch (FR-010) — both are fire-and-forget, never awaited here, so a
   /// swipe never blocks on video I/O (FR-011).
   void _syncWindowAndPrefetch(int index, List<Reel> reels) {
-    _playerPool.syncWindow(index, reels);
+    _playerPool.syncWindow(index, reels, play: !_paused);
     final prefetchIndex = index + 2;
     if (prefetchIndex < reels.length) {
       _prefetchService.prefetch(reels[prefetchIndex].videoUrl);
@@ -205,9 +220,11 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     ReelsRefreshRequested event,
     Emitter<ReelsFeedState> emit,
   ) async {
-    // _onStarted disposes the pool itself; deliberately drop initialReelId
+    // _start disposes the pool itself; deliberately drop initialReelId
     // here — a refresh re-fetches the live feed, not the original deep link.
-    await _onStarted(
+    // Not _onStarted: the profile page also refreshes the feed, after an
+    // upload, and then the feed is off the screen and must stay silent.
+    await _start(
       ReelsFeedStarted(
         creatorId: state.creatorId,
         hashtag: state.hashtag,
@@ -266,13 +283,18 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
       return;
     }
 
-    final snapshots =
-        Map<ReelFeedScope, ReelsScopeSnapshot>.from(state.scopeSnapshots)
-          ..[state.feedScope] = ReelsScopeSnapshot(
-            reels: state.reels,
-            currentIndex: state.currentIndex,
-            nextCursor: state.nextCursor,
-          );
+    final load = ++_load;
+    final snapshots = Map<ReelFeedScope, ReelsScopeSnapshot>.from(
+      state.scopeSnapshots,
+    );
+    // A tab that did not finish loading has nothing to come back to.
+    if (state.status == ReelsFeedStatus.ready) {
+      snapshots[state.feedScope] = ReelsScopeSnapshot(
+        reels: state.reels,
+        currentIndex: state.currentIndex,
+        nextCursor: state.nextCursor,
+      );
+    }
 
     // The player pool is keyed by INDEX, not reel id (research.md R20) — a
     // stale player would otherwise keep playing the OUTGOING scope's video
@@ -291,6 +313,8 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
           clearNextCursor: cached.nextCursor == null,
           scopeSnapshots: snapshots,
           status: ReelsFeedStatus.ready,
+          isLoadingMore: false,
+          paginationFailed: false,
         ),
       );
       if (cached.reels.isNotEmpty) {
@@ -312,9 +336,12 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
         currentIndex: 0,
         scopeSnapshots: snapshots,
         clearNextCursor: true,
+        isLoadingMore: false,
+        paginationFailed: false,
       ),
     );
     final result = await _fetchScopedPage(feedScope: event.scope);
+    if (load != _load) return;
     result.fold(
       (failure) => emit(
         state.copyWith(
@@ -338,7 +365,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
             _interactionCubit.recordView(page.items[0].id);
           }
         }
-        _interactionCubit.seedReels(page.items);
+        _interactionCubit.seedReels(page.items, refresh: true);
       },
     );
   }
@@ -348,6 +375,9 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
     Emitter<ReelsFeedState> emit,
   ) async {
     if (state.isLoadingMore || state.nextCursor == null) return;
+    // While a refresh loads, the cursor on the screen is of the old list.
+    if (state.status != ReelsFeedStatus.ready) return;
+    final load = _load;
     emit(state.copyWith(isLoadingMore: true, paginationFailed: false));
     final result = await _fetchScopedPage(
       cursor: state.nextCursor,
@@ -357,6 +387,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
       listSourceUserId: state.listSourceUserId,
       feedScope: state.feedScope,
     );
+    if (load != _load) return;
     result.fold(
       (failure) =>
           emit(state.copyWith(isLoadingMore: false, paginationFailed: true)),
@@ -431,6 +462,7 @@ class ReelsFeedBloc extends Bloc<ReelsFeedEvent, ReelsFeedState> {
   }
 
   void _onReset(ReelsFeedReset event, Emitter<ReelsFeedState> emit) {
+    _load++;
     _playerPool.disposeAll();
     emit(const ReelsFeedState());
   }

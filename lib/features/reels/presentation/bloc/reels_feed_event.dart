@@ -79,8 +79,8 @@ class ReelsFeedScopeChanged extends ReelsFeedEvent {
 }
 
 /// Fired when the visible index nears the end of the loaded list (FR-007).
-/// Uses a `droppable()` transformer so fast swiping never queues duplicate
-/// in-flight fetches — see plan.md Complexity Tracking.
+/// Does nothing while a page is in flight, so fast swiping never queues
+/// duplicate fetches — see plan.md Complexity Tracking.
 class ReelsNextPageRequested extends ReelsFeedEvent {
   const ReelsNextPageRequested();
 }

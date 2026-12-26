@@ -7,6 +7,7 @@ import 'package:ciro_chat_app/core/di/injection.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/reel.dart';
 import 'package:ciro_chat_app/features/reels/domain/entities/search_user.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/search_cubit.dart';
+import 'package:ciro_chat_app/features/reels/presentation/widgets/load_more_tail.dart';
 import 'package:ciro_chat_app/features/reels/presentation/widgets/search_results_skeleton.dart';
 
 /// FR-057–059: search reels by hashtag substring and users by name/ciroId
@@ -63,18 +64,48 @@ class _SearchScaffoldState extends State<_SearchScaffold> {
             case SearchStatus.error:
               return Center(child: Text('reels.action_failed'.tr()));
             case SearchStatus.ready:
-              if (state.videos.isEmpty && state.users.isEmpty) {
+              final cubit = context.read<SearchCubit>();
+              final hasUsers =
+                  state.users.isNotEmpty || state.usersCursor != null;
+              final videosCursor = state.videosCursor;
+              final hasVideos = state.videos.isNotEmpty || videosCursor != null;
+              if (!hasUsers && !hasVideos) {
                 return Center(child: Text('reels.search_empty'.tr()));
               }
-              return ListView(
-                children: [
-                  if (state.users.isNotEmpty) ...[
-                    _SectionHeader('reels.search_users'.tr()),
-                    ...state.users.map((u) => _UserTile(user: u)),
+              return CustomScrollView(
+                slivers: [
+                  if (hasUsers) ...[
+                    SliverToBoxAdapter(
+                      child: _SectionHeader('reels.search_users'.tr()),
+                    ),
+                    SliverList.builder(
+                      itemCount: state.users.length,
+                      itemBuilder: (context, index) =>
+                          _UserTile(user: state.users[index]),
+                    ),
+                    // A button and not a tail: the videos are below, and more
+                    // and more people would push them away.
+                    if (state.usersCursor != null)
+                      SliverToBoxAdapter(
+                        child: TextButton(
+                          onPressed: state.loadingMoreUsers
+                              ? null
+                              : cubit.loadMoreUsers,
+                          child: Text('reels.search_more_users'.tr()),
+                        ),
+                      ),
                   ],
-                  if (state.videos.isNotEmpty) ...[
-                    _SectionHeader('reels.search_videos'.tr()),
+                  if (hasVideos) ...[
+                    SliverToBoxAdapter(
+                      child: _SectionHeader('reels.search_videos'.tr()),
+                    ),
                     _VideoGrid(videos: state.videos),
+                    if (videosCursor != null)
+                      SliverLoadMoreTail(
+                        cursor: videosCursor,
+                        failed: state.moreVideosFailed,
+                        onLoadMore: cubit.loadMoreVideos,
+                      ),
                   ],
                 ],
               );
@@ -124,6 +155,7 @@ class _UserTile extends StatelessWidget {
   }
 }
 
+/// A sliver.
 class _VideoGrid extends StatelessWidget {
   const _VideoGrid({required this.videos});
 
@@ -131,29 +163,29 @@ class _VideoGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    return SliverPadding(
       padding: const EdgeInsets.all(2),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 2,
-        mainAxisSpacing: 2,
-        childAspectRatio: 9 / 16,
+      sliver: SliverGrid.builder(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 2,
+          mainAxisSpacing: 2,
+          childAspectRatio: 9 / 16,
+        ),
+        itemCount: videos.length,
+        itemBuilder: (context, index) {
+          final video = videos[index];
+          return GestureDetector(
+            onTap: () => context.push('/reels/${video.id}'),
+            child: video.thumbnailUrl.isEmpty
+                ? Container(color: Colors.grey.shade300)
+                : CachedNetworkImage(
+                    imageUrl: video.thumbnailUrl,
+                    fit: BoxFit.cover,
+                  ),
+          );
+        },
       ),
-      itemCount: videos.length,
-      itemBuilder: (context, index) {
-        final video = videos[index];
-        return GestureDetector(
-          onTap: () => context.push('/reels/${video.id}'),
-          child: video.thumbnailUrl.isEmpty
-              ? Container(color: Colors.grey.shade300)
-              : CachedNetworkImage(
-                  imageUrl: video.thumbnailUrl,
-                  fit: BoxFit.cover,
-                ),
-        );
-      },
     );
   }
 }

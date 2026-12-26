@@ -13,10 +13,13 @@ abstract class ReelsRepository {
   /// v3 (FR-060): uploads a new reel — created `pending_moderation`
   /// (FR-061). [onSendProgress] receives `(sent, total)` bytes;
   /// [cancelToken] lets the caller abort a still-uploading request.
+  /// [uploadKey] is a UUID v4: a second upload with the same one gives the
+  /// first reel again.
   Future<Either<Failure, Reel>> uploadReel({
     required String videoPath,
     String? thumbnailPath,
     required String description,
+    required String uploadKey,
     void Function(int sent, int total)? onSendProgress,
     UploadCancelToken? cancelToken,
   });

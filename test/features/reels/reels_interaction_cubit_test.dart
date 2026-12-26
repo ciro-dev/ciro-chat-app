@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -53,6 +55,50 @@ void main() {
         expect(cubit.state.follows['creator-1']?.following, false);
       },
     );
+
+    const old = ReelsInteractionState(
+      likes: {'a': LikeEntry(liked: true, count: 5)},
+      commentCounts: {'a': 0},
+      shareCounts: {'a': 0},
+      follows: {'creator-1': FollowEntry(following: true, followersCount: 7)},
+      saves: {'a': true},
+      reposts: {'a': true},
+    );
+
+    blocTest<ReelsInteractionCubit, ReelsInteractionState>(
+      'a refresh takes the numbers of the server, and keeps the follower count '
+      'that a reel does not carry',
+      build: () => ReelsInteractionCubit(repository),
+      seed: () => old,
+      act: (cubit) => cubit.seedReels([_reel('a')], refresh: true),
+      expect: () => const [
+        ReelsInteractionState(
+          likes: {'a': LikeEntry(liked: false, count: 10)},
+          commentCounts: {'a': 2},
+          shareCounts: {'a': 1},
+          follows: {
+            'creator-1': FollowEntry(following: false, followersCount: 7),
+          },
+          saves: {'a': false},
+          reposts: {'a': false},
+        ),
+      ],
+    );
+
+    test('a refresh leaves an action alone that is still on its way', () async {
+      final answer =
+          Completer<Either<Failure, ({bool liked, int likesCount})>>();
+      when(() => repository.toggleLike('a')).thenAnswer((_) => answer.future);
+      final cubit = ReelsInteractionCubit(repository)..seedReels([_reel('a')]);
+      final like = cubit.toggleLike('a');
+      cubit.seedReels([_reel('a')], refresh: true);
+      expect(cubit.state.likes['a'], const LikeEntry(liked: true, count: 11));
+
+      answer.complete(const Right((liked: true, likesCount: 11)));
+      await like;
+      cubit.seedReels([_reel('a')], refresh: true);
+      expect(cubit.state.likes['a'], const LikeEntry(liked: false, count: 10));
+    });
   });
 
   group('toggleLike (FR-018, id-keyed isolation)', () {

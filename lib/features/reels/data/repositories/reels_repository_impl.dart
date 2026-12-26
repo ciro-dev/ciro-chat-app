@@ -207,6 +207,7 @@ class ReelsRepositoryImpl implements ReelsRepository {
     required String videoPath,
     String? thumbnailPath,
     required String description,
+    required String uploadKey,
     void Function(int sent, int total)? onSendProgress,
     UploadCancelToken? cancelToken,
   }) {
@@ -222,6 +223,7 @@ class ReelsRepositoryImpl implements ReelsRepository {
         videoPath: videoPath,
         thumbnailPath: thumbnailPath,
         description: description,
+        uploadKey: uploadKey,
         onSendProgress: onSendProgress,
         cancelToken: dioCancelToken,
       );

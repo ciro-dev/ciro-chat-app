@@ -73,10 +73,10 @@ dependencies:
   media_kit_libs_video: ^1.0.5
   share_plus: ^11.0.0
   package_info_plus: ^9.0.1
-  bloc_concurrency: ^0.3.0
   video_editor: ^3.0.0
   qr_flutter: ^4.1.0
   camera: ^0.11.1
+  wakelock_plus: ^1.5.2
 
   flutter_webrtc: any
   mobile_scanner: ^7.3.0
@@ -157,6 +157,9 @@ dependency_overrides:
   # "Failed to load dynamic library 'objective_c.framework/objective_c'".
   # 2.4.1 is the CocoaPods-based release with identical path_provider behaviour.
   path_provider_foundation: 2.4.1
+  # Without flutter_foreground_task, which this package set up but never started:
+  # on iOS it asked for a background refresh each time the app was closed. On
+  # Android the recording has its own ForegroundService.
   flutter_screen_recording:
     path: packages/flutter_screen_recording
   # Vendored copy of video_thumbnail 0.5.6 (latest, unmaintained) with jcenter()

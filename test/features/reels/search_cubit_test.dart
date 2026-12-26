@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -138,5 +140,53 @@ void main() {
         ),
       ],
     );
+  });
+
+  test('an answer that comes after the box was cleared is dropped', () async {
+    final answer = Completer<Either<Failure, ReelsPage>>();
+    when(() => repository.searchReels('a')).thenAnswer((_) => answer.future);
+    when(
+      () => repository.searchUsers('a'),
+    ).thenAnswer((_) async => const Right((items: [], nextCursor: null)));
+    final cubit = SearchCubit(repository)..search('a');
+    await Future<void>.delayed(const Duration(milliseconds: 360));
+    cubit.search('');
+    answer.complete(Right(ReelsPage(items: [_reel('r1')], nextCursor: null)));
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state, const SearchState());
+    await cubit.close();
+  });
+
+  test('more videos and people come page by page', () async {
+    when(() => repository.searchReels('a')).thenAnswer(
+      (_) async => Right(ReelsPage(items: [_reel('r1')], nextCursor: 'v1')),
+    );
+    when(
+      () => repository.searchUsers('a'),
+    ).thenAnswer((_) async => const Right((items: [], nextCursor: 'u1')));
+    when(() => repository.searchReels('a', cursor: 'v1')).thenAnswer(
+      (_) async =>
+          Right(ReelsPage(items: [_reel('r1'), _reel('r2')], nextCursor: null)),
+    );
+    var offline = true;
+    when(() => repository.searchUsers('a', cursor: 'u1')).thenAnswer(
+      (_) async => offline
+          ? Left(ServerFailure('offline'))
+          : const Right((items: [_user], nextCursor: null)),
+    );
+    final cubit = SearchCubit(repository)..search('a');
+    await Future<void>.delayed(const Duration(milliseconds: 360));
+
+    await cubit.loadMoreVideos();
+    expect(cubit.state.videos.map((r) => r.id), ['r1', 'r2']);
+    expect(cubit.state.videosCursor, isNull);
+
+    await cubit.loadMoreUsers();
+    expect(cubit.state.usersCursor, 'u1');
+    offline = false;
+    await cubit.loadMoreUsers();
+    expect(cubit.state.users, [_user]);
+    expect(cubit.state.usersCursor, isNull);
+    await cubit.close();
   });
 }

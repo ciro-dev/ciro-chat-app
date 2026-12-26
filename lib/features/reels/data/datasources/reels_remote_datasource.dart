@@ -92,6 +92,7 @@ abstract class ReelsRemoteDataSource {
     required String videoPath,
     String? thumbnailPath,
     required String description,
+    required String uploadKey,
     void Function(int sent, int total)? onSendProgress,
     CancelToken? cancelToken,
   });
@@ -380,6 +381,7 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
     required String videoPath,
     String? thumbnailPath,
     required String description,
+    required String uploadKey,
     void Function(int sent, int total)? onSendProgress,
     CancelToken? cancelToken,
   }) async {
@@ -405,6 +407,9 @@ class ReelsRemoteDataSourceImpl implements ReelsRemoteDataSource {
     final response = await dioClient.dio.post(
       '/api/reels',
       data: formData,
+      options: bigUploadOptions().copyWith(
+        headers: {'Idempotency-Key': uploadKey},
+      ),
       onSendProgress: onSendProgress,
       cancelToken: cancelToken,
     );

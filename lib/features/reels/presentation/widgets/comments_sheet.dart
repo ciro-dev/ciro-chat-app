@@ -12,6 +12,7 @@ import 'package:ciro_chat_app/features/moderation/presentation/widgets/block_per
 import 'package:ciro_chat_app/features/reels/domain/entities/reel_comment.dart';
 import 'package:ciro_chat_app/features/reels/presentation/bloc/comments_cubit.dart';
 import 'comments_skeleton.dart';
+import 'load_more_tail.dart';
 
 /// Opens the lightweight comments bottom sheet for [reelId] (FR-019). The
 /// caller's video keeps playing behind it — this is a modal overlay, not a
@@ -103,7 +104,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
                           ),
                         );
                       }
-                      if (state.comments.isEmpty) {
+                      final cursor = state.nextCursor;
+                      if (state.comments.isEmpty && cursor == null) {
                         return Center(
                           child: Text(
                             'reels.comments_empty'.tr(),
@@ -115,9 +117,18 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       }
                       return ListView.builder(
                         controller: scrollController,
-                        itemCount: state.comments.length,
+                        itemCount:
+                            state.comments.length + (cursor == null ? 0 : 1),
                         itemBuilder: (context, index) =>
-                            _CommentTile(comment: state.comments[index]),
+                            index == state.comments.length
+                            ? LoadMoreTail(
+                                cursor: cursor!,
+                                failed: state.loadMoreFailed,
+                                onLoadMore: context
+                                    .read<CommentsCubit>()
+                                    .loadMore,
+                              )
+                            : _CommentTile(comment: state.comments[index]),
                       );
                     },
                   ),

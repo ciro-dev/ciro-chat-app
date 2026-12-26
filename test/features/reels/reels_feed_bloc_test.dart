@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -236,7 +238,7 @@ void main() {
     );
 
     blocTest<ReelsFeedBloc, ReelsFeedState>(
-      'droppable(): a second ReelsNextPageRequested while one is in flight is dropped, not queued',
+      'a second ReelsNextPageRequested while one is in flight is dropped, not queued',
       setUp: () {
         when(
           () => repository.fetchFeed(cursor: null, creatorId: null),
@@ -625,5 +627,146 @@ void main() {
         verify(() => playerPool.disposeAll()).called(greaterThanOrEqualTo(1));
       },
     );
+  });
+
+  group('an answer that comes after another list took the screen', () {
+    late Completer<Either<Failure, ReelsPage>> late1;
+
+    Right<Failure, ReelsPage> page(String prefix, String? cursor) => Right(
+      ReelsPage(
+        items: List.generate(5, (i) => _reel('$prefix$i')),
+        nextCursor: cursor,
+      ),
+    );
+    List<String> ids(ReelsFeedBloc bloc) =>
+        bloc.state.reels.map((r) => r.id).toList();
+    const wait = Duration(milliseconds: 1);
+
+    setUp(() {
+      late1 = Completer();
+      when(
+        () => repository.fetchFollowing(cursor: null),
+      ).thenAnswer((_) async => page('following', 'f5'));
+    });
+
+    test('a first page does not land in the other tab', () async {
+      when(
+        () => repository.fetchFeed(cursor: null, creatorId: null),
+      ).thenAnswer((_) => late1.future);
+      final bloc = build()..add(const ReelsFeedStarted());
+      await Future<void>.delayed(wait);
+      bloc.add(const ReelsFeedScopeChanged(ReelFeedScope.following));
+      await Future<void>.delayed(wait);
+      late1.complete(page('forYou', '5'));
+      await Future<void>.delayed(wait);
+
+      expect(ids(bloc).first, 'following0');
+      expect(bloc.state.nextCursor, 'f5');
+      // For You did not finish, so it loads again and is not empty.
+      when(
+        () => repository.fetchFeed(cursor: null, creatorId: null),
+      ).thenAnswer((_) async => page('again', '5'));
+      bloc.add(const ReelsFeedScopeChanged(ReelFeedScope.forYou));
+      await Future<void>.delayed(wait);
+      expect(ids(bloc).first, 'again0');
+      await bloc.close();
+    });
+
+    test('a next page does not land in the other tab', () async {
+      when(
+        () => repository.fetchFeed(cursor: null, creatorId: null),
+      ).thenAnswer((_) async => page('forYou', '5'));
+      when(
+        () => repository.fetchFeed(cursor: '5', creatorId: null),
+      ).thenAnswer((_) => late1.future);
+      when(
+        () => repository.fetchFollowing(cursor: 'f5'),
+      ).thenAnswer((_) async => page('more', null));
+      final bloc = build()..add(const ReelsFeedStarted());
+      await Future<void>.delayed(wait);
+      bloc.add(const ReelsNextPageRequested());
+      await Future<void>.delayed(wait);
+      bloc.add(const ReelsFeedScopeChanged(ReelFeedScope.following));
+      await Future<void>.delayed(wait);
+      late1.complete(page('late', '10'));
+      await Future<void>.delayed(wait);
+
+      expect(ids(bloc), hasLength(5));
+      expect(bloc.state.nextCursor, 'f5');
+      // The new tab can still ask for its own next page.
+      bloc.add(const ReelsNextPageRequested());
+      await Future<void>.delayed(wait);
+      expect(ids(bloc).last, 'more4');
+      await bloc.close();
+    });
+
+    test('a quick change back and forth ends on the last tab', () async {
+      when(
+        () => repository.fetchFeed(cursor: null, creatorId: null),
+      ).thenAnswer((_) async => page('forYou', '5'));
+      when(
+        () => repository.fetchFollowing(cursor: null),
+      ).thenAnswer((_) => late1.future);
+      final bloc = build()..add(const ReelsFeedStarted());
+      await Future<void>.delayed(wait);
+      bloc
+        ..add(const ReelsFeedScopeChanged(ReelFeedScope.following))
+        ..add(const ReelsFeedScopeChanged(ReelFeedScope.forYou));
+      await Future<void>.delayed(wait);
+      late1.complete(page('following', 'f5'));
+      await Future<void>.delayed(wait);
+
+      expect(bloc.state.feedScope, ReelFeedScope.forYou);
+      expect(ids(bloc).first, 'forYou0');
+      await bloc.close();
+    });
+  });
+
+  group('while the feed is off the screen', () {
+    setUp(() {
+      when(
+        () => playerPool.syncWindow(any(), any(), play: any(named: 'play')),
+      ).thenReturn(null);
+    });
+
+    void neverPlayed() {
+      verifyNever(() => playerPool.syncWindow(any(), any(), play: true));
+      verify(() => playerPool.syncWindow(0, any(), play: false)).called(1);
+    }
+
+    test('a reel that finishes loading does not play', () async {
+      final answer = Completer<Either<Failure, ReelsPage>>();
+      when(
+        () => repository.fetchFeed(cursor: null, creatorId: null),
+      ).thenAnswer((_) => answer.future);
+      final bloc = build()..add(const ReelsFeedStarted());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const ReelsFeedPaused());
+      await Future<void>.delayed(Duration.zero);
+      answer.complete(Right(ReelsPage(items: _longList(5), nextCursor: '5')));
+      await Future<void>.delayed(Duration.zero);
+
+      neverPlayed();
+      bloc.add(const ReelsFeedResumed());
+      await Future<void>.delayed(Duration.zero);
+      verify(() => playerPool.syncWindow(0, any(), play: true)).called(1);
+      await bloc.close();
+    });
+
+    test('a refresh, as after an upload, does not play', () async {
+      when(
+        () => repository.fetchFeed(cursor: null, creatorId: null),
+      ).thenAnswer(
+        (_) async => Right(ReelsPage(items: _longList(5), nextCursor: '5')),
+      );
+      final bloc = build()
+        ..add(const ReelsFeedPaused())
+        ..add(const ReelsRefreshRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+
+      expect(bloc.state.status, ReelsFeedStatus.ready);
+      neverPlayed();
+      await bloc.close();
+    });
   });
 }

@@ -147,10 +147,39 @@ void main() {
       expect(cubit.state.repostedTab?.videos.single.id, 'r-1');
     },
   );
+
+  test('a tab adds its next page, also after a failure', () async {
+    when(() => repository.fetchLiked()).thenAnswer(
+      (_) async => Right(ReelsPage(items: [_repostedReel], nextCursor: '1')),
+    );
+    final answers = <Either<Failure, ReelsPage>>[
+      Left(ServerFailure('offline')),
+      Right(ReelsPage(items: [_repostedReel, _reel('r-2')], nextCursor: null)),
+    ];
+    when(
+      () => repository.fetchLiked(cursor: '1'),
+    ).thenAnswer((_) async => answers.removeAt(0));
+    final cubit = CreatorProfileCubit(repository, interactionCubit);
+    await cubit.loadLikedTab();
+
+    await cubit.loadMoreOf(SelfTab.liked);
+    expect(cubit.state.likedTab?.loadMoreFailed, isTrue);
+    expect(cubit.state.likedTab?.videos, hasLength(1));
+
+    await cubit.loadMoreOf(SelfTab.liked);
+    expect(cubit.state.likedTab?.videos.map((r) => r.id), ['r-1', 'r-2']);
+    expect(cubit.state.likedTab?.nextCursor, isNull);
+
+    await cubit.loadMoreOf(SelfTab.liked); // no more pages: no request
+    verify(() => repository.fetchLiked(cursor: '1')).called(2);
+    await cubit.close();
+  });
 }
 
-final Reel _repostedReel = Reel(
-  id: 'r-1',
+final Reel _repostedReel = _reel('r-1');
+
+Reel _reel(String id) => Reel(
+  id: id,
   videoUrl: 'v',
   thumbnailUrl: 't',
   createdAt: DateTime(2026, 1, 1),
